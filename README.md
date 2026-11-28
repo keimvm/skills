@@ -12,7 +12,6 @@ AIエージェントとの会話で、考えの整理、文章の推敲、説明
 | [project-plan](skills/project-plan/SKILL.md) | 対話で企画の骨格を言葉にし、Markdownの企画書 `requirements.md` に残す |
 | [repo-workflow](skills/repo-workflow/SKILL.md) | エージェントに任せる作業の範囲と、確認・生成・公開の操作の分け方を対話で設計し、設計文書に残して実装する |
 | [software-spec](skills/software-spec/SKILL.md) | 企画書を出発点に、実装に必要な最小限の要件と技術構成を対話で決め、二つのMarkdownに残す |
-| [wait-what](skills/wait-what/SKILL.md) | 直前の説明を、背景や話のつながりを補って、やさしい日本語で短く説明し直す |
 
 ## インストール
 
@@ -31,7 +30,6 @@ npx skills@latest add keimvm/skills --skill natural-japanese -g
 npx skills@latest add keimvm/skills --skill project-plan -g
 npx skills@latest add keimvm/skills --skill repo-workflow -g
 npx skills@latest add keimvm/skills --skill software-spec -g
-npx skills@latest add keimvm/skills --skill wait-what -g
 ```
 
 `-g` は、プロジェクトを問わず使えるようにインストールする指定です。特定のプロジェクトだけで使う場合は、そのディレクトリで `-g` を外して実行します。
@@ -48,7 +46,6 @@ Codexでは、会話に `$スキル名` と依頼内容を入力して呼び出�
 | `project-plan` | `$project-plan このアイデアの目的や範囲を整理したい` |
 | `repo-workflow` | `$repo-workflow 確認と生成と公開を分けて、エージェントには実装とコミットまでを任せたい` |
 | `software-spec` | `$software-spec docs/requirements.mdから要件と技術構成を詰めたい` |
-| `wait-what` | `$wait-what 今の説明をもう少しかみ砕いて` |
 
 対象の文章・資料は、依頼と一緒に貼り付けるか、ファイルを指定してください。`html` の成果物は、ブラウザで直接開ける単一のHTMLファイルです。
 
@@ -95,4 +92,3 @@ npx skills@latest remove html -g
 
 - [skills CLI](https://github.com/vercel-labs/skills)
 - [htmlの移植元](https://github.com/mathbullet/skills/tree/5ab997fcb8a80da4938bacb0a86cbd568e1018a7/plugins/html/skills/html)（MIT License。配色と基本部品を継承し、用語欄の開閉・補足の折りたたみ・単一HTML出力へ調整）
-- [wait-whatの着想元](https://github.com/mattpocock/skills/blob/main/skills/productivity/wait-what/SKILL.md)（日本語・汎用の会話向けに構成）
