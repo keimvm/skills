@@ -6,7 +6,7 @@ AIエージェントとの会話で、考えの整理、文章の推敲、説明
 
 | スキル | 用途 |
 | --- | --- |
-| [create-html](skills/create-html/SKILL.md) | メモ・調査・比較・計画などを、図を添えた読みやすい単一HTMLのブリーフにまとめる |
+| [html](skills/html/SKILL.md) | メモ・調査・比較・計画などを、図を添えた読みやすい単一HTMLのブリーフにまとめる |
 | [improvement-request](skills/improvement-request/SKILL.md) | 指定したファイルへの不満を対話で言葉にし、Markdownの改善要望としてチャットに出力する |
 | [natural-japanese](skills/natural-japanese/SKILL.md) | 文章の意味を保ちながら、自然で理解しやすい日本語に整える |
 | [project-plan](skills/project-start/project-plan/SKILL.md) | 対話で企画の骨格を言葉にし、Markdownの企画書 `requirements.md` に残す |
@@ -24,7 +24,7 @@ npx skills@latest add keimvm/skills
 スキルを指定してインストールする場合は、使いたいスキルのコマンドを実行します。
 
 ```bash
-npx skills@latest add keimvm/skills --skill create-html -g
+npx skills@latest add keimvm/skills --skill html -g
 npx skills@latest add keimvm/skills --skill improvement-request -g
 npx skills@latest add keimvm/skills --skill natural-japanese -g
 npx skills@latest add keimvm/skills --skill project-plan -g
@@ -40,14 +40,14 @@ Codexでは、会話に `$スキル名` と依頼内容を入力して呼び出�
 
 | スキル | 呼び出し例 |
 | --- | --- |
-| `create-html` | `$create-html この調査メモを見やすいHTMLにまとめて` |
-| `improvement-request` | `$improvement-request skills/create-html/SKILL.mdの何が気になるのか整理したい` |
+| `html` | `$html この調査メモを見やすいHTMLにまとめて` |
+| `improvement-request` | `$improvement-request skills/html/SKILL.mdの何が気になるのか整理したい` |
 | `natural-japanese` | `$natural-japanese この文章を自然な日本語に整えて` |
 | `project-plan` | `$project-plan このアイデアの目的や範囲を整理したい` |
 | `repo-workflow` | `$repo-workflow 検証とビルドと公開を分けて、エージェントには実装とコミットまでを任せたい` |
 | `software-spec` | `$software-spec docs/requirements.mdから要件と技術構成を詰めたい` |
 
-対象の文章・資料は、依頼と一緒に貼り付けるか、ファイルを指定してください。`create-html` の成果物は、ブラウザで直接開ける単一のHTMLファイルです。同梱のスクリプトを使うため、Node.jsが必要です。
+対象の文章・資料は、依頼と一緒に貼り付けるか、ファイルを指定してください。`html` の成果物は、ブラウザで直接開ける単一のHTMLファイルです。同梱のスクリプトを使うため、Node.jsが必要です。
 
 ### ファイルの改善要望をまとめる
 
@@ -75,14 +75,14 @@ Codexでは、会話に `$スキル名` と依頼内容を入力して呼び出�
 
 ## 更新・削除
 
-`-g` でインストールしたスキルの例です。`create-html` は対象のスキル名に置き換えてください。
+`-g` でインストールしたスキルの例です。`html` は対象のスキル名に置き換えてください。
 
 ```bash
 # インストール済みのスキルを最新版へ更新
-npx skills@latest update create-html -g
+npx skills@latest update html -g
 
 # スキルを削除
-npx skills@latest remove create-html -g
+npx skills@latest remove html -g
 ```
 
 プロジェクト単位で入れた場合は、そのプロジェクトで、更新時は `-g` を `-p` に変更し、削除時は `-g` を外して実行します。
@@ -90,4 +90,4 @@ npx skills@latest remove create-html -g
 ## 関連リンク・クレジット
 
 - [skills CLI](https://github.com/vercel-labs/skills)
-- [create-htmlの移植元](https://github.com/minorun365/html-share)（Apache License 2.0。スクリプトのパスをスキル基準に変え、範囲をHTMLファイルの作成と確認までに限定）
+- [htmlの移植元](https://github.com/minorun365/html-share)（Apache License 2.0。スキル名を `html` とし、スクリプトのパスをスキル基準に変え、範囲をHTMLファイルの作成と確認までに限定）

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Write a starter page with the v2 stylesheet (assets/brief.css) inlined.
-//   node skills/create-html/scripts/new-page.mjs <out.html> --title "Title" [--theme light] [--force]
+//   node skills/html/scripts/new-page.mjs <out.html> --title "Title" [--theme light] [--force]
 // The page is complete and passes check-html.mjs; replace the sample body with the real content.
 // An existing file is overwritten only with --force.
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';

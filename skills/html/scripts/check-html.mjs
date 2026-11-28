@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Static checks for pages built with the create-html skill.
-//   node skills/create-html/scripts/check-html.mjs <file.html> [...]
+// Static checks for pages built with the html skill.
+//   node skills/html/scripts/check-html.mjs <file.html> [...]
 // Prints NG lines for defects and WARN lines for things to review. Exits 1 when any NG is found.
 // Each check targets a failure that renders silently: the page still opens, but text vanishes,
 // a band disappears, an image breaks, or everything below a point loses its container.
