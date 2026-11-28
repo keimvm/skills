@@ -2,14 +2,14 @@
 
 ## 概要
 
-個人用の Agent Skills 集。成果物は `skills/<skill-name>/SKILL.md` とその補助ファイルで、共通のビルド・テスト・lint のツールチェーンはない。配布・インストール方法は [README.md](README.md) を参照する。
+個人用の Agent Skills 集。成果物は `skills/<skill-name>/SKILL.md`（グループ化したものは `skills/<group>/<skill-name>/SKILL.md`）とその補助ファイルで、共通のビルド・テスト・lint のツールチェーンはない。配布・インストール方法は [README.md](README.md) を参照する。
 
 README はスキルの利用者向けとし、用途・インストール・呼び出し方・更新・削除を案内する。スキルの作成・保守・検証に関する手順は、このファイルにまとめる。
 
 ## スキルの作成・編集
 
 - 応答・ドキュメント・スキル本文は日本語を基本とする。識別子・ファイル名・コマンドは英語のまま扱う。
-- スキルは `skills/<skill-name>/SKILL.md` に配置する。
+- スキルは `skills/<skill-name>/SKILL.md` に配置する。開発プロジェクトの開始時に使うスキル（`project-plan`、`software-spec`、`repo-workflow`）は `skills/project-start/<skill-name>/SKILL.md` にまとめる。`skills` CLI は入れ子のディレクトリも検出するため、インストール時のスキル名は変わらない。
 - YAML frontmatter に `name` と `description` を記述する。
   - `name` はディレクトリ名と一致させ、英小文字・数字・ハイフンで 64 文字以内にする。先頭・末尾・連続のハイフンは使わない。
   - `description` は空にせず、用途と使用場面を 1024 文字以内で記述する。

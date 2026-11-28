@@ -9,9 +9,9 @@ AIエージェントとの会話で、考えの整理、文章の推敲、説明
 | [html](skills/html/SKILL.md) | 文章や仕組みを構造化し、必要な図表を添えた単一HTMLの説明資料を作る |
 | [improvement-request](skills/improvement-request/SKILL.md) | 指定したファイルへの不満を対話で言葉にし、Markdownの改善要望としてチャットに出力する |
 | [natural-japanese](skills/natural-japanese/SKILL.md) | 文章の意味を保ちながら、自然で理解しやすい日本語に整える |
-| [project-plan](skills/project-plan/SKILL.md) | 対話で企画の骨格を言葉にし、Markdownの企画書 `requirements.md` に残す |
-| [repo-workflow](skills/repo-workflow/SKILL.md) | エージェントに任せる作業の範囲と、確認・生成・公開の操作の分け方を対話で設計し、設計文書に残して実装する |
-| [software-spec](skills/software-spec/SKILL.md) | 企画書を出発点に、実装に必要な最小限の要件と技術構成を対話で決め、二つのMarkdownに残す |
+| [project-plan](skills/project-start/project-plan/SKILL.md) | 対話で企画の骨格を言葉にし、Markdownの企画書 `requirements.md` に残す |
+| [repo-workflow](skills/project-start/repo-workflow/SKILL.md) | エージェントに任せる作業の範囲と、確認・生成・公開の操作の分け方を対話で設計し、設計文書に残して実装する |
+| [software-spec](skills/project-start/software-spec/SKILL.md) | 企画書を出発点に、実装に必要な最小限の要件と技術構成を対話で決め、二つのMarkdownに残す |
 
 ## インストール
 
