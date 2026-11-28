@@ -1,6 +1,7 @@
 ---
 name: html
 description: Create a polished, self-contained, responsive single HTML file (a briefing) from notes, research, comparisons, plans, or reports, built on the bundled v2 brief.css template and checker. Use when the user asks to turn content into a readable HTML page, visual brief, dashboard, comparison, timeline, or report, including Japanese requests such as 「見やすいHTMLにして」 or 「HTMLでまとめて」.
+disable-model-invocation: true
 ---
 
 <!--

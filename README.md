@@ -7,7 +7,6 @@ AIエージェントとの会話で、考えの整理、文章の推敲、説明
 | スキル | 用途 |
 | --- | --- |
 | [html](skills/html/SKILL.md) | メモ・調査・比較・計画などを、図を添えた読みやすい単一HTMLのブリーフにまとめる |
-| [improvement-request](skills/improvement-request/SKILL.md) | 指定したファイルへの不満を対話で言葉にし、Markdownの改善要望としてチャットに出力する |
 | [natural-japanese](skills/natural-japanese/SKILL.md) | 文章の意味を保ちながら、自然で理解しやすい日本語に整える |
 | [project-plan](skills/project-start/project-plan/SKILL.md) | 対話で企画の骨格を言葉にし、Markdownの企画書 `requirements.md` に残す |
 | [repo-workflow](skills/project-start/repo-workflow/SKILL.md) | エージェントに任せる作業の範囲と、変更・検証・ビルド・共有・公開の分け方を対話で設計し、設計文書に残して作業の土台を実装する |
@@ -25,7 +24,6 @@ npx skills@latest add keimvm/skills
 
 ```bash
 npx skills@latest add keimvm/skills --skill html -g
-npx skills@latest add keimvm/skills --skill improvement-request -g
 npx skills@latest add keimvm/skills --skill natural-japanese -g
 npx skills@latest add keimvm/skills --skill project-plan -g
 npx skills@latest add keimvm/skills --skill repo-workflow -g
@@ -41,19 +39,12 @@ Codexでは、会話に `$スキル名` と依頼内容を入力して呼び出�
 | スキル | 呼び出し例 |
 | --- | --- |
 | `html` | `$html この調査メモを見やすいHTMLにまとめて` |
-| `improvement-request` | `$improvement-request skills/html/SKILL.mdの何が気になるのか整理したい` |
 | `natural-japanese` | `$natural-japanese この文章を自然な日本語に整えて` |
 | `project-plan` | `$project-plan このアイデアの目的や範囲を整理したい` |
 | `repo-workflow` | `$repo-workflow 検証とビルドと公開を分けて、エージェントには実装とコミットまでを任せたい` |
 | `software-spec` | `$software-spec docs/requirements.mdから要件と技術構成を詰めたい` |
 
 対象の文章・資料は、依頼と一緒に貼り付けるか、ファイルを指定してください。`html` の成果物は、ブラウザで直接開ける単一のHTMLファイルです。同梱のスクリプトを使うため、Node.jsが必要です。
-
-### ファイルの改善要望をまとめる
-
-ファイルに不満はあるのに何が悪いのかうまく言えないときは、対象のファイルを指定して `improvement-request` を呼び出します。AIはファイルを読み、前提を問い直す問いかけや見方の推奨を出して、考えるきっかけを示します。ただし、要望として残すのは、あなたが「それだ」と認めたものだけです。一つずつ言葉にして確かめ、ほかに気になることがなくなったら、改善要望の文書をMarkdownのコードブロックでチャットに出力します。ファイルには保存しないので、そのまま別のエージェントに貼って使えます。
-
-このスキルはファイルを直しません。修正は、文書ができた後に別途依頼してください。
 
 ### 企画から要件定義・作業の土台づくりへ
 
