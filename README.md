@@ -1,13 +1,12 @@
 # skills
 
-AIエージェントとの会話で、考えの整理、文章の推敲、説明資料の作成に使えるスキル集です。
+AIエージェントとの会話で、考えの整理や説明資料の作成に使えるスキル集です。
 
 ## スキル一覧
 
 | スキル | 用途 |
 | --- | --- |
 | [html](skills/html/SKILL.md) | メモ・調査・比較・計画などを、図を添えた読みやすい単一HTMLのブリーフにまとめる |
-| [natural-japanese](skills/natural-japanese/SKILL.md) | 文章の意味を保ちながら、自然で理解しやすい日本語に整える |
 | [project-plan](skills/project-start/project-plan/SKILL.md) | 対話で企画の骨格を言葉にし、Markdownの企画書 `requirements.md` に残す |
 | [repo-workflow](skills/project-start/repo-workflow/SKILL.md) | エージェントに任せる作業の範囲と、変更・検証・ビルド・共有・公開の分け方を対話で設計し、設計文書に残して作業の土台を実装する |
 | [software-spec](skills/project-start/software-spec/SKILL.md) | 企画書を出発点に、実装に必要な最小限の要件と技術構成を対話で決め、二つのMarkdownに残す |
@@ -24,7 +23,6 @@ npx skills@latest add keimvm/skills
 
 ```bash
 npx skills@latest add keimvm/skills --skill html -g
-npx skills@latest add keimvm/skills --skill natural-japanese -g
 npx skills@latest add keimvm/skills --skill project-plan -g
 npx skills@latest add keimvm/skills --skill repo-workflow -g
 npx skills@latest add keimvm/skills --skill software-spec -g
@@ -39,7 +37,6 @@ Codexでは、会話に `$スキル名` と依頼内容を入力して呼び出�
 | スキル | 呼び出し例 |
 | --- | --- |
 | `html` | `$html この調査メモを見やすいHTMLにまとめて` |
-| `natural-japanese` | `$natural-japanese この文章を自然な日本語に整えて` |
 | `project-plan` | `$project-plan このアイデアの目的や範囲を整理したい` |
 | `repo-workflow` | `$repo-workflow 検証とビルドと公開を分けて、エージェントには実装とコミットまでを任せたい` |
 | `software-spec` | `$software-spec docs/requirements.mdから要件と技術構成を詰めたい` |
