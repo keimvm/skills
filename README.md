@@ -90,4 +90,4 @@ npx skills@latest remove create-html -g
 ## 関連リンク・クレジット
 
 - [skills CLI](https://github.com/vercel-labs/skills)
-- [create-htmlの移植元](https://github.com/minorun365/html-share)（Apache License 2.0。My Library向けに雛形・確認・登録の手順を調整）
+- [create-htmlの移植元](https://github.com/minorun365/html-share)（Apache License 2.0。スクリプトのパスをスキル基準に変え、範囲をHTMLファイルの作成と確認までに限定）

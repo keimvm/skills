@@ -105,7 +105,7 @@ export function checkHtml(source, { baseDir } = {}) {
   if (hero && heroPad) {
     const px = Number(heroPad.match(/(\d+(?:\.\d+)?)px/)?.[1] ?? 0);
     if (!heroPad.includes('safe-area-inset-top') || px < 64) {
-      ng.push('hero top padding must be calc(64px + env(safe-area-inset-top, 0px)) or more; the floating page tools cover 52px');
+      ng.push('hero top padding must be calc(64px + env(safe-area-inset-top, 0px)) or more; less padding puts the title under the phone status bar');
     }
   }
 

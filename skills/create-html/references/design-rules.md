@@ -21,8 +21,7 @@ Everything else stays neutral: quotes, tags, card bodies, column labels. A light
 ## Hero
 
 - Put the hero outside `.wrap` so it spans the viewport; align its text with an inner `.hero-in` container.
-- Top padding is `calc(64px + env(safe-area-inset-top, 0px))`. On phones the delivered page overlays page tools at the top left whose lower edge sits at 52 px; less padding puts the title under them.
-- The delivered page overlays one 44 px home button in the top left (about 9 to 53 px from the left edge, 8 to 52 px from the top). A page that brings its own header or fixed bar instead of the hero still has to keep that corner clear: leave at least 64 px on the left side, and measure the overlap in the rendered page before publishing, because `check-html.mjs` only looks at the hero padding.
+- Top padding is `calc(64px + env(safe-area-inset-top, 0px))`, so the title stays clear of the notch and status bar on phones.
 - Write `.hero, .hero * { color: #fff; }`. A parent's color is only inherited, so any later bare rule such as `p { color: ... }` wins over it. Listing tags (`.hero h1, .hero p, ...`) leaves holes the moment a new tag appears.
 - Under white text in the hero, only darkening underlays are safe (`rgba(0,0,0,.35)`). A light underlay, even a translucent white one, disappears where the gradient turns bright. Best of all, keep `code` and long paths out of the hero and put them in the body or footer.
 - Keep the hero to a kicker, the title, one subtitle line, and a short meta block. Do not fill it with pill-shaped chips or button-like links.
@@ -39,7 +38,7 @@ Everything else stays neutral: quotes, tags, card bodies, column labels. A light
 - Write `<thead>` explicitly. `<table><tr><th>` makes the browser create only `<tbody>`, and a header gradient on `thead` silently disappears.
 - No `min-width` on tables. It declares that the table overflows on a phone. If columns are too narrow to read, the table is too wide by design: drop columns or move long text into the body.
 - `white-space: nowrap` is for short headings and numbers only.
-- On phones the delivered page folds tables that overflow into stacked label-and-value cards. Tables with merged cells and numeric matrices keep their shape with a sticky first column. Add `data-mb-tables="off"` to a table that must never fold.
+- On phones a table that overflows scrolls sideways inside `.table-wrap`; nothing folds it into cards. Keep tables narrow enough to read at about 390 px, and turn a table that only works wide into cards or a figure.
 - For "show X for each Y" comparisons, put Y across the columns and X in the cells. Group rows under a vertically merged category cell, and merge cells with `colspan` where a value repeats across columns: merged cells read as "nothing to consider here", split cells as "look closely".
 
 ## Cards

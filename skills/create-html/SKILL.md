@@ -1,6 +1,6 @@
 ---
 name: create-html
-description: Create a polished, self-contained, responsive HTML briefing for My Library (the personal HTML document library) from notes, research, comparisons, plans, or reports, built on the My Library v2 brief.css template and checker. Prefer this over other HTML skills when the user mentions My Library, wants the page registered or updated there, or asks for the v2 brief template. Also use when the user asks to turn content into a readable HTML page, visual brief, dashboard, comparison, timeline, or report, including Japanese requests such as 「見やすいHTMLにして」 or 「HTMLでまとめて」.
+description: Create a polished, self-contained, responsive single HTML file (a briefing) from notes, research, comparisons, plans, or reports, built on the bundled v2 brief.css template and checker. Use when the user asks to turn content into a readable HTML page, visual brief, dashboard, comparison, timeline, or report, including Japanese requests such as 「見やすいHTMLにして」 or 「HTMLでまとめて」.
 ---
 
 <!--
@@ -8,16 +8,15 @@ description: Create a polished, self-contained, responsive HTML briefing for My 
   Copyright 2026 Minoru Onda
   Licensed under the Apache License, Version 2.0.
 
-  Modifications for My Library (2026):
-  - Updated starter/registration instructions to use My Library CLI (`my-library new-page`,
-    `my-library check`, `my-library register`, `my-library update`).
-  - Made script paths relative to this skill's directory and registration MCP-first so the
-    skill works from any repository.
+  Modifications (2026):
+  - Made script paths relative to this skill's directory so the skill works from any repository.
+  - Limited the scope to creating and checking the HTML file; publishing and registration
+    instructions were removed.
 -->
 
 # Create HTML
 
-Turn the user's content into one complete HTML file that is calm, readable, and ready for My Library. Keep the information primary; styling should make the structure easier to scan.
+Turn the user's content into one complete HTML file that is calm, readable, and opens directly in a browser. Keep the information primary; styling should make the structure easier to scan.
 
 ## Workflow
 
@@ -25,7 +24,7 @@ Turn the user's content into one complete HTML file that is calm, readable, and 
 
 1. Confirm the source material, audience, and purpose from the conversation and local files. Do not invent facts to fill empty sections.
 2. Decide the information structure before styling. Prefer a short narrative, comparison table, timeline, or paired layout over a grid of generic cards. Read [layout-patterns.md](references/layout-patterns.md) when the page has multiple content types, a schedule, a revision, or a decision to request.
-3. Start every new page from the v2 starter: `node <skill-dir>/scripts/new-page.mjs <file.html> --title "Title"` (or `my-library new-page <file.html> --title "Title"` when the CLI is installed; the theme defaults to `light` and `--theme` selects another one defined in brief.css). It writes a complete page with [brief.css](assets/brief.css) inlined and `<html data-brief="light">`. Replace the sample body, keep the stylesheet whole, and add only the parts this content needs; do not write a new stylesheet and then patch in its tokens. Do not use an existing published page as the starting point either; older pages may carry layouts that the checks now reject (for example a hero placed inside `.wrap` without `.hero-in`), and copying one spreads the same break. A legacy page (one without `data-brief`) is fixed in its old style: keep its v1 stylesheet as the reference for its look, and do not convert it while making an unrelated change. That applies to small wording or number fixes; when you restructure a legacy page's sections, or regenerate it from a script, build it on v2 (point the generator at brief.css and repaint its figures with the figure parts below). New content in the old look reads to the reader as a step backwards. [design-rules.md](references/design-rules.md) explains why each rule in the stylesheets exists.
+3. Start every new page from the v2 starter: `node <skill-dir>/scripts/new-page.mjs <file.html> --title "Title"` (the theme defaults to `light`; `--theme` selects another one defined in brief.css). It writes a complete page with [brief.css](assets/brief.css) inlined and `<html data-brief="light">`. Replace the sample body, keep the stylesheet whole, and add only the parts this content needs; do not write a new stylesheet and then patch in its tokens. Do not use an existing published page as the starting point either; older pages may carry layouts that the checks now reject (for example a hero placed inside `.wrap` without `.hero-in`), and copying one spreads the same break. A legacy page (one without `data-brief`) is fixed in its old style: keep its v1 stylesheet as the reference for its look, and do not convert it while making an unrelated change. That applies to small wording or number fixes; when you restructure a legacy page's sections, or regenerate it from a script, build it on v2 (point the generator at brief.css and repaint its figures with the figure parts below). New content in the old look reads to the reader as a step backwards. [design-rules.md](references/design-rules.md) explains why each rule in the stylesheets exists.
 4. Write a single self-contained `.html` file. Keep CSS and small SVG illustrations inline. Do not require a build step, JavaScript framework, CDN, external font, or analytics.
 5. Run the checks below and fix every NG line.
 6. When the page uses a mechanism the template does not have (a calendar, a new grid, content in the hero), render it at desktop width and around 390 px and run [render-checks.md](references/render-checks.md). Look at one screenshot yourself; passing numbers are not the same as having seen the page.
@@ -37,8 +36,7 @@ Turn the user's content into one complete HTML file that is calm, readable, and 
 - The gradient appears in five places only: the full-width hero, the 72 px bar on each section divider, the section numbers, the table header, and card header bands. Bands never nest: a table or Before/After inside a card uses a white header with a small pill label.
 - Main content about 940 px wide, body text at least 15 px, line height around 1.85.
 - Use Japanese system fonts first: `-apple-system`, `BlinkMacSystemFont`, `"Hiragino Sans"`, `"Yu Gothic UI"`, `sans-serif`.
-- Tables have no vertical rules and no `min-width`. On phones the delivered page folds narrow tables into stacked cards, so avoid `white-space: nowrap` on long cells and never shrink text to make a table fit.
-- This contract assumes the page is delivered through the My Library Viewer, which adds the table folding and keeps the colors light. A host that does neither (a chat artifact viewer, a plain file) lets wide tables overflow and may repaint the page in dark mode. If you must publish there, fold the tables in the page's own CSS and set `color-scheme: light`.
+- Tables have no vertical rules and no `min-width`. brief.css keeps the page light (`color-scheme: light`) and lets a table that is too wide scroll inside `.table-wrap`; nothing folds tables into cards, so keep tables to a few columns, avoid `white-space: nowrap` on long cells, and never shrink text to make a table fit.
 - Use semantic headings in order, visible focus styles, sufficient color contrast, and descriptive link text.
 - Keep decorative icons minimal. Prefer CSS shapes or inline SVG to emoji-heavy decoration.
 
@@ -114,10 +112,3 @@ Before delivery also:
 - Treat `noindex` and a hard-to-guess URL as discovery controls only, never as access control.
 - Confirm images have useful `alt` text, links work, and `scrollWidth` does not exceed the viewport.
 - Keep the page around 1 MB or less. Reduce the number of embedded images before their resolution; images meant to be read stay full width.
-
-If the user also asks to register or update the result in My Library, complete and check the HTML first, then use the My Library MCP server tools when they are available:
-
-- New document: call `publish_html` with the full HTML string and the project name.
-- Explicit update (keeps the same URL): call `update_document` with the existing `document_id`.
-
-Without the MCP tools, use the `my-library` CLI only when it is on `PATH` (installed with `npm link` from the My Library repository): `my-library register <file.html> --project "<project-name>"` or `my-library update <document-id-or-url> <file.html>`. Never run it through `npx`: the CLI is not published to npm, and an unrelated public package named `my-library` exists there.

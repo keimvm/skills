@@ -31,7 +31,7 @@ When the readers are engineers, name each task by the actual feature, setting, p
 
 Use a table when the same fields repeat across three or more options. Put evaluation criteria in the first column and options across the remaining columns. Highlight one recommendation only when the source supports it.
 
-Wrap every table in `.table-wrap`. On phones the delivered page folds a table with few columns into stacked cards automatically, so do not hand-write a second mobile-only markup for the same data.
+Wrap every table in `.table-wrap`, which scrolls a table that is too wide on phones. Do not hand-write a second mobile-only markup for the same data.
 
 ## Timeline or workflow
 
@@ -121,7 +121,7 @@ Use a calendar, not a table, for any plan with dates: events, trips, deadlines, 
 
 Only days with entries get a tall cell. Use at most three chip styles (main event, deadline, tentative). Moving plans onto a calendar often exposes weekday mistakes in the source; report them rather than silently fixing them.
 
-Use this class contract, because the delivered page folds the grid into a dated vertical list on phones and keys off these names:
+Use this class contract, and in the page's own CSS fold the grid into a dated vertical list on phones (`@media (max-width:620px)`), keyed off these names:
 
 - `.cal-grid` on the seven-column grid, starting on Monday
 - `.dow` on the weekday header cells

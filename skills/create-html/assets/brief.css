@@ -1,7 +1,7 @@
 /* ══ Page stylesheet v2 ══════════════════════════════════════════════════════
    Used by pages that carry <html lang="ja" data-brief="light">. Start a new page with
      node skills/create-html/scripts/new-page.mjs <out.html> --title "Title"
-   (or `my-library new-page`), which writes a complete page with this file inlined.
+   which writes a complete page with this file inlined.
    Pages without data-brief keep their own v1 stylesheet; fix those in v1.
 
    What changed from v1: the hero is no longer a dark band. A gradient wash covers the
