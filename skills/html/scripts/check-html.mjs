@@ -61,8 +61,8 @@ export function checkHtml(source, { baseDir } = {}) {
   if (!/<meta\s+charset=["']?utf-8/i.test(source)) ng.push('missing <meta charset="utf-8">');
   if (!/name=["']viewport["']/i.test(source)) ng.push('missing viewport meta');
   if (!/name=["']robots["'][^>]*noindex/i.test(source)) ng.push('missing robots noindex meta');
-  if (/\{\{BRIEF_(?:CSS|DEFS)\}\}/.test(source)) {
-    ng.push('unresolved {{BRIEF_CSS}} / {{BRIEF_DEFS}}; run new-page.mjs --inject <file.html>');
+  if (/\{\{BRIEF_CSS\}\}/.test(source)) {
+    ng.push('unresolved {{BRIEF_CSS}}; run new-page.mjs --inject <file.html>');
   } else if (/\{\{[A-Z0-9_]+\}\}/.test(source)) {
     ng.push('unresolved {{PLACEHOLDER}}');
   }
@@ -77,7 +77,7 @@ export function checkHtml(source, { baseDir } = {}) {
   if (/\*\*[^*\s][^*]*\*\*/.test(text)) ng.push('Markdown **bold** in page text; use <b>');
 
   // Stylesheet v2: <html data-brief="<theme>"> marks a page started from new-page.mjs (assets/brief.css).
-  // Its hero has no band, so the v1 rules about the band are replaced by rules about the wash.
+  // Its hero has no band and sits on the page background, so the v1 rules about the band do not apply.
   // Pages without data-brief are v1 pages and keep the v1 checks.
   // Read only the first <html> tag: brief.css itself mentions `<html data-brief>` in a comment.
   const htmlTag = source.match(/<html\b[^>]*>/i)?.[0] ?? '';
@@ -91,16 +91,9 @@ export function checkHtml(source, { baseDir } = {}) {
     } else if (!new RegExp(`:root\\[data-brief=["']${theme}["']\\]\\s*\\{`).test(css)) {
       ng.push(`data-brief="${theme}" has no :root[data-brief="${theme}"] block; start the page with new-page.mjs`);
     }
-    // White text from a v1 hero vanishes on the pale wash.
+    // White text from a v1 hero vanishes on the pale page background.
     if (whiteHero) ng.push('v1 white hero rule `.hero, .hero *` on a v2 page; the v2 hero has no band, so the text disappears');
-    if (hero && /background/.test(hero.decl)) ng.push('v2 hero has a background; keep the heading on the wash instead of a band');
-    if (!rules.some((r) => r.sel === 'html' && /background\s*:\s*var\(--page-bg\)/.test(r.decl))) {
-      ng.push('v2 page has no `html { background: var(--page-bg) }`; overscroll shows a different color');
-    }
-    // The wash lives on a fixed layer because iOS ignores background-attachment: fixed.
-    if (!rules.some((r) => r.sel === 'body::before' && /position\s*:\s*fixed/.test(r.decl) && /background\s*:\s*var\(--wash\)/.test(r.decl))) {
-      ng.push('v2 page has no wash layer `body::before { position: fixed; background: var(--wash) }`');
-    }
+    if (hero && /background/.test(hero.decl)) ng.push('v2 hero has a background; keep the heading on the page instead of a band');
   } else if (has(/class=["'][^"']*\bhero\b/) && !whiteHero) {
     // Hero: inherited white loses to any later bare `p{color:...}`, so paint every descendant.
     ng.push('hero text is not forced white with `.hero, .hero * { color: #fff }`');
@@ -141,7 +134,7 @@ export function checkHtml(source, { baseDir } = {}) {
     const d = r.decl;
     if (/border-(top|left|right|bottom)(-width)?\s*:\s*([3-9]|\d\d)px/.test(d)
       && /border-radius|padding|background/.test(d) && !/(^|[\s,>+~])h[1-6]\b/.test(r.sel)) {
-      ng.push(`accent edge on \`${r.sel}\`; build cards from a white surface, radius and shadow, and mark state with a small dot or label`);
+      ng.push(`accent edge on \`${r.sel}\`; frame cards with a 1px hairline and mark state with a small mark or label`);
     }
   }
 
@@ -177,18 +170,29 @@ export function checkHtml(source, { baseDir } = {}) {
     for (const src of missingImages(source, baseDir)) ng.push(`image not found: ${src}`);
   }
 
-  // Slide-template figures put the main actor on a deep fill. A v2 figure of three or more shapes with no deep fill reads flat.
-  if (/<html\b[^>]*\bdata-brief\s*=/i.test(source)) {
-    const deep = /class=["'][^"']*\b(s-deep|s-ink|s-4)\b|fill=["'](?:url\(#|var\(--(?:blue-deep|blue|blue-mid|blue-bright|accent|fig-deep|fig-ink|fig-4)\)|#(?:0369a1|0284c7|0891b2|06b6d4|1d6fd8))/i;
-    const flat = (body.replace(/<svg\b[^>]*class=["'][^"']*\bbrief-defs\b[\s\S]*?<\/svg>/gi, '').match(/<svg\b[\s\S]*?<\/svg>/gi) ?? [])
-      .filter((svg) => (svg.match(/<(rect|path|polygon|circle)\b/gi) ?? []).length >= 3 && !deep.test(svg)).length;
-    if (flat) warn.push(`${flat} figure(s) have no deep fill; put the main box on .s-deep or .s-ink, steps on .s-1 to .s-4, supporting boxes on .s-tile, and drop the outlines`);
+  // v2 figures follow the svg skill's style: 1px lines, small marks and type, colors from brief.css tokens.
+  if (v2) {
+    const figs = body.match(/<svg\b[\s\S]*?<\/svg>/gi) ?? [];
+    // The figure classes of the earlier slide-style template are no longer defined and render as black fills.
+    const old = figs.filter((svg) => /class=["'][^"']*\b(?:s-deep|s-ink|s-[1-4]|s-tile|s-line|s-arrow|on-deep|on-light)\b/.test(svg)).length;
+    if (old) ng.push(`${old} figure(s) use removed classes (.s-deep, .s-1 to .s-4, .s-tile, .on-light, …); redraw them with .node, .wire, .label and the other figure classes in brief.css`);
+    const decorated = figs.filter((svg) => /<(?:linear|radial)Gradient\b|<filter\b|\bfilter=|\bmarker-(?:start|end|mid)=|<rect\b[^>]*\brx=["']?[1-9]/i.test(svg)).length;
+    if (decorated) warn.push(`${decorated} figure(s) use gradients, shadows, markers, or rounded boxes; draw with 1px lines, small marks, and open chevron arrows instead`);
+    // Literal colors skip the dark-mode switch of the tokens.
+    const literal = figs.filter((svg) => /\b(?:fill|stroke|stop-color)\s*[=:]\s*["']?\s*(?:#|rgb|hsl)/i.test(svg)).length;
+    if (literal) warn.push(`${literal} figure(s) hardcode colors; use the figure classes or var(--…) tokens so dark mode works`);
+    // A wide drawing scaled to a phone shrinks 14px labels below about 7px.
+    const small = [...body.matchAll(/<figure\b[\s\S]*?<\/figure>/gi)].map((m) => m[0])
+      .filter((fig) => !/\bfig-tall\b/.test(fig))
+      .filter((fig) => (fig.match(/<svg\b[^>]*viewBox=["']\s*0\s+0\s+(\d+(?:\.\d+)?)/gi) ?? [])
+        .some((tag) => Number(tag.match(/viewBox=["']\s*0\s+0\s+(\d+(?:\.\d+)?)/i)[1]) > 420) && /<text\b/i.test(fig)).length;
+    if (small) warn.push(`${small} figure(s) wider than 420 have no .fig-tall version; labels fall below 11px on phones, so add a 300-wide .fig-tall drawing`);
   }
 
   // A page made only of text and tables is hard to take in, so no figure is a defect.
   // Pages that truly need none (a reproduced message, for example) opt out explicitly.
   const optOut = /<meta\s+name=["']brief-figures["']\s+content=["']none["']/i.test(source);
-  if (!optOut && !/<svg\b/i.test(body.replace(/<svg\b[^>]*class=["'][^"']*\bbrief-defs\b[\s\S]*?<\/svg>/gi, '')) && !has(/<img\b/i)) ng.push('no figure on the page; draw the comparisons, flows, breakdowns, or structure (pages that need none: <meta name="brief-figures" content="none">)');
+  if (!optOut && !/<svg\b/i.test(body) && !has(/<img\b/i)) ng.push('no figure on the page; draw the comparisons, flows, breakdowns, or structure (pages that need none: <meta name="brief-figures" content="none">)');
 
   // Review items, not defects.
   // A handful of figures with the rest in text cards still reads as text-heavy, so name the sections without one.
@@ -206,7 +210,6 @@ export function checkHtml(source, { baseDir } = {}) {
   const sigOf = (svg) => (svg.slice(4).match(/<(rect|path|polygon|circle|ellipse|line|polyline|text)\b/gi) ?? []).map((x) => x.toLowerCase()).join(',');
   const figureGroups = [];
   const outside = body
-    .replace(/<svg\b[^>]*class=["'][^"']*\bbrief-defs\b[\s\S]*?<\/svg>/gi, '')
     .replace(/<figure\b[\s\S]*?<\/figure>/gi, (fig) => {
       figureGroups.push(new Set((fig.match(/<svg\b[\s\S]*?<\/svg>/gi) ?? []).map(sigOf)));
       return '';

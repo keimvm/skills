@@ -29,15 +29,6 @@ Run these checks in a browser **only** when a page adds custom layout mechanisms
 })();
 ```
 
-## Nested gradient bands
-
-`nested` must be `[]`:
-
-```javascript
-const g = [...document.querySelectorAll('*')].filter((e) => getComputedStyle(e).backgroundImage.includes('gradient'));
-g.filter((e) => g.some((o) => o !== e && o.contains(e))).map((e) => `${e.tagName.toLowerCase()}.${e.className}`);
-```
-
 ## Horizontal overflow at 390 px phone width
 
 `ok` must be `true` (fix causes such as `nowrap`, fixed widths, or missing `min-width: 0`; never mask with `overflow-x: hidden` on `html`/`body`):
@@ -61,7 +52,7 @@ res;
 ```javascript
 (() => {
   const issues = [];
-  document.querySelectorAll('svg:not(.brief-defs)').forEach((svg, i) => {
+  document.querySelectorAll('svg').forEach((svg, i) => {
     if (getComputedStyle(svg).display === 'none') return;
     const vb = svg.viewBox.baseVal;
     const labels = [...svg.querySelectorAll('text')].map((t) => ({ text: t.textContent.trim().slice(0, 24), b: t.getBBox() }));
@@ -92,7 +83,7 @@ res;
 
 ## Responsive SVG label size
 
-Compact figures (`viewBox` ~560–680 wide with `font-size="15"`–`16`) work across desktop and mobile as a single `<svg>`. Only when a wide diagram (`viewBox` >= ~760 wide) would shrink its labels below ~11 px at 390 px phone width, provide paired `<svg class="fig-wide" viewBox="0 0 860 …">` and `<svg class="fig-tall" viewBox="0 0 340 …">` inside `<figure class="fig">` (`brief.css` switches them at 620 px; never cap a tall-only SVG with `max-width` on desktop).
+Figure bodies are drawn `862` wide (`.fig-wide`) with a `300`-wide `.fig-tall` version (`brief.css` switches them at 767 px), so 14px labels render at about their own size on both desktop and a 390 px phone. Check that no `.fig-tall` label renders below ~11 px and that the visible version matches the viewport. Run the checks below in both color schemes.
 
 ## SVG labels on dark lines and dark fills
 
@@ -106,7 +97,7 @@ Compact figures (`viewBox` ~560–680 wide with `font-size="15"`–`16`) work ac
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   const dark = (c) => lum(c) < 0.5;
   const onWhite = (c, a) => ({ r: c.r * a + 255 * (1 - a), g: c.g * a + 255 * (1 - a), b: c.b * a + 255 * (1 - a) });
-  document.querySelectorAll('svg:not(.brief-defs)').forEach((svg, i) => {
+  document.querySelectorAll('svg').forEach((svg, i) => {
     const opacity = (el) => { let o = 1; for (let e = el; e && e !== svg.parentNode; e = e.parentNode) o *= +getComputedStyle(e).opacity; return o; };
     const hidden = (el) => { for (let e = el; e && e !== svg.parentNode; e = e.parentNode) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return true; } return false; };
     if (hidden(svg)) return;

@@ -2,213 +2,187 @@
    Used by pages that carry <html lang="ja" data-brief="light">. Start a new page with
      node skills/html/scripts/new-page.mjs <out.html> --title "Title"
    which writes a complete page with this file inlined.
-   Pages without data-brief keep their own v1 stylesheet; fix those in v1.
 
-   What changed from v1: the hero is no longer a dark band. A gradient wash covers the
-   page on a fixed layer, headings sit on it in a dark color, and tables, cards and the
-   table of contents are white (translucent) surfaces. Gradients are used only for thin
-   lines and section numbers.
+   The look follows the editorial figure style of the svg skill: warm grays on a flat paper
+   background, 1px hairlines instead of boxes and shadows, square corners, and one accent
+   color (--focal) reserved for the single thing a figure or page wants the reader to see.
+   No gradients, shadows, blur, or rounded boxes.
 
    The light theme follows the reader's OS setting: under prefers-color-scheme: dark, the
    block after the theme values swaps every color token for a dark value. Rules below the
    theme blocks take colors from tokens only, so the switch needs no per-rule overrides.
+   Inline SVG figures use the same tokens through the figure classes at the end of this file.
 
    To add a theme, copy the :root[data-brief="light"] block (and its dark block) under a new
    name and change the values. The checker accepts any data-brief value that has its own :root block. */
 
-/* ── Theme values. Token names match v1, so parts that use var(--blue-deep) keep working ── */
+/* ── Theme values. Token names match the svg skill's figure tokens ── */
 :root[data-brief="light"]{
-  --blue-deep:#0d1b24; --blue:#0369a1; --blue-mid:#0284c7; --blue-bright:#06b6d4;
-  --blue-soft:#ecfeff; --blue-line:#cdeef5;
-  --blue-grad:linear-gradient(90deg,#1d6fd8,#0891b2);
-  --line-grad:linear-gradient(90deg,#0ea5e9,#06b6d4 50%,#22d3ee);
-  --ink:#24343e; --sub:#3b4c57; --mut:#647b88; --line:rgba(160,195,210,.4); --hair:rgba(8,145,178,.16); --soft:rgba(241,247,250,.85);
-  --gray-grad:linear-gradient(135deg,#2f2f37 0%,#474751 55%,#6a6a75 100%);
-  --gold:#f0b21f; --gold-deep:#8a5a00; --gold-soft:#fdf5e0;
-  --accent:#0891b2;
-  --head:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;
-  --page-bg:#f1fafc;
-  --wash:radial-gradient(52vw 46vw at 96% 100%,rgba(34,211,238,.30),transparent 70%),
-         radial-gradient(40vw 34vw at 0% 0%,rgba(14,165,233,.08),transparent 70%),
-         #f1fafc;
-  --surface:rgba(255,255,255,.62);
-  --surface-shadow:0 14px 36px rgba(8,100,130,.08),inset 0 1.5px 0 #fff,inset 0 0 0 1px rgba(214,230,237,.95);
-  --thead-bg:rgba(236,254,255,.75); --r:22px; --blur:blur(22px) saturate(1.5);
-  --surface-muted:rgba(255,255,255,.5); --code-bg:rgba(255,255,255,.7);
-  --callout-bg:rgba(253,245,224,.88); --callout-line:#f2e2b5; --ring-opacity:1;
+  --bg:#faf9f5; --wash:#f1efe8;
+  --ink:#141413; --ink-2:#4c4b45; --faint:#73726b; --muted:#65645e;
+  --mark:#3d3d3a; --base:#8e8c87;
+  --line:#14141338; --line-soft:#1414131c;
+  --focal:#c15f3c; --hue-2:#4f70a0;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
 }
-/* Dark values for the light theme. Surfaces turn into translucent slate and text turns pale */
+/* Dark values for the light theme */
 @media (prefers-color-scheme:dark){
   :root[data-brief="light"]{
-    --blue-deep:#e4f3f8; --blue:#7dd3fc; --blue-mid:#38bdf8; --blue-bright:#22d3ee;
-    --blue-soft:rgba(34,211,238,.16);
-    --line-grad:linear-gradient(90deg,#0ea5e9,#22d3ee 50%,#67e8f9);
-    --ink:#c8d7de; --sub:#a8bbc5; --mut:#8aa0ab; --line:rgba(120,170,190,.3); --hair:rgba(103,232,249,.16);
-    --gold-deep:#f5c451;
-    --accent:#22d3ee;
-    --page-bg:#0b1519;
-    --wash:radial-gradient(52vw 46vw at 96% 100%,rgba(34,211,238,.14),transparent 70%),
-           radial-gradient(40vw 34vw at 0% 0%,rgba(14,165,233,.08),transparent 70%),
-           #0b1519;
-    --surface:rgba(24,40,48,.62);
-    --surface-shadow:0 14px 36px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.06),inset 0 0 0 1px rgba(120,170,190,.18);
-    --thead-bg:rgba(34,211,238,.08);
-    --surface-muted:rgba(24,40,48,.38); --code-bg:rgba(255,255,255,.07);
-    --callout-bg:rgba(240,178,31,.1); --callout-line:rgba(240,178,31,.3); --ring-opacity:.4;
+    --bg:#141413; --wash:#1c1c1a;
+    --ink:#faf9f5; --ink-2:#b0aea5; --faint:#87867f; --muted:#8f8e87;
+    --mark:#d1cfc5; --base:#73716c;
+    --line:#faf9f529; --line-soft:#faf9f517;
+    --focal:#d97757; --hue-2:#7191c0;
   }
 }
 
 *,*::before,*::after{box-sizing:border-box}
-html{background:var(--page-bg);color-scheme:light dark}
+html{background:var(--bg);color-scheme:light dark}
 body{
-  margin:0;padding:0;background:transparent;
-  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;
+  margin:0;padding:0;background:var(--bg);
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;
   color:var(--ink);line-height:1.85;font-size:15.5px;
   -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
   font-feature-settings:"palt" 1;overflow-wrap:anywhere;
 }
-/* The wash. iOS Safari ignores background-attachment:fixed, so it is drawn on a layer fixed to the screen */
-body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:var(--wash)}
-/* The ring of the light theme: a blue-to-teal circle fixed to the lower-right corner */
-:root[data-brief="light"] body::after{content:"";position:fixed;z-index:-1;pointer-events:none;border-radius:50%;
-  width:min(46vw,560px);aspect-ratio:1;right:calc(min(46vw,560px) * -.38);bottom:calc(min(46vw,560px) * -.22);
-  background:conic-gradient(from 200deg,#0284c7,#06b6d4,#22d3ee,#a5f3fc,#ecfeff,#0284c7);opacity:var(--ring-opacity);
-  -webkit-mask:radial-gradient(circle,transparent 0 62%,#000 62.4%);mask:radial-gradient(circle,transparent 0 62%,#000 62.4%)}
 .wrap{max-width:940px;margin:0 auto;padding:0 max(22px,env(safe-area-inset-left))}
 .wrap p{margin:10px 0}
 .sent{display:block}
 .sent+.sent{margin-top:.55em}
 li .sent+.sent{margin-top:.2em}
-.wrap a{color:var(--blue-mid);text-underline-offset:.2em}
-a:focus-visible{outline:3px solid rgba(240,178,31,.7);outline-offset:3px;border-radius:4px}
-.hero h1,h2,h3,.card>h4{font-family:var(--head)}
+.wrap a{color:var(--ink);text-decoration-color:var(--faint);text-underline-offset:.2em}
+.wrap a:hover{text-decoration-color:var(--ink)}
+a:focus-visible{outline:2px solid var(--focal);outline-offset:3px}
 .grid>*{min-width:0}
 
-/* ══ Hero: no band. A dark heading on the wash with a short gradient line ══ */
+/* ══ Hero: no band. Type on the paper, closed by a hairline ══ */
 /* The top padding clears the floating page tools (52px). Keep it at 64px or more */
 .hero{padding:calc(76px + env(safe-area-inset-top,0px)) 0 8px}
 .hero-in{max-width:940px;margin:0 auto;padding:0 max(22px,env(safe-area-inset-left))}
-.hero-in::before{content:"";display:block;width:96px;height:6px;border-radius:3px;margin-bottom:22px;background:var(--line-grad)}
-.hero .kicker{display:block;font-size:12px;letter-spacing:.16em;font-weight:700;color:var(--accent);margin-bottom:14px}
-.hero h1{font-size:31px;line-height:1.38;margin:0 0 14px;letter-spacing:.005em;font-weight:700;color:var(--blue-deep)}
-.hero .sub{font-size:15px;margin:0;font-weight:500;color:var(--ink)}
-.hero .meta{font-size:12.5px;color:var(--mut);margin-top:14px;line-height:1.9}
-.hero code{background:var(--surface);border:1px solid var(--line);color:var(--blue-deep)}
+.hero .kicker{display:block;font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;font-weight:500;color:var(--ink-2);margin-bottom:14px}
+.hero h1{font-size:30px;line-height:1.4;margin:0 0 12px;letter-spacing:.005em;font-weight:600;color:var(--ink)}
+.hero .sub{font-size:15px;margin:0;color:var(--ink-2)}
+.hero .meta{font-size:12.5px;color:var(--faint);margin-top:14px;line-height:1.9}
+.hero code{background:var(--wash);border:1px solid var(--line-soft);color:var(--ink)}
 
-/* ══ Table of contents ══ */
-.toc{margin:30px 0 0;padding:20px 24px;background:var(--surface);border-radius:16px;box-shadow:var(--surface-shadow)}
-.toc h2{font-family:inherit;font-size:12px;letter-spacing:.14em;color:var(--mut);margin:0 0 12px;font-weight:700}
+/* ══ Table of contents: a frame with a mono label ══ */
+.toc{margin:30px 0 0;padding:18px 20px;border:1px solid var(--line-soft)}
+.toc h2{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;color:var(--ink-2);margin:0 0 10px;font-weight:500}
 .wrap .toc ol{margin:0;padding:0;list-style:none;display:grid;gap:2px 28px;
   grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
 .wrap .toc li{margin:0}
-.toc a{display:flex;gap:12px;align-items:baseline;text-decoration:none;color:var(--sub);font-size:14px;padding:5px 0}
-.toc a:hover{color:var(--blue-deep)}
-.toc .num{font-size:11.5px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;flex:none;min-width:18px}
+.wrap .toc a{display:flex;gap:12px;align-items:baseline;text-decoration:none;color:var(--ink-2);font-size:14px;padding:4px 0}
+.wrap .toc a:hover{color:var(--ink)}
+.toc .num{font-family:var(--mono);font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums;flex:none;min-width:18px}
 
-/* ══ Sections: a pale hairline with a 72px gradient line at the left ══ */
-section{position:relative;margin:0;padding:46px 0 36px;border-top:1px solid var(--hair)}
+/* ══ Sections: a hairline between sections and a mono number above the heading ══ */
+section{margin:0;padding:44px 0 36px;border-top:1px solid var(--line-soft)}
 section:first-of-type{border-top:0}
-section::before{content:"";position:absolute;top:-1px;left:0;width:72px;height:3px;border-radius:3px;background:var(--line-grad)}
-section:first-of-type::before{display:none}
-.eyebrow{display:block;font-size:12px;font-weight:800;letter-spacing:.14em;margin:0 0 8px;
-  font-variant-numeric:tabular-nums;color:var(--accent);width:max-content;
-  background:var(--line-grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-h2{font-size:23px;line-height:1.45;margin:0 0 12px;color:var(--blue-deep);font-weight:700;letter-spacing:.005em}
-h3{font-size:16.5px;margin:34px 0 8px;color:var(--blue-deep);font-weight:700;
-  padding-left:13px;border-left:3px solid var(--blue-bright);line-height:1.5}
-.wrap .lead{color:var(--sub);margin:0 0 20px;font-size:14.5px;line-height:1.85}
+.eyebrow{display:block;font-family:var(--mono);font-size:11.5px;font-weight:500;letter-spacing:.08em;margin:0 0 8px;
+  font-variant-numeric:tabular-nums;color:var(--ink-2)}
+h2{font-size:22px;line-height:1.45;margin:0 0 12px;color:var(--ink);font-weight:600;letter-spacing:.005em}
+h3{font-size:16.5px;margin:32px 0 8px;color:var(--ink);font-weight:600;line-height:1.5}
+.wrap .lead{color:var(--ink-2);margin:0 0 20px;font-size:14.5px;line-height:1.85}
 
-/* ══ Cards: translucent white surfaces. The heading is dark text over a thin line, not a band ══ */
-.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));margin:20px 0}
-.card{background:var(--surface);border-radius:var(--r);box-shadow:var(--surface-shadow);overflow:hidden}
-.card>h4{margin:0;padding:13px 20px 11px;color:var(--blue-deep);border-bottom:1px solid var(--hair);
-  font-size:15px;font-weight:700;letter-spacing:.02em;line-height:1.5}
-.card.muted{background:var(--surface-muted)}
-.card.muted>h4{color:var(--sub)}
-.card-body{padding:14px 20px 17px}
+/* ══ Cards: hairline frames, square corners. The heading sits over a hairline ══ */
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));margin:20px 0}
+.card{border:1px solid var(--line-soft);background:var(--bg)}
+.card>h4{margin:0;padding:12px 18px 10px;color:var(--ink);border-bottom:1px solid var(--line-soft);
+  font-size:14.5px;font-weight:600;line-height:1.5}
+.card.muted{background:var(--wash);border-color:transparent}
+.card.muted>h4{color:var(--ink-2)}
+.card-body{padding:12px 18px 15px}
 .card-body>:first-child{margin-top:0}
 .card-body>:last-child{margin-bottom:0}
-.wrap .card-body p{margin:6px 0;font-size:14px;color:var(--sub);line-height:1.8}
+.wrap .card-body p{margin:6px 0;font-size:14px;color:var(--ink-2);line-height:1.8}
 
-/* ══ Callouts: a surface only, no colored edge ══ */
-.callout{background:var(--callout-bg);padding:18px 22px;border:1px solid var(--callout-line);border-radius:14px;margin:22px 0;font-size:14.5px}
-.callout b{color:var(--gold-deep)}
+/* ══ Callout: a pale wash, no edge ══ */
+.callout{background:var(--wash);padding:18px 22px;margin:22px 0;font-size:14.5px}
+.callout b{color:var(--ink)}
 .callout>:first-child{margin-top:0}
 .callout>:last-child{margin-bottom:0}
-.callout.blue{background:var(--surface);border-color:transparent;box-shadow:var(--surface-shadow)}
-.callout.blue b{color:var(--blue-deep)}
 
-/* ══ Tables: a pale header row on a white surface, no vertical rules ══ */
+/* ══ Tables: rules only, no vertical lines ══ */
 /* Never give a table a min-width: it always overflows on phones */
-.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:20px 0;
-  background:var(--surface);border-radius:16px;box-shadow:var(--surface-shadow)}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:20px 0;border-top:1px solid var(--line)}
 table{border-collapse:collapse;width:100%;font-size:13.5px}
-thead{background:var(--thead-bg)}
-th{background:transparent;color:var(--blue-deep);font-weight:700;padding:13px 16px;
-  text-align:left;letter-spacing:.02em;border:0;border-bottom:1px solid var(--hair)}
-td{padding:13px 16px;text-align:left;vertical-align:top;border:0;border-bottom:1px solid var(--hair);line-height:1.75}
-tbody tr:last-child td{border-bottom:0}
-.card thead{background:transparent}
-td:first-child{font-weight:700;color:var(--blue)}
-.note{font-size:12.5px;color:var(--mut);margin:-8px 0 0;line-height:1.8}
+th{color:var(--ink-2);font-weight:500;padding:11px 14px;text-align:left;border:0;border-bottom:1px solid var(--line)}
+td{padding:11px 14px;text-align:left;vertical-align:top;border:0;border-bottom:1px solid var(--line-soft);line-height:1.75}
+td:first-child{font-weight:500;color:var(--ink)}
+.note{font-size:12.5px;color:var(--faint);margin:-8px 0 0;line-height:1.8}
 
-/* ══ Tags ══ */
-.tag{display:inline-block;font-size:11px;padding:3px 10px;border-radius:99px;font-weight:700;white-space:nowrap;vertical-align:2px;letter-spacing:.03em}
-.t-new{background:var(--gold);color:#4a3000}
-.t-fact{background:var(--blue-soft);color:var(--blue-deep)}
+/* ══ Tags: small framed labels. --focal only for the one thing that is new ══ */
+.tag{display:inline-block;font-size:11px;padding:0 7px;border:1px solid var(--line);font-weight:500;white-space:nowrap;vertical-align:2px;letter-spacing:.03em;line-height:1.7}
+.t-new{color:var(--focal);border-color:var(--focal)}
+.t-fact{color:var(--ink-2);background:var(--wash);border-color:transparent}
 
-/* ══ Quotes, lists, figures ══ */
-blockquote{margin:20px 0;padding:2px 0 2px 18px;color:var(--sub);font-size:13.8px;line-height:1.85;border-left:2px solid var(--hair)}
+/* ══ Quotes, lists ══ */
+blockquote{margin:20px 0;padding:2px 0 2px 18px;color:var(--ink-2);font-size:13.8px;line-height:1.85;border-left:1px solid var(--line)}
 ul,ol{margin:12px 0;padding-left:23px}
 li{margin:7px 0}
-svg{width:100%;height:auto;display:block}
-.fig{border-radius:16px;padding:18px;background:var(--surface);box-shadow:var(--surface-shadow);margin:24px 0}
-.fig figcaption{font-size:12.5px;color:var(--mut);margin-top:12px;text-align:center;line-height:1.7}
-/* Desktop and phone versions of one figure. A tall figure drawn for phones leaves the wide desktop frame half empty, so draw the same content twice:
-   <figure class="fig"><svg class="fig-wide" viewBox="0 0 860 …">…</svg><svg class="fig-tall" viewBox="0 0 340 …">…</svg></figure> */
-.fig .fig-tall{display:none}
-@media (max-width:620px){.fig .fig-wide{display:none}.fig .fig-tall{display:block}}
 img{max-width:100%;height:auto}
 
-footer{margin:56px 0 0;padding:28px 0 40px;border-top:1px solid var(--hair);font-size:12.5px;color:var(--mut);line-height:1.9}
-.wrap code{background:var(--code-bg);border:1px solid var(--line);border-radius:5px;padding:1.5px 6px;
-  font-size:12.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--blue-deep)}
-.wrap pre{background:#1c1c22;color:#eaeaf0;border-radius:12px;padding:14px 16px;overflow-x:auto}
-.wrap pre code{background:transparent;border:0;padding:0;color:#eaeaf0}
+footer{margin:56px 0 0;padding:28px 0 40px;border-top:1px solid var(--line-soft);font-size:12.5px;color:var(--faint);line-height:1.9}
+.wrap code{background:var(--wash);border:1px solid var(--line-soft);padding:1px 5px;
+  font-size:12.5px;font-family:var(--mono);color:var(--ink)}
+.wrap pre{background:var(--wash);color:var(--ink);border:1px solid var(--line-soft);padding:14px 16px;overflow-x:auto}
+.wrap pre code{background:transparent;border:0;padding:0;color:var(--ink)}
 
-/* ══ Figure parts ══
-   Slide-template figures separate roles by how deep the fill is, not by outlines.
-   Main actor: .s-deep (deep gradient). Name tag: .s-ink (solid dark). Steps or layers: .s-1 to .s-4 (light to deep).
-   Supporting boxes: .s-tile (white tile lifted by a shadow). Text on deep fills: .on-deep; on light fills: .on-light.
-   In dark mode the step and tile fills turn into dark tints and .on-light text turns pale, so keep pairing
-   .on-light with .s-1 to .s-4, .s-tile or the figure background, and .on-deep with .s-deep and .s-ink.
-   The gradient and shadow come from the svg.brief-defs block at the top of the body (the starter has it);
-   without it the deep fill falls back to a solid color. */
-:root[data-brief="light"]{--fig-deep-a:#1d6fd8;--fig-deep-b:#0b8fc4;--fig-deep-c:#0891b2;--fig-deep:#0b84c0;--fig-ink:#0c3a52;
-  --fig-1:#effbfd;--fig-2:#d3f2f8;--fig-3:#a9e3ef;--fig-4:#6ccbe0;--fig-on:#0d1b24;--fig-line:#93b8c6;--fig-shadow:#08647f;--fig-tile:#fff}
-@media (prefers-color-scheme:dark){
-  :root[data-brief="light"]{--fig-ink:#0a3346;
-    --fig-1:#132f38;--fig-2:#17424e;--fig-3:#1b5866;--fig-4:#21707f;--fig-on:#e4f3f8;--fig-line:#4f8193;--fig-shadow:#000;--fig-tile:#1e3540}
-}
-svg.brief-defs{position:absolute;width:0;height:0;overflow:hidden}
-:root[data-brief] svg .s-deep{fill:var(--fig-deep);stroke:none}
-:root[data-brief]:has(#brief-deep) svg .s-deep{fill:url(#brief-deep)}
-:root[data-brief] svg .s-ink{fill:var(--fig-ink);stroke:none}
-:root[data-brief] svg .s-1{fill:var(--fig-1);stroke:none}
-:root[data-brief] svg .s-2{fill:var(--fig-2);stroke:none}
-:root[data-brief] svg .s-3{fill:var(--fig-3);stroke:none}
-:root[data-brief] svg .s-4{fill:var(--fig-4);stroke:none}
-:root[data-brief] svg .s-tile{fill:var(--fig-tile);stroke:none}
-:root[data-brief]:has(#brief-sh) svg :is(.s-tile,.s-deep,.s-ink){filter:url(#brief-sh)}
-:root[data-brief] svg .s-line{fill:none;stroke:var(--fig-line);stroke-width:2.5;stroke-linecap:round}
-:root[data-brief] svg .s-arrow{fill:var(--fig-line);stroke:none}
-:root[data-brief] svg .on-deep{fill:#fff}
-:root[data-brief] svg .on-light{fill:var(--fig-on)}
+/* ══ Figure frame ══
+   <figure class="fig">
+     <p class="fig-title">What the figure draws</p>
+     <p class="fig-lede">One line of scope or premise</p>
+     <svg class="fig-wide" viewBox="0 0 862 Hb">…</svg><svg class="fig-tall" viewBox="0 0 300 Hb">…</svg>
+     <figcaption><span class="fig-no">FIG 1</span>The conclusion the figure shows</figcaption>
+   </figure>
+   The frame, title, lede and caption band are HTML; each SVG holds the figure body only.
+   In the 940px column a body drawn 862 wide renders at its own size inside the 1px frame and 16px margins.
+   .fig-wide shows above 767px, where it still renders at 80% or more, and .fig-tall at or below it
+   (a single SVG needs neither class). */
+svg{width:100%;height:auto;display:block}
+.fig{margin:28px 0;border:1px solid var(--line-soft);background:var(--bg)}
+.wrap .fig .fig-title{margin:0;padding:16px 16px 0;font-size:18px;font-weight:500;line-height:1.45;color:var(--ink)}
+.wrap .fig .fig-lede{margin:3px 0 0;padding:0 16px;font-size:12.5px;line-height:1.6;color:var(--faint)}
+.fig svg{width:calc(100% - 32px);margin:20px 16px 18px}
+.fig figcaption{display:flex;gap:16px;align-items:baseline;margin:0;padding:12px 16px 14px;
+  border-top:1px solid var(--line-soft);font-size:14px;line-height:1.6;color:var(--faint)}
+.fig .fig-no{flex:none;min-width:56px;font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.03em;color:var(--ink-2)}
+.fig .fig-tall{display:none;max-width:400px}
+@media (max-width:767px){.fig .fig-wide{display:none}.fig .fig-tall{display:block}}
 
-/* Glass blur on wide screens only (it makes scrolling heavy on phones) */
-@media (min-width:46.0625rem){
-  .toc,.card,.callout.blue,.table-wrap,.fig{-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
-}
+/* ══ Figure parts (same names and values as the svg skill's style.md) ══
+   Text: .eyebrow (section label), .label (main label), .note (explanation, condition, value),
+   .sub (one line under a label), .metric (bar label), .focal-text (the emphasized value), .mono.
+   Lines and marks: .wire (arrow and path), .flow (the emphasized path), .spine (timeline axis),
+   .rule (divider), .level (dashed reference), .node / .node-focal (marks with a paper halo),
+   .halo, .ring, .tick, .gem, .wall (object outline), .water / .surface (second hue), .area (region),
+   .bar-base / .bar-focal (bars). Use --focal for one concept per figure only. */
+svg text{font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+svg .mono{font-family:var(--mono)}
+svg .eyebrow{font-size:11.5px;font-weight:500;letter-spacing:.08em;fill:var(--ink-2)}
+svg .label{font-size:14px;font-weight:500;fill:var(--ink)}
+svg .note{font-size:13px;fill:var(--ink-2)}
+svg .sub{font-size:12.5px;fill:var(--muted)}
+svg .metric{font-size:13px;font-weight:500;fill:var(--ink)}
+svg .focal-text{font-weight:500;fill:var(--focal)}
+svg .wire{fill:none;stroke:var(--muted);stroke-linejoin:round;stroke-linecap:round}
+svg .flow{fill:none;stroke:var(--focal);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+svg .spine{fill:none;stroke:var(--line)}
+svg .rule{fill:none;stroke:var(--line-soft)}
+svg .level{fill:none;stroke:var(--muted);stroke-dasharray:3 3}
+svg .node{fill:var(--mark);stroke:var(--bg);stroke-width:2}
+svg .node-focal{fill:var(--focal);stroke:var(--bg);stroke-width:2}
+svg .halo{fill:var(--bg);stroke:var(--bg);stroke-width:2}
+svg .ring{fill:none;stroke:var(--muted)}
+svg .tick{fill:none;stroke:var(--mark);stroke-linejoin:round;stroke-linecap:round}
+svg .gem{fill:var(--focal)}
+svg .wall{fill:none;stroke:var(--mark);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+svg .water{fill:var(--hue-2);fill-opacity:.16}
+svg .surface{fill:none;stroke:var(--hue-2)}
+svg .area{fill:var(--wash)}
+svg .bar-base{fill:var(--base)}
+svg .bar-focal{fill:var(--focal)}
+
 @media (max-width:620px){
   body{font-size:15px}
   .hero{padding:calc(68px + env(safe-area-inset-top,0px)) 0 6px}
@@ -216,6 +190,6 @@ svg.brief-defs{position:absolute;width:0;height:0;overflow:hidden}
   h2{font-size:20px}
   section{padding-top:38px}
   .callout{padding:16px 18px}
-  .toc{padding:18px 20px}
-  :root[data-brief="light"] body::after{width:300px;right:-150px;bottom:-60px}
+  .toc{padding:16px 18px}
+  .fig figcaption{gap:12px}
 }

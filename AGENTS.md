@@ -40,6 +40,7 @@ description: このスキルで何を行い、どのような依頼で使うか�
 
 - 本文・`description`・補助ファイルは移植元に合わせて英語のまま保つ。「日本語を基本とする」の例外とする。
 - `SKILL.md` 先頭の Apache License 2.0 の表記と改変内容のコメント（minorun365/html-share 由来）は削除しない。改変を加えたら、そのコメントの改変内容も更新する。
+- ページと図の見た目は `svg` スキルに合わせる。`skills/svg/references/style.md` のトークン・クラス・構図の型を変えたら、`skills/html/assets/brief.css` と `skills/html/references/figures.md` も見直す。`html` は単体でもインストールされるため、`svg` のファイルを参照せず内容を写して持つ。
 
 ## 変更後の確認
 

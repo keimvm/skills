@@ -19,6 +19,9 @@ disable-model-invocation: true
     `SKILL.md` and `references/` to reduce token and runtime overhead.
   - Made the `light` theme follow `prefers-color-scheme: dark` by moving every color in `brief.css`
     into theme tokens with dark values.
+  - Restyled the page and its figures after this repository's `svg` skill: warm-gray tokens with one
+    accent, hairline frames instead of glass surfaces and shadows, and figure classes and composition
+    rules (`references/figures.md`) in place of the gradient `.s-*` parts and `svg.brief-defs`.
 -->
 
 # Create HTML
@@ -35,7 +38,7 @@ Turn the user's content into one complete, calm, readable `.html` file that open
    - **Comparison**: `.table-wrap > table` when 3+ options share criteria (criteria in column 1, options across columns; highlight one recommendation only if supported). For two versions, use Before/After.
    - **Timeline / workflow**: Ordered vertical steps (use `departure → arrival` ranges only for transit; write milestones/starts as single times).
    - **Specialized layouts**: Read **only** the matching section of [layout-patterns.md](references/layout-patterns.md) when building an action proposal for a decision meeting, paired source/commentary review, Before/After diff, inline `.decide` decision request, review checklist / multi-item answer collector, live screen-share agenda, single-screen interactive drill/quiz, monthly or time-axis calendar, or multi-stream schedule coordination.
-3. **Write the HTML draft without inlining CSS**: Write `<file.html>` directly from the v2 skeleton below using `/* {{BRIEF_CSS}} */` and `<!-- {{BRIEF_DEFS}} -->` (no build step, JS framework, CDN, external font, or analytics). Do **not** read `assets/brief.css` or `scripts/new-page.mjs` unless extending them, and read [design-rules.md](references/design-rules.md) **only** when adding custom `<style>` rules beyond `brief.css`.
+3. **Write the HTML draft without inlining CSS**: Write `<file.html>` directly from the v2 skeleton below using `/* {{BRIEF_CSS}} */` (no build step, JS framework, CDN, external font, or analytics). Read [figures.md](references/figures.md) before drawing the first figure. Do **not** read `assets/brief.css` or `scripts/new-page.mjs` unless extending them, and read [design-rules.md](references/design-rules.md) **only** when adding custom `<style>` rules beyond `brief.css`.
 4. **Inject `brief.css` and run static checks in one step**:
    ```bash
    node <skill-dir>/scripts/new-page.mjs --inject <file.html> && node <skill-dir>/scripts/check-html.mjs <file.html>
@@ -61,7 +64,6 @@ Start `<title>` and the file name with the specific scope of the page. Keep page
 </style>
 </head>
 <body>
-<!-- {{BRIEF_DEFS}} -->
 <div class="hero">
   <div class="hero-in">
     <span class="kicker">PROJECT ／ BRIEF TYPE</span>
@@ -72,7 +74,7 @@ Start `<title>` and the file name with the specific scope of the page. Keep page
 </div>
 
 <div class="wrap">
-  <div class="callout blue">
+  <div class="callout">
     <p><b>背景と結論</b></p>
     <p><span class="sent">なぜこの資料を作成したかと結論を書く。</span><span class="sent">次に決めることや行動があれば添える。</span></p>
   </div>
@@ -93,17 +95,39 @@ Start `<title>` and the file name with the specific scope of the page. Keep page
       <div class="card muted"><h4>補足・比較対象</h4><div class="card-body"><p>脇役や従来案は muted に置く。</p></div></div>
     </div>
     <figure class="fig">
-      <svg viewBox="0 0 640 132" role="img" aria-label="図の要約">
-        <rect class="s-tile" x="8" y="20" width="180" height="92" rx="12"/>
-        <text class="on-light" x="98" y="72" font-size="16" font-weight="700" text-anchor="middle">現状・脇役</text>
-        <path class="s-arrow" d="M200,58 L214,66 L200,74 Z"/>
-        <rect class="s-2" x="226" y="20" width="180" height="92" rx="12"/>
-        <text class="on-light" x="316" y="72" font-size="16" font-weight="700" text-anchor="middle">中間段階</text>
-        <path class="s-arrow" d="M418,58 L432,66 L418,74 Z"/>
-        <rect class="s-deep" x="444" y="20" width="188" height="92" rx="12"/>
-        <text class="on-deep" x="538" y="72" font-size="16" font-weight="700" text-anchor="middle">結論・主役</text>
+      <p class="fig-title">図に描いたもの</p>
+      <p class="fig-lede">範囲や前提を補う一行</p>
+      <svg class="fig-wide" viewBox="0 0 862 54" role="img" aria-label="図の要約">
+        <path class="wire" d="M120 24 H289"/>
+        <path class="wire" d="M285 20.5 L289 24 L285 27.5"/>
+        <path class="wire" d="M407 24 H575"/>
+        <path class="wire" d="M571 20.5 L575 24 L571 27.5"/>
+        <circle class="node" cx="12" cy="24" r="5.5"/>
+        <text class="label" x="26" y="28.5">依頼を受ける</text>
+        <text class="sub" x="26" y="47">目的と読み手を確かめる</text>
+        <circle class="node" cx="299" cy="24" r="5.5"/>
+        <text class="label" x="313" y="28.5">下書きを作る</text>
+        <text class="sub" x="313" y="47">図と本文を組む</text>
+        <path class="node-focal" d="M586 17 L593 24 L586 31 L579 24 Z"/>
+        <text class="label" x="600" y="28.5">公開を判断</text>
+        <text class="sub" x="600" y="47">読み手に出してよいか決める</text>
       </svg>
-      <figcaption>図のキャプション</figcaption>
+      <svg class="fig-tall" viewBox="0 0 300 142" role="img" aria-label="図の要約">
+        <path class="wire" d="M30 19.5 V51.5"/>
+        <path class="wire" d="M26.5 47.5 L30 51.5 L33.5 47.5"/>
+        <path class="wire" d="M30 71.5 V102.5"/>
+        <path class="wire" d="M26.5 98.5 L30 102.5 L33.5 98.5"/>
+        <circle class="node" cx="30" cy="9.5" r="5.5"/>
+        <text class="label" x="46" y="14">依頼を受ける</text>
+        <text class="sub" x="46" y="32.5">目的と読み手を確かめる</text>
+        <circle class="node" cx="30" cy="61.5" r="5.5"/>
+        <text class="label" x="46" y="66">下書きを作る</text>
+        <text class="sub" x="46" y="84.5">図と本文を組む</text>
+        <path class="node-focal" d="M30 106.5 L37 113.5 L30 120.5 L23 113.5 Z"/>
+        <text class="label" x="46" y="118">公開を判断</text>
+        <text class="sub" x="46" y="136.5">読み手に出してよいか決める</text>
+      </svg>
+      <figcaption><span class="fig-no">FIG 1</span>図から読み取れる結論を一文で書く。</figcaption>
     </figure>
     <p><span class="sent">図が何を示し、そこから何が言えるかを1段落（2〜3文）で説明する。</span><span class="sent">図がある節は全体で150文字以上の本文を保ち、図の直後に段落を2つ以上並べない。</span></p>
     <div class="table-wrap"><table>
@@ -119,13 +143,14 @@ Start `<title>` and the file name with the specific scope of the page. Keep page
 ```
 
 Built-in classes in `brief.css` (theme: `data-brief="light"`, which switches to dark colors automatically under `prefers-color-scheme: dark`):
-- **Layout & surfaces**: `.hero > .hero-in` (`.kicker`, `h1`, `.sub`, `.meta`), `.wrap` (`940px` max), `nav.toc`, `section` (`.eyebrow`, `h2`, `p.lead`, `h3`), `.grid > .card` (`> h4` + `.card-body`; `.card.muted` for secondary), `.callout` (warm gold) / `.callout.blue` (white glass), `.table-wrap > table` (`thead` + `tbody`), `p.note` (caption under table), `blockquote`, `footer`.
-- **Inline & prose**: `<span class="sent">` (block sentence with vertical gap), `.tag.t-new` (gold pill), `.tag.t-fact` (soft blue pill), `code`, `pre > code`.
-- **SVG figure parts**: `.s-deep` (primary gradient + shadow), `.s-ink` (dark solid tag + shadow), `.s-1`..`.s-4` (pale-to-deep teal steps), `.s-tile` (white card + shadow), `.s-line` (connector stroke), `.s-arrow` (arrow polygon/path), `.on-deep` (white text), `.on-light` (dark text). Optional `.fig-wide` + `.fig-tall` pair (switches at `620px`) only for wide diagrams.
+- **Layout & surfaces**: `.hero > .hero-in` (`.kicker`, `h1`, `.sub`, `.meta`), `.wrap` (`940px` max), `nav.toc`, `section` (`.eyebrow`, `h2`, `p.lead`, `h3`), `.grid > .card` (`> h4` + `.card-body`; `.card.muted` for secondary), `.callout` (pale wash), `.table-wrap > table` (`thead` + `tbody`), `p.note` (caption under table), `blockquote`, `footer`.
+- **Inline & prose**: `<span class="sent">` (block sentence with vertical gap), `.tag.t-new` (accent label, for the one new item), `.tag.t-fact` (gray label), `code`, `pre > code`.
+- **Figure frame**: `figure.fig` > `p.fig-title`, `p.fig-lede`, `svg.fig-wide` (body `862` wide) + `svg.fig-tall` (body `300` wide, shown at `<= 767px`), `figcaption` (`span.fig-no` + conclusion).
+- **SVG figure parts**: text `.label`, `.note`, `.sub`, `.eyebrow`, `.metric`, `.focal-text`, `.mono`; lines `.wire` (paths and chevrons), `.flow` (the emphasized path), `.spine`, `.rule`, `.level` (dashed reference); marks `.node`, `.node-focal`, `.halo`, `.ring`, `.tick`, `.gem`; objects `.wall`, `.water`, `.surface`, `.area`, `.bar-base`, `.bar-focal`. Details in [figures.md](references/figures.md).
 
 ## Design contract
 
-- **v2 wash & surfaces**: Headings sit in ink directly on the fixed `body::before` wash; cards, TOC, tables, and figures are translucent surfaces (white in light mode, slate in dark mode). Page-specific CSS must take colors from `brief.css` tokens (`var(--ink)`, `var(--surface)`, `var(--fig-2)`, …), never hardcoded hex or `rgba(255,255,255,…)`, so both modes stay readable. Never add a hero `background`, `.hero * { color: #fff }`, card header bands, per-section color coding, `3px+` colored accent borders on boxes/cards, or decorated quote boxes.
+- **Paper, hairlines, one accent**: The page follows the `svg` skill's look: warm grays on a flat paper background (`--bg`), 1px hairline frames and rules (`--line`, `--line-soft`), square corners, and `--focal` reserved for the one thing the reader must see. Page-specific CSS takes colors from `brief.css` tokens only (`var(--ink)`, `var(--ink-2)`, `var(--faint)`, `var(--wash)`, …), never hardcoded hex, so both modes stay readable. Never add gradients, shadows, blur, rounded boxes, a hero `background`, `.hero * { color: #fff }`, card header bands, per-section color coding, or `3px+` colored accent borders on boxes/cards.
 - **Tables & accessibility**: No vertical table borders, no `table { min-width }`, no `nowrap` on long text, and never shrink text to force fit—keep columns few so `.table-wrap` reads cleanly on mobile. Maintain ordered semantic headings (`h1` → `h2` → `h3` → `h4`), high contrast, descriptive links, and minimal CSS/SVG icons rather than emoji decoration.
 
 ## Writing and checker rules
@@ -150,9 +175,11 @@ Keep prose calm, concrete, and aligned with `check-html.mjs` thresholds on the f
 
 ## Figures
 
+Follow [figures.md](references/figures.md): decide the question and its answer first, pick the composition type from the content, and draw with the figure classes on fixed columns and row pitch.
+
 - **Coverage & prose balance**: Every page requires at least one `<svg>` or `<img>` (opt out with `<meta name="brief-figures" content="none">` only when a figure truly adds nothing, such as a verbatim message). With 3+ `<section>`s, put figures in more than half of them (about 2–4 figures per page), pairing each figure with **at least 150 characters of prose in the section** and **at most one `<p>` (2–3 sentences) immediately after `<figure>`**.
-- **Right shape per content**: Pick distinct SVG layouts from what each section conveys—date cards on an axis for phases, duration-sized horizontal blocks for a day's timetable, left-to-right boxes + arrows for steps, bars from zero for numeric comparisons, and boxes + labeled arrows + dashed ownership boundary (with 1-line role per product) for architecture/data flow. Never repeat the exact same SVG element sequence across figures (`WARN`), and do not draw plain bullet lists or tables as SVGs. Draw inferred/unconfirmed elements dashed and labeled.
-- **v2 styling & SVG safety**: Paint 3+ shape SVGs with `brief.css` classes including at least one deep fill (`.s-deep`, `.s-ink`, or `.s-4`), `.s-1`–`.s-4` for steps, `.s-tile` for supporting boxes, `.s-line`/`.s-arrow` for connectors, `.on-deep`/`.on-light` for text, and no box outlines. Keep every `<rect>` and `<text>` inside `viewBox="0 0 W H"`, avoid overlapping labels or dark text over dark lines/fills, and never put a `linearGradient` stroke on a straight horizontal/vertical `<line>` without `gradientUnits="userSpaceOnUse"` (or use `<rect>`). A single `viewBox` around `560–680` wide with `15–16px` labels covers desktop and mobile; add `.fig-wide` + `.fig-tall` only when a wide diagram (`>= 760` wide) would shrink phone labels below ~11 px. For multi-week schedules, use the monthly calendar in [layout-patterns.md](references/layout-patterns.md).
+- **Right shape per content**: A timeline for steps and owners, a node flow for branches and loops, a cross-section for states under conditions, zero-based bars for quantities. Never repeat the exact same SVG element sequence across figures (`WARN`), and do not draw plain bullet lists or tables as SVGs. Draw inferred/unconfirmed elements dashed and labeled. For multi-week schedules, use the monthly calendar in [layout-patterns.md](references/layout-patterns.md).
+- **Style & SVG safety**: Marks and type instead of boxes, 1px lines with open chevron arrows, `--focal` on one concept per figure, no gradients, shadows, markers, rounded boxes, or literal colors (`WARN`). Draw the body `862` wide with a `300`-wide `.fig-tall` version for phones (`WARN` when a figure wider than `420` has none). Keep every `<rect>` and `<text>` inside the `viewBox` and avoid overlapping labels or lines crossing labels.
 
 ## Delivery checklist
 

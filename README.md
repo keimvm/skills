@@ -44,7 +44,7 @@ Codexでは、会話に `$スキル名` と依頼内容を入力して呼び出�
 | `repo-workflow` | `$repo-workflow 検証とビルドと公開を分けて、エージェントには実装とコミットまでを任せたい` |
 | `software-spec` | `$software-spec docs/requirements.mdから要件と技術構成を詰めたい` |
 
-対象の文章・資料は、依頼と一緒に貼り付けるか、ファイルを指定してください。`html` の成果物は、ブラウザで直接開ける単一のHTMLファイルで、OSのライト／ダークモードの設定に合わせて配色が切り替わります。同梱のスクリプトを使うため、Node.jsが必要です。
+対象の文章・資料は、依頼と一緒に貼り付けるか、ファイルを指定してください。`html` の成果物は、ブラウザで直接開ける単一のHTMLファイルです。ページと図は `svg` と同じ編集記事風のスタイル（暖色寄りのグレー、細い罫線、強調色1点）で組み、OSのライト／ダークモードの設定に合わせて配色が切り替わります。同梱のスクリプトを使うため、Node.jsが必要です。
 
 `svg` の成果物は、ブラウザで直接開いたり、記事や資料に挿入したりできるSVGファイルです。細い枠の額に図題・本体・キャプションを収め、文字の階層と細い線で構造を見せる編集記事風のスタイルで描き、ライトモードとダークモードの両方に対応します。生成例: [記事が公開されるまで](skills/svg/assets/publish-timeline.svg)、[請求書の承認フロー](skills/svg/assets/invoice-flow.svg)、[雨水タンク](skills/svg/assets/tank-overflow.svg)、[自動校正の導入前後](skills/svg/assets/proofing-bars.svg)
 
@@ -83,4 +83,4 @@ npx skills@latest remove html -g
 ## 関連リンク・クレジット
 
 - [skills CLI](https://github.com/vercel-labs/skills)
-- [htmlの移植元](https://github.com/minorun365/html-share)（Apache License 2.0。スキル名を `html` とし、スクリプトのパスをスキル基準に変え、範囲をHTMLファイルの作成と確認までに限定）
+- [htmlの移植元](https://github.com/minorun365/html-share)（Apache License 2.0。スキル名を `html` とし、スクリプトのパスをスキル基準に変え、範囲をHTMLファイルの作成と確認までに限定し、ページと図のスタイルを `svg` に合わせて変更）

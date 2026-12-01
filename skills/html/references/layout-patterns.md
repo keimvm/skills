@@ -25,13 +25,13 @@ Use for revisions, diffs, or edition comparisons:
 - Put Before on the left and After on the right; stack only below `46rem`.
 - Show matching scope on both sides (full changed paragraph, cross-referenced neighbors, and parent heading), keep unchanged surrounding items for context, and mark an added/removed item explicitly as "not present" on the opposite side rather than collapsing rows.
 - Highlight only the changed words (for a full rewrite, highlight nothing and note it in the heading; one change per card). Compare layouts or slides with rendered images on both sides, not prose descriptions.
-- Keep both sides on white surfaces, distinguished by pill label and border rather than a dark/gray disabled-looking fill.
+- Keep both sides on the page background in hairline frames, distinguished by a `.tag` label rather than a dark/gray disabled-looking fill.
 - When answering external feedback, open with a short exchange timeline and label each Before/After card with who commented, when, and what they asked.
 
 ## Requesting a decision
 
 - Count decisions first: state the count in the hero, place decision sections first, and compress non-decision sections.
-- Put each decision in place inside a red `.decide` box with concrete options and a recommendation (never collect decisions into a bottom summary table). Add an inline `.h-judge` badge (`Decision 2/4`) on the nearest heading.
+- Put each decision in place inside a `.decide` box (a `var(--line)` hairline frame with a `var(--focal)` label) with concrete options and a recommendation (never collect decisions into a bottom summary table). Add an inline `.h-judge` badge (`Decision 2/4`) on the nearest heading.
 - Show the actual material beside the box (full text paragraph or 1–2 relevant rendered images; for sequence edits, show 2–3 neighboring slides/steps on each side to show flow).
 
 ## Review checklist and collecting answers

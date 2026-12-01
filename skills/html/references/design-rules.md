@@ -4,16 +4,15 @@
 
 ## Surfaces and color
 
-- **Fixed wash + translucent surfaces**: `body::before` holds the fixed radial wash (`var(--wash)`), `html` sets `var(--page-bg)` for overscroll, and content blocks (`.toc`, `.card`, `.callout.blue`, `.table-wrap`, `.fig`) sit on translucent white surfaces (`var(--surface)`, `var(--surface-shadow)`).
-- **Tokens for every color**: The `light` theme swaps all tokens for dark values under `prefers-color-scheme: dark`. Write custom colors as `var(--…)` tokens; a new color needs a token in both the `:root[data-brief="light"]` block and its dark block. Keep `.on-light` text on `.s-1`–`.s-4`, `.s-tile`, or the figure background and `.on-deep` text on `.s-deep`/`.s-ink`, since `.on-light` turns pale in dark mode.
-- **Thin gradient accents only**: Gradients appear only as thin bars (`.hero-in::before`, `section::before`), `.eyebrow` section numbers (`background-clip: text` with solid fallback), and `.s-deep` SVG fills. Never add a full-width dark hero band, card header bands, per-section hues, square filled number badges, or gradients on `th` cells.
-- **Small pills for state**: Use `.tag.t-new` (gold) or `.tag.t-fact` (soft blue) as compact point accents rather than painting large surfaces.
-- **One enclosure per level**: Never combine a tinted background, thick colored border (`3px+`), `border-radius`, and `padding` on one box, and never nest a framed box inside a `.card`. Distinguish roles inside a card with a bottom hairline (`var(--hair)`), `.card.muted`, or a small pill label.
+- **Paper and hairlines**: The page and its figures share the `svg` skill's tokens. Everything sits on the flat paper background (`var(--bg)`); blocks are separated by 1px frames and rules (`var(--line-soft)` for frames and dividers, `var(--line)` for table headers and quotes), and only `.callout` and `.card.muted` take the pale `var(--wash)` fill. No gradients, shadows, `backdrop-filter`, or rounded boxes.
+- **Tokens for every color**: Text uses `var(--ink)` (headings, main text), `var(--ink-2)` (secondary text, labels), and `var(--faint)` (captions, meta). The `light` theme swaps all tokens for dark values under `prefers-color-scheme: dark`; a new color needs a token in both the `:root[data-brief="light"]` block and its dark block.
+- **One accent**: `var(--focal)` marks only the one thing the reader must see (a `.tag.t-new`, the decision in a figure). `var(--hue-2)` is an optional second hue for figures, used at low opacity. Never add per-section hues, full-width bands, card header bands, filled number badges, or colored text for emphasis (use `<b>`).
+- **One enclosure per level**: Never combine a tinted background, thick colored border (`3px+`), and `padding` on one box, and never nest a framed box inside a `.card`. Distinguish roles inside a card with a bottom hairline (`var(--line-soft)`), `.card.muted`, or a small `.tag` label.
 
 ## Hero
 
 - Place `.hero` outside `.wrap` and align its contents inside `.hero-in`.
-- Keep `.hero` transparent on the wash with token text colors (`var(--blue-deep)` / `var(--ink)`). Never add a hero `background` or `.hero, .hero * { color: #fff }`—both fail `check-html.mjs` on v2 pages.
+- Keep `.hero` transparent on the page with token text colors (`var(--ink)` / `var(--ink-2)`). Never add a hero `background` or `.hero, .hero * { color: #fff }`—both fail `check-html.mjs` on v2 pages.
 - Keep top padding at `calc(64px + env(safe-area-inset-top, 0px))` or more (`brief.css` uses `76px` desktop / `68px` mobile) so titles clear phone status bars.
 - Limit the hero to `.kicker`, `h1`, one `.sub` line, and `.meta`. Put `code`, long paths, and navigation chips in `.wrap` or `footer`.
 
