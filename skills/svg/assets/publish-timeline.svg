@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="publish-timeline" width="683" height="495" viewBox="0 0 683 495"
+     role="img" aria-labelledby="publish-timeline-title publish-timeline-desc" lang="ja" xml:lang="ja">
+  <title id="publish-timeline-title">記事が公開されるまで</title>
+  <desc id="publish-timeline-desc">原稿は、表記と体裁の整理、リンクと画像の確認、出典の照合まで自動で進む。編集者が公開の可否を判断し、承認された版が予約時刻に公開される。公開後は反応を自動で集計し、誤りがあれば訂正や追記で手直しする。</desc>
+  <style>
+    #publish-timeline { --bg:#faf9f5; --ink:#141413; --ink-2:#4c4b45; --faint:#73726b; --muted:#65645e; --mark:#3d3d3a; --line:#14141338; --line-soft:#1414131c; --focal:#c15f3c; }
+    @media (prefers-color-scheme: dark) {
+      #publish-timeline { --bg:#141413; --ink:#faf9f5; --ink-2:#b0aea5; --faint:#87867f; --muted:#8f8e87; --mark:#d1cfc5; --line:#faf9f529; --line-soft:#faf9f517; --focal:#d97757; }
+    }
+    #publish-timeline text { font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+    #publish-timeline .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    #publish-timeline .plate { fill: var(--bg); stroke: var(--line-soft); }
+    #publish-timeline .title { font-size: 18px; font-weight: 500; fill: var(--ink); }
+    #publish-timeline .lede { font-size: 12.5px; fill: var(--faint); }
+    #publish-timeline .tag { font-size: 12px; font-weight: 500; letter-spacing: .03em; fill: var(--ink-2); }
+    #publish-timeline .caption { font-size: 14px; fill: var(--faint); }
+    #publish-timeline .eyebrow { font-size: 11.5px; font-weight: 500; letter-spacing: .08em; fill: var(--ink-2); }
+    #publish-timeline .label { font-size: 14px; font-weight: 500; fill: var(--ink); }
+    #publish-timeline .note { font-size: 13px; fill: var(--ink-2); }
+    #publish-timeline .spine { fill: none; stroke: var(--line); }
+    #publish-timeline .rule { fill: none; stroke: var(--line-soft); }
+    #publish-timeline .halo { fill: var(--bg); stroke: var(--bg); stroke-width: 2; }
+    #publish-timeline .ring { fill: none; stroke: var(--muted); }
+    #publish-timeline .tick { fill: none; stroke: var(--mark); stroke-linejoin: round; stroke-linecap: round; }
+    #publish-timeline .gem { fill: var(--focal); }
+  </style>
+
+  <rect class="plate" x="0.5" y="0.5" width="682" height="494"/>
+  <text class="title" x="16" y="34">記事が公開されるまで</text>
+  <text class="lede" x="16" y="55">1本の原稿が読者に届くまでの工程</text>
+
+  <g transform="translate(16 76)">
+    <!-- 背骨。印のハローが線を切る -->
+    <path class="spine" d="M7.5 33.5 V315.5"/>
+
+    <text class="eyebrow" x="28" y="14">入稿前</text>
+    <g transform="translate(7.5 33.5)"><circle class="halo" r="7"/><circle class="ring" r="6.5"/><path class="tick" d="M-3 0 L-0.8 2.3 L3.2 -2.2"/></g>
+    <text class="label" x="28" y="38">表記と体裁を整える</text>
+    <text class="note" x="228" y="38">表記ゆれ、全角と半角、見出しの階層を自動で直す</text>
+    <g transform="translate(7.5 63.5)"><circle class="halo" r="7"/><circle class="ring" r="6.5"/><path class="tick" d="M-3 0 L-0.8 2.3 L3.2 -2.2"/></g>
+    <text class="label" x="28" y="68">リンクと画像を確かめる</text>
+    <text class="note" x="228" y="68">リンク切れ、代替テキストの抜け、容量の超過を検出する</text>
+
+    <text class="eyebrow" x="28" y="108">レビュー</text>
+    <g transform="translate(7.5 127.5)"><circle class="halo" r="7"/><circle class="ring" r="6.5"/><path class="tick" d="M-3 0 L-0.8 2.3 L3.2 -2.2"/></g>
+    <text class="label" x="28" y="132">出典を照合</text>
+    <text class="note" x="228" y="132">数値と引用を出典と突き合わせ、食い違いに印を付ける</text>
+    <g transform="translate(7.5 157.5)"><circle class="halo" r="7"/><path class="gem" d="M0 -7 L7 0 L0 7 L-7 0 Z"/></g>
+    <text class="label" x="28" y="162">編集者が承認</text>
+    <text class="note" x="228" y="162">主張と根拠、見出しを読み、公開してよいかを決める</text>
+
+    <text class="eyebrow" x="28" y="202">公開</text>
+    <g transform="translate(7.5 221.5)"><circle class="halo" r="7"/><circle class="ring" r="6.5"/><path class="tick" d="M-3 0 L-0.8 2.3 L3.2 -2.2"/></g>
+    <text class="label" x="28" y="226">予約した時刻に公開</text>
+    <text class="note" x="228" y="226">承認された版だけを配信し、フィードを更新する</text>
+
+    <text class="eyebrow" x="28" y="266">公開後</text>
+    <g transform="translate(7.5 285.5)"><circle class="halo" r="7"/><circle class="ring" r="6.5"/><path class="tick" d="M-3 0 L-0.8 2.3 L3.2 -2.2"/></g>
+    <text class="label" x="28" y="290">反応を集計</text>
+    <text class="note" x="228" y="290">閲覧数と離脱した箇所を、翌朝にまとめて届ける</text>
+    <g transform="translate(7.5 315.5)"><circle class="halo" r="7"/><path class="tick" d="M5.6 2 A6 6 0 1 1 3.4 -5"/><path class="tick" d="M0.6 -6.6 L3.6 -5 L2.6 -1.8"/></g>
+    <text class="label" x="28" y="320">訂正と追記</text>
+    <text class="note" x="228" y="320">誤りは訂正履歴を添えて直し、必要なら公開を取り下げる</text>
+
+    <!-- 凡例 -->
+    <g transform="translate(7.5 349.5)"><circle class="ring" r="6.5"/><path class="tick" d="M-3 0 L-0.8 2.3 L3.2 -2.2"/></g>
+    <text class="note" x="22" y="354">自動で進む</text>
+    <g transform="translate(118.5 349.5)"><path class="gem" d="M0 -7 L7 0 L0 7 L-7 0 Z"/></g>
+    <text class="note" x="133" y="354">人が判断する</text>
+    <g transform="translate(242.5 349.5)"><path class="tick" d="M5.6 2 A6 6 0 1 1 3.4 -5"/><path class="tick" d="M0.6 -6.6 L3.6 -5 L2.6 -1.8"/></g>
+    <text class="note" x="257" y="354">公開後の手直し</text>
+  </g>
+
+  <path class="rule" d="M0.5 452.5 H682.5"/>
+  <text class="tag mono" x="16" y="478">FIG 1</text>
+  <text class="caption" x="88" y="478">ほとんどの工程は自動で進み、人が判断するのは公開の可否だけ。</text>
+</svg>

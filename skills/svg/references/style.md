@@ -1,120 +1,190 @@
 # 図のスタイル
 
-[claude.dev の記事](https://claude.dev/blog/solving-code-review-at-anthropic/)のインラインSVG（図A〜D）を元にした、編集記事向けのスタイル。箱と色で飾らず、文字の階層・細い線・小さな印・余白で構造を見せる。掲載先にブランドやデザインの指定があれば、トークンの値を差し替え、部品と考え方はそのまま使う。
+[claude.dev の記事](https://claude.dev/blog/solving-code-review-at-anthropic/)のインラインSVG（図A〜D）を元にした、編集記事向けのスタイル。箱と色で飾らず、額装・文字の階層・細い線・小さな印・余白で構造を見せる。掲載先にブランドやデザインの指定があれば、トークンの値を差し替え、寸法と部品はそのまま使う。
 
-## 原則
+## この見た目を作っているもの
 
-- 文字を主役にする。工程や項目は箱で囲まず、小さな印と太字のラベルで示す。囲みが必要なのは、層や領域そのものが意味を持つときだけにする。
-- 線はすべて 1px、`fill="none"`、角と端は丸める。矢印は `marker` を使わず、線の終点に開いた山形を別の `path` で描く。
-- 色は暖色寄りのグレーの濃淡で組み、強調色は図の答えにあたる1つの概念（人の判断、変更後の値、結論の経路など）だけに使う。物質や系列の区別にどうしても色相が要るときだけ、副色を薄く足す。
-- 印には背景色の縁取り（ハロー）を付け、背後の線を印の手前で切る。線は印より先に描く。
-- 座標は整数か `.5` にそろえる。1px の水平・垂直線は `.5` に置くとにじまない。
+1. **額で包む。** 細い枠の中に、図題と一行の補足、本体、罫線で区切ったキャプション帯を置く。キャプション帯の左には等幅の図番号（`FIG 1`）を添える。
+2. **列と行に乗せる。** 本体の x 座標は2〜3本の列にしぼり、行は一定の送りで並べる。印・ラベル・説明・凡例の左端を同じ列にそろえる。
+3. **文字で語り、印は小さく。** 工程や項目は箱で囲まず、直径 11〜14px の印と太字のラベルで示す。囲みを描くのは、層・容器・領域そのものが意味を持つときだけにする。
+4. **強調色は1点。** 暖色寄りのグレーの濃淡で組み、強調色は図の答えにあたる1つの概念（人の判断、変更後の値、結論の経路など）だけに使う。面積は図全体のごく一部にとどめる。
+5. **線は 1px。** `fill="none"`、角と端は丸める。矢印は `marker` を使わず、線の終点に開いた山形を別の `path` で描く。印には背景色の縁取り（ハロー）を付け、線を印の手前で切る。
+6. **言葉は短く。** ラベルは体言止めか短い動詞句、説明は1行（長くても2行）、凡例と経路の条件は数語にする。
 
-## トークン
+グラデーション、影、フィルタ、角丸の箱、太い枠線、アイコンの絵は使わない。
 
-`<svg>` に図ごとに一意な `id` を付け、トークンとクラスをその `id` で囲う。単体ファイルでも、インラインで同じページに複数並べても衝突しない。ダークモードは `prefers-color-scheme` で切り替える。
+## 額とトークン
+
+単体ファイルは次の骨組みから始める。`fig-id` を図ごとに一意な `id` に置き換え、トークンとクラスをその `id` で囲う。単体でも、同じページにインラインで複数並べても衝突しない。ダークモードは `prefers-color-scheme` で切り替える。
 
 ```xml
-<style>
-  #fig-id { --bg:#faf9f5; --wash:#f1efe8; --ink:#141413; --ink-2:#4c4b45; --muted:#65645e; --mark:#3d3d3a; --base:#8e8c87; --line:#14141338; --line-soft:#1414131c; --focal:#c15f3c; --hue-2:#4f70a0; }
-  @media (prefers-color-scheme: dark) {
-    #fig-id { --bg:#141413; --wash:#1c1c1a; --ink:#faf9f5; --ink-2:#b0aea5; --muted:#8f8e87; --mark:#d1cfc5; --base:#73716c; --line:#faf9f529; --line-soft:#faf9f517; --focal:#d97757; --hue-2:#7191c0; }
-  }
-  #fig-id text { font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
-  #fig-id .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
-  #fig-id .ground { fill: var(--bg); }
-  #fig-id .title { font-size: 16px; font-weight: 500; fill: var(--ink); }
-  #fig-id .label { font-size: 14px; font-weight: 500; fill: var(--ink); }
-  #fig-id .note { font-size: 13px; fill: var(--ink-2); }
-  #fig-id .sub { font-size: 12.5px; fill: var(--muted); }
-  #fig-id .eyebrow { font-size: 11px; font-weight: 500; letter-spacing: .08em; fill: var(--ink-2); }
-  #fig-id .focal-text { font-weight: 500; fill: var(--focal); }
-  #fig-id .wire { fill: none; stroke: var(--muted); stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; }
-  #fig-id .rule { fill: none; stroke: var(--line-soft); stroke-width: 1; }
-  #fig-id .node { fill: var(--mark); stroke: var(--bg); stroke-width: 2; }
-  #fig-id .node-focal { fill: var(--focal); stroke: var(--bg); stroke-width: 2; }
-</style>
+<svg xmlns="http://www.w3.org/2000/svg" id="fig-id" width="683" height="H" viewBox="0 0 683 H"
+     role="img" aria-labelledby="fig-id-title fig-id-desc" lang="ja" xml:lang="ja">
+  <title id="fig-id-title">図題</title>
+  <desc id="fig-id-desc">図から読み取れる関係</desc>
+  <style>
+    #fig-id { --bg:#faf9f5; --wash:#f1efe8; --ink:#141413; --ink-2:#4c4b45; --faint:#73726b; --muted:#65645e; --mark:#3d3d3a; --base:#8e8c87; --line:#14141338; --line-soft:#1414131c; --focal:#c15f3c; --hue-2:#4f70a0; }
+    @media (prefers-color-scheme: dark) {
+      #fig-id { --bg:#141413; --wash:#1c1c1a; --ink:#faf9f5; --ink-2:#b0aea5; --faint:#87867f; --muted:#8f8e87; --mark:#d1cfc5; --base:#73716c; --line:#faf9f529; --line-soft:#faf9f517; --focal:#d97757; --hue-2:#7191c0; }
+    }
+    #fig-id text { font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+    #fig-id .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    /* 額 */
+    #fig-id .plate { fill: var(--bg); stroke: var(--line-soft); }
+    #fig-id .title { font-size: 18px; font-weight: 500; fill: var(--ink); }
+    #fig-id .lede { font-size: 12.5px; fill: var(--faint); }
+    #fig-id .tag { font-size: 12px; font-weight: 500; letter-spacing: .03em; fill: var(--ink-2); }
+    #fig-id .caption { font-size: 14px; fill: var(--faint); }
+    #fig-id .rule { fill: none; stroke: var(--line-soft); }
+    /* 本体の文字 */
+    #fig-id .eyebrow { font-size: 11.5px; font-weight: 500; letter-spacing: .08em; fill: var(--ink-2); }
+    #fig-id .label { font-size: 14px; font-weight: 500; fill: var(--ink); }
+    #fig-id .note { font-size: 13px; fill: var(--ink-2); }
+    #fig-id .sub { font-size: 12.5px; fill: var(--muted); }
+    #fig-id .focal-text { font-weight: 500; fill: var(--focal); }
+    /* 線と印 */
+    #fig-id .wire { fill: none; stroke: var(--muted); stroke-linejoin: round; stroke-linecap: round; }
+    #fig-id .spine { fill: none; stroke: var(--line); }
+    #fig-id .node { fill: var(--mark); stroke: var(--bg); stroke-width: 2; }
+    #fig-id .node-focal { fill: var(--focal); stroke: var(--bg); stroke-width: 2; }
+    #fig-id .halo { fill: var(--bg); stroke: var(--bg); stroke-width: 2; }
+    #fig-id .ring { fill: none; stroke: var(--muted); }
+    #fig-id .tick { fill: none; stroke: var(--mark); stroke-linejoin: round; stroke-linecap: round; }
+    #fig-id .gem { fill: var(--focal); }
+  </style>
+
+  <rect class="plate" x="0.5" y="0.5" width="682" height="H-1"/>
+  <text class="title" x="16" y="34">図題</text>
+  <text class="lede" x="16" y="55">何を描いた図かを補う一行</text>
+
+  <g transform="translate(16 76)">
+    <!-- 本体。幅 651、高さ Hb の座標で描く -->
+  </g>
+
+  <path class="rule" d="M0.5 (Hb+92.5) H682.5"/>
+  <text class="tag mono" x="16" y="Hb+118">FIG 1</text>
+  <text class="caption" x="88" y="Hb+118">図から読み取れる結論の一文</text>
+</svg>
 ```
+
+- 本体の高さを `Hb` とすると、全体の高さは `H = Hb + 135`、キャプション帯の罫線は `y = Hb + 92.5`、キャプションのベースラインは `y = Hb + 118`。キャプションを2行にするときは、2行目を 22px 下に置き、`H` を 22 増やす。
+- 図題は何を描いたか、補足は範囲や前提、キャプションは結論を書く。キャプションは1行 40字以内。図番号は掲載先の表記に合わせ、単独の図なら `FIG` だけにする。
+- 使わないトークンとクラスは消す。題材固有の形（容器の壁、水、棒など）は、作例のようにトークンを使ったクラスを足して描く。
 
 | トークン | 用途 |
 | --- | --- |
 | `--bg` | 背景。ハローの色にも使う |
-| `--wash` | 領域や層のごく薄い塗り |
-| `--ink` / `--ink-2` | 主ラベル / 説明文、凡例、条件 |
-| `--muted` | 補足文、矢印、配線 |
+| `--wash` | 領域のごく薄い塗り |
+| `--ink` / `--ink-2` | 図題・主ラベル / 説明文、凡例、条件、区分見出し |
+| `--faint` | 図題の下の補足、キャプション |
+| `--muted` | 本体の補足文、矢印、配線、印の輪郭 |
 | `--mark` | 通常の印、物の輪郭 |
 | `--base` | 比較の基準側（変更前など）の棒や印 |
-| `--line` / `--line-soft` | 軸・背骨の線 / 区切り線、層の塗り |
+| `--line` / `--line-soft` | 背骨・層の輪郭 / 額の枠、区切り線、層の塗り |
 | `--focal` | 強調。1つの図で1つの概念だけ |
 | `--hue-2` | 任意の副色。水や第2系列などに `fill-opacity: .16` 程度で使う |
 
-使わないトークンとクラスは消してよい。グラデーション、影、フィルタ、角丸の箱、太い枠線は使わない。
-
 ## 文字
 
-| 役割 | サイズ・太さ | 色 |
-| --- | --- | --- |
-| 図題（単体ファイルのみ） | 16px / 500 | `--ink` |
-| 主ラベル（工程名、項目名） | 14px / 500 | `--ink` |
-| 説明文、条件、凡例、キャプション | 13px / 400 | `--ink-2` |
-| 補足（ラベルの下の一行） | 12.5px / 400 | `--muted` |
-| 区分見出し | 11px / 500、字間 .08em | `--ink-2` |
-| 強調する値・条件 | 本来のサイズ / 500 | `--focal` |
+| 役割 | クラス | サイズ・太さ | 色 |
+| --- | --- | --- | --- |
+| 図題 | `.title` | 18px / 500 | `--ink` |
+| 図題の下の補足 | `.lede` | 12.5px / 400 | `--faint` |
+| 区分見出し | `.eyebrow` | 11.5px / 500、字間 .08em | `--ink-2` |
+| 主ラベル（工程名、項目名） | `.label` | 14px / 500 | `--ink` |
+| 説明文、条件、凡例、値 | `.note` | 13px / 400 | `--ink-2` |
+| 補足（ラベルの下の一行） | `.sub` | 12.5px / 400 | `--muted` |
+| 強調する値・条件 | `.focal-text` | 本来のサイズ / 500 | `--focal` |
+| キャプション | `.caption` | 14px / 400 | `--faint` |
+| 図番号 | `.tag mono` | 12px / 500、字間 .03em | `--ink-2` |
 
-- 英字の区分見出しは `.mono` の大文字にする（例: `BEFORE MERGE`）。日本語の区分見出しは等幅にせず、12px / 500、字間 .04em にする。
-- 主ラベルの下に補足を置くときは、ベースラインを 17.5〜18px 下げる。説明文を折り返すときの行送りは 17px。
-- 文字幅は、和文を 1em、英数字を 0.55〜0.6em で見積もる。14px の和文8文字なら約 112px。線や隣の要素との間は 10px 以上空ける。
-- `<text>` は1行ずつ置き、折り返しは手で決める。テキストを `textLength` で伸縮させない。
+- 英字だけの区分見出しは `.mono` の大文字 11px にする（例: `BEFORE MERGE`）。
+- 文字幅は、和文と全角の約物を 1em、半角の英数字を 0.6em で見積もる。14px の和文8文字なら 112px。線や隣の列との間は 10px 以上空け、見積もりが列の幅を超えるなら言葉を削る。
+- `<text>` は1行ずつ置き、折り返しは手で決める。和文の行送りは 19px。`textLength` で伸縮させない。
 
-## 部品
+## 構図の型
 
-**印（ノード）** 半径 5.5 の円。判断・例外など種類の違う工程は、中心から頂点まで 8 のひし形にする。文字は印の中心から 14px 右に置き、ベースラインを中心より 4.5px 下げる。
+本体は幅 651 の座標で描く。題材に近い型の寸法から始め、作例のファイルを開いて座標の取り方を確かめる。型に当てはまらない題材は、列と行送りの決め方だけを借りて構図を作る。
 
-```xml
-<circle class="node" cx="30" cy="104" r="5.5"/>
-<text class="label" x="44" y="108.5">請求書を受領</text>
-<text class="sub" x="44" y="126">PDFから項目を読み取る</text>
-<polygon class="node-focal" points="340,226 348,234 340,242 332,234"/>
-```
+### 行程表（[publish-timeline.svg](../assets/publish-timeline.svg)）
 
-**矢印** 線は次の印の中心から 10px 手前、または文字の端から 10〜14px 手前で止める。終点に、腕 4px・幅 7px の山形を描く。
+時系列の工程、担当、状態を一覧にする。左端の背骨に状態の印を並べ、ラベルの列と説明の列に分ける。
 
-```xml
-<path class="wire" d="M30 114 L30 160"/>
-<path class="wire" d="M26.5 156 L30 160 L33.5 156"/>  <!-- 下向き -->
-<path class="wire" d="M243 36.5 L247 40 L243 43.5"/>  <!-- 右向き -->
-```
+- 列: 印の中心 `x=7.5`、ラベル `x=28`、説明 `x=228`。ラベルが長いときは説明の列を右へ動かし、最長のラベルの端から 30px 以上空ける。
+- 行: 印の中心はラベルのベースラインの 4.5px 上。1行の行は 30px 送り。説明を2行にした行は、次の行まで 49px 送る。
+- 区分見出しは、前の行の最後のベースラインから 40px 下。その 24px 下に最初のラベルを置く。
+- 背骨は `.spine` で最初の印から最後の印まで引き、印より先に描く。
+- 凡例は、最後のベースラインから 34px 下。印の中心から 14.5px 右に文字を置き、次の印まで 24px 以上空ける。
 
-折れ線は直角で曲げ、`L` で角を作る（`stroke-linejoin: round` で角が丸まる）。戻りの経路は図の外周を回し、経路の途中に何を戻すのかを 13px の文字で添える。経路の条件は、その線の上か横に置く。
-
-**背骨と状態の印** 時系列や工程の一覧は、左端に `--line` の縦線を通し、各行の印を線の上に重ねる。完了は `--muted` の輪郭円の中にチェック、人の判断は `--focal` のひし形、というように印の形で種類を区別し、図の下に凡例を置く。
-
-**区分** 区分見出しの上に、前の区分から 24〜40px の余白を取る。区切り線が必要なら `.rule` を図の幅いっぱいに引く。
-
-**棒（前後比較）** 高さ 14px、角丸なし、ゼロ起点。比較する2本は 6px 空けて縦に並べ、基準側は `--base`、強調側は `--focal` にする。値は棒の端から 8px 右に置き、基準側は 400 の `--ink-2`、強調側は 500 の `--ink`。指標ごとに主ラベルを上に置き、指標の間を `.rule` で区切る。
+状態の印は中心を原点にして描き、`translate` で置く。凡例ではハローを省く。
 
 ```xml
-<text class="label" x="2" y="14">1回の修正で通過</text>
-<rect x="2" y="26" width="234" height="14" style="fill:var(--base)"/>
-<text class="note" x="244" y="37">65%</text>
-<rect x="2" y="46" width="280.8" height="14" style="fill:var(--focal)"/>
-<text class="label" x="290.8" y="57">78%</text>
+<!-- 完了・自動 -->
+<g transform="translate(7.5 33.5)"><circle class="halo" r="7"/><circle class="ring" r="6.5"/><path class="tick" d="M-3 0 L-0.8 2.3 L3.2 -2.2"/></g>
+<!-- 人の判断（強調） -->
+<g transform="translate(7.5 157.5)"><circle class="halo" r="7"/><path class="gem" d="M0 -7 L7 0 L0 7 L-7 0 Z"/></g>
+<!-- やり直し・復旧 -->
+<g transform="translate(7.5 315.5)"><circle class="halo" r="7"/><path class="tick" d="M5.6 2 A6 6 0 1 1 3.4 -5"/><path class="tick" d="M0.6 -6.6 L3.6 -5 L2.6 -1.8"/></g>
 ```
 
-**凡例** 図の下端に横一列で置く。見本は図中の印そのもの、または 10px の正方形。見本から 14〜16px 右に 13px の `--ink-2` で書き、次の項目まで 24px 以上空ける。
+### 節点の流れ（[invoice-flow.svg](../assets/invoice-flow.svg)）
 
-**破線・薄い線** `stroke-dasharray="3 3"` は基準の高さ、通り抜ける経路、待機など、実線と意味が違うものだけに使う。副次的な経路は `opacity: .55` で下げる。
+分岐、合流、循環を示す。節点は半径 5.5 の円、種類の違う工程（判断、例外）は中心から頂点まで 7 のひし形にする。
 
-**層・領域** 層は `--line-soft` で塗り、輪郭を `--line` で引く。立体感は平行四辺形の傾きだけで出し、影は付けない。
+- 列: 651 を3等分した `x=12, 229, 446` を基本にし、経路の条件を線の上に載せる区間は列を広げる。段の間隔は 92〜110px。
+- 文字: ラベルは印の中心から 14px 右、ベースラインは中心の 4.5px 下。補足はその 18.5px 下。
+- 矢印: 線はラベルの右端から 10px 空けて始め、次の印の中心の 10px 手前（ひし形は 11px 手前）で止める。終点に腕 4px・幅 7px の山形を描く。
+- 折れ線は直角に曲げる。戻りの経路は図の外周を回す。
+- 条件は線の上なら線から 8〜9px 上のベースラインに中央ぞろえ、縦の線なら 14px 右に置く。強調する条件だけ `.focal-text` にする。
+- 線を先に、印を後に描く。
 
-## 寸法と配置
+```xml
+<path class="wire" d="M120 24 H190"/>
+<path class="wire" d="M186 20.5 L190 24 L186 27.5"/>      <!-- 右向き -->
+<path class="wire" d="M196.5 101 L200 105 L203.5 101"/>   <!-- 下向き -->
+<circle class="node" cx="200" cy="24" r="5.5"/>
+<text class="label" x="214" y="28.5">発注書と自動照合</text>
+<text class="sub" x="214" y="47">金額と品目を突き合わせる</text>
+<path class="node-focal" d="M200 109 L207 116 L200 123 L193 116 Z"/>
+```
 
-- 記事本文向けは幅 651（表示幅 660px の枠に 16px の余白を見込んだ値）、スマホ向けの狭幅版は幅 300 で作り、表示は最大 420px にする。狭幅版では横の流れを縦に組み直し、文字サイズは下げない。
-- 単体ファイルは外周に 24px の余白を取り、図題・補足を上に、凡例・区切り線・キャプションを下に置く。HTML の `<figure>` に載せるときは、図題とキャプションを HTML 側に出し、SVG には図の本体だけを残す。
-- 左端をそろえる。図題、区分見出し、印の左端、区切り線の始点を同じ x に置く。
-- 単体ファイルには `--bg` で塗った背景の `<rect class="ground">` を最初に置く。インラインで掲載先の背景に乗せるときは外し、トークンを掲載先の値に合わせる。
+### 断面・層の比較（[tank-overflow.svg](../assets/tank-overflow.svg)）
 
-## 作例
+物や仕組みの状態を、条件を変えて見比べる。
 
-- [請求書の承認フロー](../assets/invoice-flow.svg): 縦の工程、分岐と合流、強調する条件、印の凡例。
-- [雨水タンク](../assets/tank-overflow.svg): 左右に同じ断面を並べ、水面と流出経路だけを変える。副色の使い方。
+- 同じ形を `<g transform="translate(…)">` で並べ、変わる部分（水面、経路）だけを描き分ける。向き、縮尺、基準の高さをそろえる。
+- 基準の線は `stroke-dasharray="3 3"` の破線にし、並べた図をまたいで1本で通す。名前は線のすぐ上に一度だけ書く。
+- 物の輪郭は `--mark` の 1.5px、中身は `--hue-2` の薄い塗りと 1px の境界線。結果の違いを生む経路だけを `--focal` の 1.5px にする。
+- 各パネルの左上に、状態の名前（`.label`）と条件（`.sub`、18.5px 下）を置く。部位の名前は対象のすぐそばに `.sub` で書き、引き出し線は使わない。
+- 重なった層を描くときは、`--line-soft` で塗り `--line` で縁取った平行四辺形を 50px 送りで積む。立体感は傾きだけで出す。通り抜ける経路は破線、止まる位置は半径 4.5 の `--focal` の点、副次的な経路は `opacity: .55` にする。
+
+### 前後比較の棒（[proofing-bars.svg](../assets/proofing-bars.svg)）
+
+- 指標ごとに、13px / 500 の指標名、基準側の棒、強調側の棒を縦に並べる。指標名のベースラインから棒の上端まで 12px、棒は高さ 14px・角丸なし、2本の間は 6px。
+- 次の指標までは 82px 送り、間に `.rule` を本体の幅いっぱいに引く。
+- 棒はゼロ起点。同じ単位の指標は同じ尺度で描き、単位が違う指標は尺度を分ける。尺度はコメントに書いておく。
+- 値は棒の端から 8px 右。基準側は `.note`、強調側は 13px / 500 の `--ink`。
+- 凡例は最後の棒から 15px 下。見本は 10px の正方形、文字はその 6px 右。
+- クラスは `.metric { font-size: 13px; font-weight: 500; fill: var(--ink); }`、`.bar-base { fill: var(--base); }`、`.bar-focal { fill: var(--focal); }` を足す。
+
+```xml
+<text class="metric" x="0" y="14">差し戻しなしで承認された原稿</text>
+<rect class="bar-base" x="0" y="26" width="147.6" height="14"/>
+<text class="note" x="155.6" y="37">41%</text>
+<rect class="bar-focal" x="0" y="46" width="244.8" height="14"/>
+<text class="metric" x="252.8" y="57">68%</text>
+<path class="rule" d="M0 76.5 H651"/>
+```
+
+## 配置の決まり
+
+- 左端をそろえる。図題、区分見出し、印、区切り線、凡例の始点を、額の左余白（本体の `x=0` 付近）に合わせる。
+- 本体は幅 651 を使い切る構図にし、高さは内容で決める。大きな空白ができたら、列の幅と段の数を見直す。
+- 1px の水平・垂直線は座標を `.5` に置く。それ以外の座標は整数か `.5` にそろえる。
+- 凡例は印の種類を分けたときだけ、本体の左下に横一列で置く。見本は図中の印そのものを使う。
+- 破線は基準、通り抜ける経路、待機など、実線と意味が違うものだけに使う。
+
+## 狭幅版とインライン掲載
+
+- スマホ向けの狭幅版（[publish-timeline-narrow.svg](../assets/publish-timeline-narrow.svg)）は、本体を幅 300 で描き、額の幅を 332 にする。文字サイズは下げない。行程表は説明をラベルの下の行（19px 送り、1行 20字以内）に移し、次の行まで 30px 空ける。横の流れは縦一列に組み直す（印 `x=30`、文字 `x=46`、52px 送り、戻りの経路は左端の `x=8` を回す）。凡例が横に収まらなければ 24px 送りで縦に積む。キャプションは `x=88` のまま1行 16字以内で折り返す。
+- HTML の `<figure>` にインラインで載せるときは、額・図題・補足・キャプションを HTML 側で組み、SVG は本体だけにする（`viewBox="0 0 651 Hb"`、`<g transform>` と `.plate` は外す）。トークンは掲載先の値に合わせる。

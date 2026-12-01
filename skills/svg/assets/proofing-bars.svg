@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="proofing-bars" width="683" height="388" viewBox="0 0 683 388"
+     role="img" aria-labelledby="proofing-bars-title proofing-bars-desc" lang="ja" xml:lang="ja">
+  <title id="proofing-bars-title">自動校正の導入前後</title>
+  <desc id="proofing-bars-desc">自動校正の導入前後で3つの指標を比べた作例。差し戻しなしで承認された原稿は41%から68%に増え、公開後に訂正した記事は6.2%から2.4%に減り、入稿から公開までの日数の中央値は3.5日から1.8日に縮んだ。数値は作例用の仮の値。</desc>
+  <style>
+    #proofing-bars { --bg:#faf9f5; --ink:#141413; --ink-2:#4c4b45; --faint:#73726b; --base:#8e8c87; --line-soft:#1414131c; --focal:#c15f3c; }
+    @media (prefers-color-scheme: dark) {
+      #proofing-bars { --bg:#141413; --ink:#faf9f5; --ink-2:#b0aea5; --faint:#87867f; --base:#73716c; --line-soft:#faf9f517; --focal:#d97757; }
+    }
+    #proofing-bars text { font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+    #proofing-bars .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    #proofing-bars .plate { fill: var(--bg); stroke: var(--line-soft); }
+    #proofing-bars .title { font-size: 18px; font-weight: 500; fill: var(--ink); }
+    #proofing-bars .lede { font-size: 12.5px; fill: var(--faint); }
+    #proofing-bars .tag { font-size: 12px; font-weight: 500; letter-spacing: .03em; fill: var(--ink-2); }
+    #proofing-bars .caption { font-size: 14px; fill: var(--faint); }
+    #proofing-bars .metric { font-size: 13px; font-weight: 500; fill: var(--ink); }
+    #proofing-bars .note { font-size: 13px; fill: var(--ink-2); }
+    #proofing-bars .rule { fill: none; stroke: var(--line-soft); }
+    #proofing-bars .bar-base { fill: var(--base); }
+    #proofing-bars .bar-focal { fill: var(--focal); }
+  </style>
+
+  <rect class="plate" x="0.5" y="0.5" width="682" height="387"/>
+  <text class="title" x="16" y="34">自動校正の導入前後</text>
+  <text class="lede" x="16" y="55">編集部の3指標。数値は作例用の仮の値</text>
+
+  <g transform="translate(16 76)">
+    <!-- 割合は 1% = 3.6px、日数は 1日 = 80px。どちらもゼロ起点 -->
+    <text class="metric" x="0" y="14">差し戻しなしで承認された原稿</text>
+    <rect class="bar-base" x="0" y="26" width="147.6" height="14"/>
+    <text class="note" x="155.6" y="37">41%</text>
+    <rect class="bar-focal" x="0" y="46" width="244.8" height="14"/>
+    <text class="metric" x="252.8" y="57">68%</text>
+    <path class="rule" d="M0 76.5 H651"/>
+
+    <text class="metric" x="0" y="96">公開後に訂正した記事</text>
+    <rect class="bar-base" x="0" y="108" width="22.3" height="14"/>
+    <text class="note" x="30.3" y="119">6.2%</text>
+    <rect class="bar-focal" x="0" y="128" width="8.6" height="14"/>
+    <text class="metric" x="16.6" y="139">2.4%</text>
+    <path class="rule" d="M0 158.5 H651"/>
+
+    <text class="metric" x="0" y="178">入稿から公開までの日数（中央値）</text>
+    <rect class="bar-base" x="0" y="190" width="280" height="14"/>
+    <text class="note" x="288" y="201">3.5日</text>
+    <rect class="bar-focal" x="0" y="210" width="144" height="14"/>
+    <text class="metric" x="152" y="221">1.8日</text>
+
+    <!-- 凡例 -->
+    <rect class="bar-base" x="0" y="239" width="10" height="10"/>
+    <text class="note" x="16" y="248">導入前</text>
+    <rect class="bar-focal" x="79" y="239" width="10" height="10"/>
+    <text class="note" x="95" y="248">自動校正の導入後</text>
+  </g>
+
+  <path class="rule" d="M0.5 345.5 H682.5"/>
+  <text class="tag mono" x="16" y="371">FIG 4</text>
+  <text class="caption" x="88" y="371">差し戻しと訂正が減り、入稿から公開までが短くなった。</text>
+</svg>

@@ -1,67 +1,74 @@
-<svg xmlns="http://www.w3.org/2000/svg" id="invoice-flow" width="651" height="460" viewBox="0 0 651 460"
+<svg xmlns="http://www.w3.org/2000/svg" id="invoice-flow" width="683" height="317" viewBox="0 0 683 317"
      role="img" aria-labelledby="invoice-flow-title invoice-flow-desc" lang="ja" xml:lang="ja">
   <title id="invoice-flow-title">請求書が支払われるまで</title>
   <desc id="invoice-flow-desc">請求書を受領すると、発注書と自動で照合する。一致し10万円未満なら、そのまま支払予約に進む。不一致、または10万円以上なら担当者が確認し、承認したものだけが支払予約に進む。</desc>
   <style>
-    #invoice-flow { --bg:#faf9f5; --ink:#141413; --ink-2:#4c4b45; --muted:#65645e; --mark:#3d3d3a; --line-soft:#1414131c; --focal:#c15f3c; }
+    #invoice-flow { --bg:#faf9f5; --ink:#141413; --ink-2:#4c4b45; --faint:#73726b; --muted:#65645e; --mark:#3d3d3a; --line-soft:#1414131c; --focal:#c15f3c; }
     @media (prefers-color-scheme: dark) {
-      #invoice-flow { --bg:#141413; --ink:#faf9f5; --ink-2:#b0aea5; --muted:#8f8e87; --mark:#d1cfc5; --line-soft:#faf9f517; --focal:#d97757; }
+      #invoice-flow { --bg:#141413; --ink:#faf9f5; --ink-2:#b0aea5; --faint:#87867f; --muted:#8f8e87; --mark:#d1cfc5; --line-soft:#faf9f517; --focal:#d97757; }
     }
     #invoice-flow text { font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
-    #invoice-flow .ground { fill: var(--bg); }
-    #invoice-flow .title { font-size: 16px; font-weight: 500; fill: var(--ink); }
+    #invoice-flow .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    #invoice-flow .plate { fill: var(--bg); stroke: var(--line-soft); }
+    #invoice-flow .title { font-size: 18px; font-weight: 500; fill: var(--ink); }
+    #invoice-flow .lede { font-size: 12.5px; fill: var(--faint); }
+    #invoice-flow .tag { font-size: 12px; font-weight: 500; letter-spacing: .03em; fill: var(--ink-2); }
+    #invoice-flow .caption { font-size: 14px; fill: var(--faint); }
     #invoice-flow .label { font-size: 14px; font-weight: 500; fill: var(--ink); }
     #invoice-flow .note { font-size: 13px; fill: var(--ink-2); }
     #invoice-flow .sub { font-size: 12.5px; fill: var(--muted); }
     #invoice-flow .focal-text { font-size: 12.5px; font-weight: 500; fill: var(--focal); }
-    #invoice-flow .wire { fill: none; stroke: var(--muted); stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; }
-    #invoice-flow .rule { fill: none; stroke: var(--line-soft); stroke-width: 1; }
+    #invoice-flow .wire { fill: none; stroke: var(--muted); stroke-linejoin: round; stroke-linecap: round; }
+    #invoice-flow .rule { fill: none; stroke: var(--line-soft); }
     #invoice-flow .node { fill: var(--mark); stroke: var(--bg); stroke-width: 2; }
     #invoice-flow .node-focal { fill: var(--focal); stroke: var(--bg); stroke-width: 2; }
   </style>
 
-  <rect class="ground" width="651" height="460"/>
-  <text class="title" x="24" y="38">請求書が支払われるまで</text>
-  <text class="sub" x="24" y="60">自動照合で済む請求書と、担当者の確認に回る請求書の分かれ目</text>
+  <rect class="plate" x="0.5" y="0.5" width="682" height="316"/>
+  <text class="title" x="16" y="34">請求書が支払われるまで</text>
+  <text class="lede" x="16" y="55">自動照合で済む請求書と、担当者の確認に回る請求書の分かれ目</text>
 
-  <!-- 経路（ノードより先に描き、ノードのハローで線を切る） -->
-  <path class="wire" d="M30 114 L30 160"/>
-  <path class="wire" d="M26.5 156 L30 160 L33.5 156"/>
-  <path class="wire" d="M30 180 L30 316"/>
-  <path class="wire" d="M26.5 312 L30 316 L33.5 312"/>
-  <path class="wire" d="M170 170 L340 170 L340 224"/>
-  <path class="wire" d="M336.5 220 L340 224 L343.5 220"/>
-  <path class="wire" d="M340 244 L340 326 L114 326"/>
-  <path class="wire" d="M118 322.5 L114 326 L118 329.5"/>
+  <g transform="translate(16 76)">
+    <!-- 経路。ラベルの端から次の印の手前まで -->
+    <path class="wire" d="M120 24 H190"/>
+    <path class="wire" d="M186 20.5 L190 24 L186 27.5"/>
+    <path class="wire" d="M336 24 H476"/>
+    <path class="wire" d="M472 20.5 L476 24 L472 27.5"/>
+    <path class="wire" d="M200 34 V105"/>
+    <path class="wire" d="M196.5 101 L200 105 L203.5 101"/>
+    <path class="wire" d="M308 116 H486 V34"/>
+    <path class="wire" d="M482.5 38 L486 34 L489.5 38"/>
 
-  <!-- 経路の条件 -->
-  <text class="note" x="44" y="258">一致し、10万円未満</text>
-  <text class="focal-text" x="178" y="161">不一致、または10万円以上</text>
-  <text class="note" x="227" y="318" text-anchor="middle">承認したもの</text>
+    <!-- 経路の条件 -->
+    <text class="note" x="406" y="15" text-anchor="middle">一致し、10万円未満</text>
+    <text class="focal-text" x="214" y="80">不一致、または10万円以上</text>
+    <text class="note" x="397" y="107" text-anchor="middle">承認したもの</text>
 
-  <!-- 工程 -->
-  <circle class="node" cx="30" cy="104" r="5.5"/>
-  <text class="label" x="44" y="108.5">請求書を受領</text>
-  <text class="sub" x="44" y="126">PDFから取引先・金額・品目を読み取る</text>
+    <!-- 工程 -->
+    <circle class="node" cx="12" cy="24" r="5.5"/>
+    <text class="label" x="26" y="28.5">請求書を受領</text>
+    <text class="sub" x="26" y="47">PDFから項目を読み取る</text>
 
-  <circle class="node" cx="30" cy="170" r="5.5"/>
-  <text class="label" x="44" y="174.5">発注書と自動照合</text>
-  <text class="sub" x="44" y="192">金額・品目・取引先を突き合わせる</text>
+    <circle class="node" cx="200" cy="24" r="5.5"/>
+    <text class="label" x="214" y="28.5">発注書と自動照合</text>
+    <text class="sub" x="214" y="47">金額と品目を突き合わせる</text>
 
-  <polygon class="node-focal" points="340,226 348,234 340,242 332,234"/>
-  <text class="label" x="356" y="238.5">担当者が確認</text>
-  <text class="sub" x="356" y="256">差異の理由を確かめ、承認か差し戻しを決める</text>
+    <circle class="node" cx="486" cy="24" r="5.5"/>
+    <text class="label" x="500" y="28.5">支払予約</text>
+    <text class="sub" x="500" y="47">月末にまとめて振り込む</text>
 
-  <circle class="node" cx="30" cy="326" r="5.5"/>
-  <text class="label" x="44" y="330.5">支払予約</text>
-  <text class="sub" x="44" y="348">月末にまとめて振り込む</text>
+    <path class="node-focal" d="M200 109 L207 116 L200 123 L193 116 Z"/>
+    <text class="label" x="214" y="120.5">担当者が確認</text>
+    <text class="sub" x="214" y="139">差異の理由を確かめ、承認か差し戻す</text>
 
-  <!-- 凡例 -->
-  <circle class="node" cx="30" cy="388" r="5.5"/>
-  <text class="note" x="44" y="392.5">自動で処理</text>
-  <polygon class="node-focal" points="140,380 148,388 140,396 132,388"/>
-  <text class="note" x="156" y="392.5">人が判断する地点</text>
+    <!-- 凡例 -->
+    <circle class="node" cx="12" cy="170.5" r="5.5"/>
+    <text class="note" x="26" y="175">自動で処理</text>
+    <path class="node-focal" d="M122 163.5 L129 170.5 L122 177.5 L115 170.5 Z"/>
+    <text class="note" x="137" y="175">人が判断する</text>
+  </g>
 
-  <path class="rule" d="M24 414.5 L627 414.5"/>
-  <text class="note" x="24" y="441">照合で差異が出た請求書と高額の請求書だけが、担当者の確認に回る。</text>
+  <path class="rule" d="M0.5 274.5 H682.5"/>
+  <text class="tag mono" x="16" y="300">FIG 2</text>
+  <text class="caption" x="88" y="300">照合で差異が出た請求書と高額の請求書だけが、担当者の確認に回る。</text>
 </svg>

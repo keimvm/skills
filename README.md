@@ -46,7 +46,7 @@ Codexでは、会話に `$スキル名` と依頼内容を入力して呼び出�
 
 対象の文章・資料は、依頼と一緒に貼り付けるか、ファイルを指定してください。`html` の成果物は、ブラウザで直接開ける単一のHTMLファイルです。同梱のスクリプトを使うため、Node.jsが必要です。
 
-`svg` の成果物は、ブラウザで直接開いたり、記事や資料に挿入したりできるSVGファイルです。文字の階層と細い線で構造を見せる編集記事風のスタイルで描き、ライトモードとダークモードの両方に対応します。生成例: [雨水タンク](skills/svg/assets/tank-overflow.svg)、[請求書の承認フロー](skills/svg/assets/invoice-flow.svg)
+`svg` の成果物は、ブラウザで直接開いたり、記事や資料に挿入したりできるSVGファイルです。細い枠の額に図題・本体・キャプションを収め、文字の階層と細い線で構造を見せる編集記事風のスタイルで描き、ライトモードとダークモードの両方に対応します。生成例: [記事が公開されるまで](skills/svg/assets/publish-timeline.svg)、[請求書の承認フロー](skills/svg/assets/invoice-flow.svg)、[雨水タンク](skills/svg/assets/tank-overflow.svg)、[自動校正の導入前後](skills/svg/assets/proofing-bars.svg)
 
 ### 企画から要件定義・作業の土台づくりへ
 
