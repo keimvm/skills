@@ -1,43 +1,63 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 349"
-     role="img" aria-labelledby="tank-title tank-desc" lang="ja" xml:lang="ja">
-  <title id="tank-title">雨水が流れ出す高さ</title>
-  <desc id="tank-desc">同じタンクの断面を左右に並べている。左は水面が側面の越流口より低く、雨水はタンクにたまる。右は水面が越流口の下端に達しており、余分な水が管を通って外へ流れる。</desc>
-  <defs>
-    <g id="tank-walls" fill="none" stroke="#32484d" stroke-width="3.2" stroke-linejoin="round">
-      <path d="M40 156 V275 Q40 282 47 282 H143 Q150 282 150 275 V202 H193"/>
-      <path d="M150 156 V183 H193"/>
-    </g>
-    <g id="tank-inflow" fill="none" stroke="#08788a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M78 147 V178 M72 171 L78 178 L84 171"/>
-    </g>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" id="tank-overflow" width="651" height="394" viewBox="0 0 651 394"
+     role="img" aria-labelledby="tank-overflow-title tank-overflow-desc" lang="ja" xml:lang="ja">
+  <title id="tank-overflow-title">雨水が流れ出す高さ</title>
+  <desc id="tank-overflow-desc">同じタンクの断面を左右に並べている。左は水面が側面の越流口の下端より低く、雨水はタンクにたまる。右は水面が越流口の下端に達しており、余分な水が管を通って外へ流れ出る。</desc>
+  <style>
+    #tank-overflow { --bg:#faf9f5; --ink:#141413; --ink-2:#4c4b45; --muted:#65645e; --mark:#3d3d3a; --line-soft:#1414131c; --focal:#c15f3c; --hue-2:#4f70a0; }
+    @media (prefers-color-scheme: dark) {
+      #tank-overflow { --bg:#141413; --ink:#faf9f5; --ink-2:#b0aea5; --muted:#8f8e87; --mark:#d1cfc5; --line-soft:#faf9f517; --focal:#d97757; --hue-2:#7191c0; }
+    }
+    #tank-overflow text { font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+    #tank-overflow .ground { fill: var(--bg); }
+    #tank-overflow .title { font-size: 16px; font-weight: 500; fill: var(--ink); }
+    #tank-overflow .label { font-size: 14px; font-weight: 500; fill: var(--ink); }
+    #tank-overflow .note { font-size: 13px; fill: var(--ink-2); }
+    #tank-overflow .sub { font-size: 12.5px; fill: var(--muted); }
+    #tank-overflow .focal-text { font-size: 13px; font-weight: 500; fill: var(--focal); }
+    #tank-overflow .wire { fill: none; stroke: var(--muted); stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; }
+    #tank-overflow .wall { fill: none; stroke: var(--mark); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+    #tank-overflow .water { fill: var(--hue-2); fill-opacity: .16; }
+    #tank-overflow .surface { fill: none; stroke: var(--hue-2); stroke-width: 1; }
+    #tank-overflow .level { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+    #tank-overflow .flow { fill: none; stroke: var(--focal); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+    #tank-overflow .rule { fill: none; stroke: var(--line-soft); stroke-width: 1; }
+  </style>
 
-  <rect width="496" height="349" rx="10" fill="#fafaf6"/>
-  <g font-family="system-ui, 'Hiragino Sans', 'Yu Gothic', sans-serif" fill="#20363c">
-    <text x="22" y="39" font-size="27" font-weight="700">雨水が流れ出す高さ</text>
-    <text x="23" y="66" font-size="18" fill="#465e65">雨水を入れ続けたときのタンクの断面</text>
-    <path d="M22 85 H474" stroke="#cbd7d5"/>
+  <rect class="ground" width="651" height="394"/>
+  <text class="title" x="24" y="38">雨水が流れ出す高さ</text>
+  <text class="sub" x="24" y="60">雨水を入れ続けたときのタンクの断面。左右は同じタンク</text>
 
-    <text x="26" y="122" font-size="21" font-weight="650">水がたまるとき</text>
-    <text x="259" y="122" font-size="21" font-weight="650">水が流れ出すとき</text>
+  <!-- 左：水がたまる -->
+  <text class="label" x="24" y="104">水がたまるとき</text>
+  <text class="sub" x="24" y="122">水面は越流口の下端より低い</text>
+  <path class="water" d="M24.75 270 H203.25 V310 Q203.25 315.25 198 315.25 H30 Q24.75 315.25 24.75 310 Z"/>
+  <path class="surface" d="M25 270.5 H203"/>
+  <path class="level" d="M25 226.5 H203"/>
+  <text class="sub" x="36" y="218">越流口の下端</text>
+  <!-- 壁・越流管・雨の流入。右のタンクは同じ形を translate(312) で描く -->
+  <path class="wall" d="M24 160 V310 Q24 316 30 316 H198 Q204 316 204 310 V226 H244 M204 160 V214 H244"/>
+  <path class="wire" d="M84 136 V176 M144 136 V176"/>
+  <path class="wire" d="M80.5 172 L84 176 L87.5 172 M140.5 172 L144 176 L147.5 172"/>
+  <text class="sub" x="212" y="204">越流口</text>
+  <text class="note" x="114" y="298" text-anchor="middle">たまった雨水</text>
 
-    <path d="M40 242 H150 V275 Q150 282 143 282 H47 Q40 282 40 275 Z" fill="#a9dde0"/>
-    <path d="M40 242 H150" stroke="#08788a" stroke-width="2.5"/>
-    <path d="M42 202 H149" stroke="#788f91" stroke-width="1.5" stroke-dasharray="4 4"/>
-    <use href="#tank-walls"/>
-    <use href="#tank-inflow"/>
-    <text x="95" y="269" font-size="18" text-anchor="middle">雨水</text>
-    <text x="179" y="160" font-size="18" text-anchor="middle">越流口</text>
-    <path d="M179 166 V178" stroke="#637b80" stroke-width="1.5"/>
-
-    <path d="M273 195 H418 Q445 195 449 217 L444 218 Q439 202 418 202 H383 V275 Q383 282 376 282 H280 Q273 282 273 275 Z" fill="#a9dde0"/>
-    <path d="M273 195 H418 Q445 195 449 217" fill="none" stroke="#08788a" stroke-width="2.5"/>
-    <use href="#tank-walls" transform="translate(233)"/>
-    <use href="#tank-inflow" transform="translate(233)"/>
-    <path d="M444 215 L449 223 L452 214" fill="none" stroke="#08788a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="451" y="251" font-size="18" text-anchor="end" fill="#056675">外へ</text>
-
-    <path d="M22 306 H474" stroke="#cbd7d5"/>
-    <text x="22" y="333" font-size="18" font-weight="550">水面が越流口の下端に届くと、余分な水が流れ出ます。</text>
+  <!-- 右：流れ出す -->
+  <text class="label" x="336" y="104">水が流れ出すとき</text>
+  <text class="sub" x="336" y="122">水面が越流口の下端に届いた</text>
+  <path class="water" d="M336.75 226 H515.25 V310 Q515.25 315.25 510 315.25 H342 Q336.75 315.25 336.75 310 Z"/>
+  <path class="water" d="M516 221 H556 V225.25 H516 Z"/>
+  <path class="surface" d="M337 226.5 H515"/>
+  <g transform="translate(312)">
+    <path class="wall" d="M24 160 V310 Q24 316 30 316 H198 Q204 316 204 310 V226 H244 M204 160 V214 H244"/>
+    <path class="wire" d="M84 136 V176 M144 136 V176"/>
+    <path class="wire" d="M80.5 172 L84 176 L87.5 172 M140.5 172 L144 176 L147.5 172"/>
   </g>
+  <text class="sub" x="524" y="204">越流口</text>
+  <text class="note" x="426" y="298" text-anchor="middle">たまった雨水</text>
+  <path class="flow" d="M506 220 H556 Q570 220 572 236 V258"/>
+  <path class="flow" d="M568 254 L572 258 L576 254"/>
+  <text class="focal-text" x="572" y="280" text-anchor="middle">外へ</text>
+
+  <path class="rule" d="M24 342.5 L627 342.5"/>
+  <text class="note" x="24" y="370">水面が越流口の下端に届くと、余分な水が外へ流れ出る。</text>
 </svg>
