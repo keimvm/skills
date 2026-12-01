@@ -32,7 +32,7 @@ description: このスキルで何を行い、どのような依頼で使うか�
 
 ## 呼び出しとスキル間の連携
 
-- すべてのスキル（`html`、`project-plan`、`repo-workflow`、`software-spec`）に `disable-model-invocation: true` を付け、ユーザーが明示的に呼んだときだけ起動する前提にする。新規スキルも同様にする。
+- すべてのスキルに `disable-model-invocation: true` を付け、ユーザーが明示的に呼んだときだけ起動する前提にする。
 - `project-start` 配下の3スキル（`project-plan`、`software-spec`、`repo-workflow`）は単体でも順番に組み合わせても使え、ほかのスキルは直接呼び出さず `docs/` の文書（`requirements.md`、`software-requirements.md`、`software-stack.md`、`repo-workflow.md`）を介して連携する。下流のスキルは上流の文書を参照して重複を避け、対話で上流の内容が変わったら該当文書も更新する。
 - `project-plan` と `software-spec` は文書の保存までを担当し、`repo-workflow` は設計文書の保存後にユーザーの確認を経て作業の土台（`AGENTS.md`・スクリプト・自動化設定など）の実装とコミットまで担当する。
 

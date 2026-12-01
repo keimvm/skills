@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 349"
+     role="img" aria-labelledby="tank-title tank-desc" lang="ja" xml:lang="ja">
+  <title id="tank-title">雨水が流れ出す高さ</title>
+  <desc id="tank-desc">同じタンクの断面を左右に並べている。左は水面が側面の越流口より低く、雨水はタンクにたまる。右は水面が越流口の下端に達しており、余分な水が管を通って外へ流れる。</desc>
+  <defs>
+    <g id="tank-walls" fill="none" stroke="#32484d" stroke-width="3.2" stroke-linejoin="round">
+      <path d="M40 156 V275 Q40 282 47 282 H143 Q150 282 150 275 V202 H193"/>
+      <path d="M150 156 V183 H193"/>
+    </g>
+    <g id="tank-inflow" fill="none" stroke="#08788a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M78 147 V178 M72 171 L78 178 L84 171"/>
+    </g>
+  </defs>
+
+  <rect width="496" height="349" rx="10" fill="#fafaf6"/>
+  <g font-family="system-ui, 'Hiragino Sans', 'Yu Gothic', sans-serif" fill="#20363c">
+    <text x="22" y="39" font-size="27" font-weight="700">雨水が流れ出す高さ</text>
+    <text x="23" y="66" font-size="18" fill="#465e65">雨水を入れ続けたときのタンクの断面</text>
+    <path d="M22 85 H474" stroke="#cbd7d5"/>
+
+    <text x="26" y="122" font-size="21" font-weight="650">水がたまるとき</text>
+    <text x="259" y="122" font-size="21" font-weight="650">水が流れ出すとき</text>
+
+    <path d="M40 242 H150 V275 Q150 282 143 282 H47 Q40 282 40 275 Z" fill="#a9dde0"/>
+    <path d="M40 242 H150" stroke="#08788a" stroke-width="2.5"/>
+    <path d="M42 202 H149" stroke="#788f91" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <use href="#tank-walls"/>
+    <use href="#tank-inflow"/>
+    <text x="95" y="269" font-size="18" text-anchor="middle">雨水</text>
+    <text x="179" y="160" font-size="18" text-anchor="middle">越流口</text>
+    <path d="M179 166 V178" stroke="#637b80" stroke-width="1.5"/>
+
+    <path d="M273 195 H418 Q445 195 449 217 L444 218 Q439 202 418 202 H383 V275 Q383 282 376 282 H280 Q273 282 273 275 Z" fill="#a9dde0"/>
+    <path d="M273 195 H418 Q445 195 449 217" fill="none" stroke="#08788a" stroke-width="2.5"/>
+    <use href="#tank-walls" transform="translate(233)"/>
+    <use href="#tank-inflow" transform="translate(233)"/>
+    <path d="M444 215 L449 223 L452 214" fill="none" stroke="#08788a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="451" y="251" font-size="18" text-anchor="end" fill="#056675">外へ</text>
+
+    <path d="M22 306 H474" stroke="#cbd7d5"/>
+    <text x="22" y="333" font-size="18" font-weight="550">水面が越流口の下端に届くと、余分な水が流れ出ます。</text>
+  </g>
+</svg>
