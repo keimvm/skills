@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-// Write a starter page with the v2 stylesheet (assets/brief.css) inlined.
-//   node skills/html/scripts/new-page.mjs <out.html> --title "Title" [--theme light] [--force]
-// The page is complete and passes check-html.mjs; replace the sample body with the real content.
-// An existing file is overwritten only with --force.
+// Create or finalize a page with the v2 stylesheet (assets/brief.css) inlined.
+//   Starter: node skills/html/scripts/new-page.mjs <out.html> --title "Title" [--theme light] [--force]
+//   Inject:  node skills/html/scripts/new-page.mjs --inject <file.html> [...]
+// In --inject mode, replaces /* {{BRIEF_CSS}} */ (or injects <style> before </head>) and
+// <!-- {{BRIEF_DEFS}} --> (or injects svg.brief-defs after <body>) idempotently so the author
+// can draft the HTML without reading or regenerating brief.css.
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +14,11 @@ export const DEFAULT_BRIEF_THEME = 'light';
 
 export function briefCss() {
   return readFileSync(path.join(here, '..', 'assets', 'brief.css'), 'utf8');
+}
+
+/** Single-line brief.css with comments stripped so inlined pages stay compact. */
+export function compactBriefCss(css = briefCss()) {
+  return css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, ' ').trim();
 }
 
 /** Theme names defined in brief.css, from its :root[data-brief="..."] blocks. */
@@ -27,6 +34,40 @@ export const BRIEF_DEFS = '<svg class="brief-defs" aria-hidden="true" focusable=
   + '<filter id="brief-sh" x="-10%" y="-25%" width="120%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="5" style="flood-color:var(--fig-shadow)" flood-opacity=".2"/></filter>'
   + '</defs></svg>';
 
+/** Inject compact brief.css and BRIEF_DEFS into an HTML draft. Idempotent when already injected. */
+export function injectBrief(source, css = briefCss()) {
+  const htmlTag = source.match(/<html\b[^>]*>/i)?.[0] ?? '';
+  const theme = htmlTag.match(/\bdata-brief\s*=\s*["']([^"']*)["']/i)?.[1].trim().toLowerCase() ?? null;
+  if (theme === null) {
+    throw new Error('<html> is missing data-brief="light" (e.g. <html lang="ja" data-brief="light">)');
+  }
+  const themes = briefThemes(css);
+  if (!themes.includes(theme)) {
+    throw new Error(`unknown theme: ${theme} (available: ${themes.join(', ')})`);
+  }
+  const inlineCss = compactBriefCss(css);
+  let out = source;
+  if (/\/\*+\s*\{\{BRIEF_CSS\}\}\s*\*+\/|\{\{BRIEF_CSS\}\}/.test(out)) {
+    out = out.replace(/\/\*+\s*\{\{BRIEF_CSS\}\}\s*\*+\/|\{\{BRIEF_CSS\}\}/g, () => inlineCss);
+  } else if (!/:root\[data-brief=/.test(out)) {
+    if (/<\/head>/i.test(out)) {
+      out = out.replace(/<\/head>/i, () => `<style>\n${inlineCss}\n</style>\n</head>`);
+    } else {
+      throw new Error('missing /* {{BRIEF_CSS}} */ placeholder or </head> tag');
+    }
+  }
+  if (/<!--\s*\{\{BRIEF_DEFS\}\}\s*-->|\{\{BRIEF_DEFS\}\}/.test(out)) {
+    out = out.replace(/<!--\s*\{\{BRIEF_DEFS\}\}\s*-->|\{\{BRIEF_DEFS\}\}/g, () => BRIEF_DEFS);
+  } else if (!/<svg\b[^>]*class=["'][^"']*\bbrief-defs\b/i.test(out)) {
+    if (/<body\b[^>]*>/i.test(out)) {
+      out = out.replace(/<body\b[^>]*>/i, (m) => `${m}\n${BRIEF_DEFS}`);
+    } else {
+      throw new Error('missing <!-- {{BRIEF_DEFS}} --> placeholder or <body> tag');
+    }
+  }
+  return out;
+}
+
 /** The starter page. The body is a sample to replace: context, contents, one section with cards, a figure and a table. */
 export function briefSkeleton({ title, theme = DEFAULT_BRIEF_THEME }) {
   const css = briefCss();
@@ -40,7 +81,7 @@ export function briefSkeleton({ title, theme = DEFAULT_BRIEF_THEME }) {
 <meta name="robots" content="noindex, nofollow">
 <title>${t}</title>
 <style>
-${css.trim()}
+${compactBriefCss(css)}
 </style>
 </head>
 <body>
@@ -104,22 +145,45 @@ ${BRIEF_DEFS}
 
 function main(argv) {
   const args = [...argv];
+  const flag = (name) => {
+    const i = args.indexOf(name);
+    if (i < 0) return false;
+    args.splice(i, 1);
+    return true;
+  };
   const take = (name) => {
     const i = args.indexOf(name);
     if (i < 0) return null;
     const [, value] = args.splice(i, 2);
     return value ?? null;
   };
-  const force = args.includes('--force');
-  if (force) args.splice(args.indexOf('--force'), 1);
+  const inject = flag('--inject');
+  const force = flag('--force');
   const title = take('--title');
   const theme = take('--theme') ?? DEFAULT_BRIEF_THEME;
+  const cwd = process.env.INIT_CWD || process.cwd();
+
+  if (inject) {
+    if (!args.length) {
+      console.error('usage: new-page.mjs --inject <file.html> [...]');
+      process.exit(2);
+    }
+    const css = briefCss();
+    for (const file of args) {
+      const target = path.resolve(cwd, file);
+      const updated = injectBrief(readFileSync(target, 'utf8'), css);
+      writeFileSync(target, updated);
+      console.log(`injected ${target}`);
+    }
+    return;
+  }
+
   const out = args[0];
   if (!out || !title) {
-    console.error('usage: new-page.mjs <out.html> --title "Title" [--theme light] [--force]');
+    console.error('usage: new-page.mjs <out.html> --title "Title" [--theme light] [--force]\n       new-page.mjs --inject <file.html> [...]');
     process.exit(2);
   }
-  const target = path.resolve(process.env.INIT_CWD || process.cwd(), out);
+  const target = path.resolve(cwd, out);
   if (existsSync(target) && !force) {
     console.error(`already exists (pass --force to overwrite): ${target}`);
     process.exit(1);

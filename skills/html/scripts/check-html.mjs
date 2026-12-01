@@ -61,7 +61,11 @@ export function checkHtml(source, { baseDir } = {}) {
   if (!/<meta\s+charset=["']?utf-8/i.test(source)) ng.push('missing <meta charset="utf-8">');
   if (!/name=["']viewport["']/i.test(source)) ng.push('missing viewport meta');
   if (!/name=["']robots["'][^>]*noindex/i.test(source)) ng.push('missing robots noindex meta');
-  if (/\{\{[A-Z0-9_]+\}\}/.test(source)) ng.push('unresolved {{PLACEHOLDER}}');
+  if (/\{\{BRIEF_(?:CSS|DEFS)\}\}/.test(source)) {
+    ng.push('unresolved {{BRIEF_CSS}} / {{BRIEF_DEFS}}; run new-page.mjs --inject <file.html>');
+  } else if (/\{\{[A-Z0-9_]+\}\}/.test(source)) {
+    ng.push('unresolved {{PLACEHOLDER}}');
+  }
 
   // Stylesheet structure. Copying CSS together with its <style> tags closes the sheet early.
   const opens = (source.match(/<style\b/gi) ?? []).length;
@@ -240,8 +244,9 @@ export function checkHtml(source, { baseDir } = {}) {
       && !/(?:ほ|わず|いくつ|確|静|何|どこ|誰|いつ|なに|どれ|しか|豊|細|鮮|速|愚|穏|僅|浅)か$/.test(t)))];
   if (noQ.length) warn.push(`${noQ.length} Japanese line(s) in question form without a question mark ("${noQ[0].slice(-20)}"); add ？ or rewrite as a statement`);
   // A date such as 3/2 without a weekday makes the reader stop and work out the day; write 3/2（月）.
+  // Fractions, ratios, and step/decision counts (1/2倍, 3/5件, Decision 2/4) are excluded.
   const prose = body.replace(/<(style|script)[\s\S]*?<\/\1>/gi, '').replace(/<[^>]+>/g, ' ');
-  const bareDates = [...prose.matchAll(/(?<![\d/.])(1[0-2]|0?[1-9])\/(3[01]|[12]\d|0?[1-9])(?![\d/]|\s*[（(][月火水木金土日])/g)].map((m) => m[0]);
+  const bareDates = [...prose.matchAll(/(?<![\d/.]|(?:Decision|Step|Phase|Part|判断|全)\s*)(1[0-2]|0?[1-9])\/(3[01]|[12]\d|0?[1-9])(?![\d/]|\s*[（(][月火水木金土日]|(?:件|社|名|人|回|個|枚|本|台|問|章|節|項目|ページ|ステップ|倍|割|程度))/gi)].map((m) => m[0]);
   if (bareDates.length) warn.push(`${bareDates.length} date(s) without a weekday ("${[...new Set(bareDates)].slice(0, 3).join('", "')}"); write them as 3/2（月）, computing the weekday with code`);
   // Promising that nothing has to change ("今の形のまま", "Excelのまま") reads as AI-written; say what the reader does instead.
   const mama = prose.match(/[^\s。、「」（）]{1,10}のまま/g);

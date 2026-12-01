@@ -14,103 +14,145 @@ disable-model-invocation: true
   - Made script paths relative to this skill's directory so the skill works from any repository.
   - Limited the scope to creating and checking the HTML file; publishing and registration
     instructions were removed.
+  - Unified guidance on the v2 (`data-brief`) template, added `new-page.mjs --inject` so drafts
+    omit inlined `brief.css`, narrowed when `references/` and browser checks run, and condensed
+    `SKILL.md` and `references/` to reduce token and runtime overhead.
 -->
 
 # Create HTML
 
-Turn the user's content into one complete HTML file that is calm, readable, and opens directly in a browser. Keep the information primary; styling should make the structure easier to scan.
+Turn the user's content into one complete, calm, readable `.html` file that opens directly in a browser. Keep the information primary; styling exists to make the structure easy to scan.
 
 ## Workflow
 
-`<skill-dir>` below is the directory that contains this SKILL.md (the bundled `scripts/`, `assets/`, and `references/` live there). Run the scripts by that absolute path, not by a path relative to the current repository.
+`<skill-dir>` is the directory containing this `SKILL.md`. Always invoke bundled scripts by their resolved path under `<skill-dir>`.
 
-1. Confirm the source material, audience, and purpose from the conversation and local files. Do not invent facts to fill empty sections.
-2. Decide the information structure before styling. Prefer a short narrative, comparison table, timeline, or paired layout over a grid of generic cards. Read [layout-patterns.md](references/layout-patterns.md) when the page has multiple content types, a schedule, a revision, or a decision to request.
-3. Start every new page from the v2 starter: `node <skill-dir>/scripts/new-page.mjs <file.html> --title "Title"` (the theme defaults to `light`; `--theme` selects another one defined in brief.css). It writes a complete page with [brief.css](assets/brief.css) inlined and `<html data-brief="light">`. Replace the sample body, keep the stylesheet whole, and add only the parts this content needs; do not write a new stylesheet and then patch in its tokens. Do not use an existing published page as the starting point either; older pages may carry layouts that the checks now reject (for example a hero placed inside `.wrap` without `.hero-in`), and copying one spreads the same break. A legacy page (one without `data-brief`) is fixed in its old style: keep its v1 stylesheet as the reference for its look, and do not convert it while making an unrelated change. That applies to small wording or number fixes; when you restructure a legacy page's sections, or regenerate it from a script, build it on v2 (point the generator at brief.css and repaint its figures with the figure parts below). New content in the old look reads to the reader as a step backwards. [design-rules.md](references/design-rules.md) explains why each rule in the stylesheets exists.
-4. Write a single self-contained `.html` file. Keep CSS and small SVG illustrations inline. Do not require a build step, JavaScript framework, CDN, external font, or analytics.
-5. Run the checks below and fix every NG line.
-6. When the page uses a mechanism the template does not have (a calendar, a new grid, content in the hero), render it at desktop width and around 390 px and run [render-checks.md](references/render-checks.md). Look at one screenshot yourself; passing numbers are not the same as having seen the page.
+1. **Confirm scope**: Identify the source material, audience, and purpose from the conversation and local files. Never invent facts, metrics, or commitments. If dates appear, compute weekdays accurately with code (never guess).
+2. **Pick the smallest fitting structure**:
+   - **Narrative brief**: Hero → optional two-column `.toc` → one claim + evidence per `<section>` → closing decision/next action only if warranted.
+   - **Comparison**: `.table-wrap > table` when 3+ options share criteria (criteria in column 1, options across columns; highlight one recommendation only if supported). For two versions, use Before/After.
+   - **Timeline / workflow**: Ordered vertical steps (use `departure → arrival` ranges only for transit; write milestones/starts as single times).
+   - **Specialized layouts**: Read **only** the matching section of [layout-patterns.md](references/layout-patterns.md) when building an action proposal for a decision meeting, paired source/commentary review, Before/After diff, inline `.decide` decision request, review checklist / multi-item answer collector, live screen-share agenda, single-screen interactive drill/quiz, monthly or time-axis calendar, or multi-stream schedule coordination.
+3. **Write the HTML draft without inlining CSS**: Write `<file.html>` directly from the v2 skeleton below using `/* {{BRIEF_CSS}} */` and `<!-- {{BRIEF_DEFS}} -->` (no build step, JS framework, CDN, external font, or analytics). Do **not** read `assets/brief.css` or `scripts/new-page.mjs` unless extending them, and read [design-rules.md](references/design-rules.md) **only** when adding custom `<style>` rules beyond `brief.css`.
+4. **Inject `brief.css` and run static checks in one step**:
+   ```bash
+   node <skill-dir>/scripts/new-page.mjs --inject <file.html> && node <skill-dir>/scripts/check-html.mjs <file.html>
+   ```
+   (`node <skill-dir>/scripts/new-page.mjs <file.html> --title "Title"` is also available when generating from a full starter file.)
+   Fix every `NG`, and fix genuine `WARN` items in one pass (leave a `WARN` only when it is an intentional exception noted by the checker, such as a deliberate pattern comparison). Do not patch HTML with regexes; edit structure cleanly or regenerate from source data.
+5. **Skip browser rendering by default**: Standard pages built with `brief.css` components are done once `check-html.mjs` prints `OK`—do **not** start a local HTTP server, open a browser, take screenshots, or read [render-checks.md](references/render-checks.md). Run [render-checks.md](references/render-checks.md) only when adding custom layout mechanisms (`cal-grid`, time-axis columns, custom CSS grids, dense multi-branch SVGs) or debugging a reported visual defect.
+
+## v2 skeleton and class reference
+
+Start `<title>` and the file name with the specific scope of the page. Keep page-specific CSS (if any) after `/* {{BRIEF_CSS}} */` inside `<style>`.
+
+```html
+<!doctype html>
+<html lang="ja" data-brief="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Scope — Page Title</title>
+<style>
+/* {{BRIEF_CSS}} */
+</style>
+</head>
+<body>
+<!-- {{BRIEF_DEFS}} -->
+<div class="hero">
+  <div class="hero-in">
+    <span class="kicker">PROJECT ／ BRIEF TYPE</span>
+    <h1>Scope — Page Title</h1>
+    <p class="sub">One-sentence takeaway of this page.</p>
+    <div class="meta">作成：YYYY-MM-DD（曜）</div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="callout blue">
+    <p><b>背景と結論</b></p>
+    <p><span class="sent">なぜこの資料を作成したかと結論を書く。</span><span class="sent">次に決めることや行動があれば添える。</span></p>
+  </div>
+
+  <nav class="toc">
+    <h2>目次</h2>
+    <ol>
+      <li><a href="#s1"><span class="num">01</span>節の見出し</a></li>
+    </ol>
+  </nav>
+
+  <section id="s1">
+    <span class="eyebrow">01</span>
+    <h2>節の見出し</h2>
+    <p class="lead">この節の要点を一文で書く。</p>
+    <div class="grid">
+      <div class="card"><h4>カード見出し</h4><div class="card-body"><p>1〜2文（120字以内）で要点を書く。</p></div></div>
+      <div class="card muted"><h4>補足・比較対象</h4><div class="card-body"><p>脇役や従来案は muted に置く。</p></div></div>
+    </div>
+    <figure class="fig">
+      <svg viewBox="0 0 640 132" role="img" aria-label="図の要約">
+        <rect class="s-tile" x="8" y="20" width="180" height="92" rx="12"/>
+        <text class="on-light" x="98" y="72" font-size="16" font-weight="700" text-anchor="middle">現状・脇役</text>
+        <path class="s-arrow" d="M200,58 L214,66 L200,74 Z"/>
+        <rect class="s-2" x="226" y="20" width="180" height="92" rx="12"/>
+        <text class="on-light" x="316" y="72" font-size="16" font-weight="700" text-anchor="middle">中間段階</text>
+        <path class="s-arrow" d="M418,58 L432,66 L418,74 Z"/>
+        <rect class="s-deep" x="444" y="20" width="188" height="92" rx="12"/>
+        <text class="on-deep" x="538" y="72" font-size="16" font-weight="700" text-anchor="middle">結論・主役</text>
+      </svg>
+      <figcaption>図のキャプション</figcaption>
+    </figure>
+    <p><span class="sent">図が何を示し、そこから何が言えるかを1段落（2〜3文）で説明する。</span><span class="sent">図がある節は全体で150文字以上の本文を保ち、図の直後に段落を2つ以上並べない。</span></p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>評価軸</th><th>案A</th><th>案B</th></tr></thead>
+      <tbody><tr><td>月額費用</td><td>12,000円</td><td>8,000円</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <footer><p>出典：<a href="https://example.com" target="_blank" rel="noopener">元資料の名称</a></p></footer>
+</div>
+</body>
+</html>
+```
+
+Built-in classes in `brief.css` (theme: `data-brief="light"`):
+- **Layout & surfaces**: `.hero > .hero-in` (`.kicker`, `h1`, `.sub`, `.meta`), `.wrap` (`940px` max), `nav.toc`, `section` (`.eyebrow`, `h2`, `p.lead`, `h3`), `.grid > .card` (`> h4` + `.card-body`; `.card.muted` for secondary), `.callout` (warm gold) / `.callout.blue` (white glass), `.table-wrap > table` (`thead` + `tbody`), `p.note` (caption under table), `blockquote`, `footer`.
+- **Inline & prose**: `<span class="sent">` (block sentence with vertical gap), `.tag.t-new` (gold pill), `.tag.t-fact` (soft blue pill), `code`, `pre > code`.
+- **SVG figure parts**: `.s-deep` (primary gradient + shadow), `.s-ink` (dark solid tag + shadow), `.s-1`..`.s-4` (pale-to-deep teal steps), `.s-tile` (white card + shadow), `.s-line` (connector stroke), `.s-arrow` (arrow polygon/path), `.on-deep` (white text), `.on-light` (dark text). Optional `.fig-wide` + `.fig-tall` pair (switches at `620px`) only for wide diagrams.
 
 ## Design contract
 
-- v2 pages (with `data-brief`) have no hero band: a gradient wash sits on a fixed `body::before` layer, headings are dark text on it, and tables, cards and the table of contents are translucent white surfaces. Gradients appear only as thin lines and section numbers. Never add the v1 white hero rule or a hero background to a v2 page; the checker rejects both. The two points below describe v1 pages.
-- Light mode. One deep-blue gradient as the base, neutral text and lines, gold as the only accent, used as points rather than surfaces. Do not color-code sections with extra hues.
-- The gradient appears in five places only: the full-width hero, the 72 px bar on each section divider, the section numbers, the table header, and card header bands. Bands never nest: a table or Before/After inside a card uses a white header with a small pill label.
-- Main content about 940 px wide, body text at least 15 px, line height around 1.85.
-- Use Japanese system fonts first: `-apple-system`, `BlinkMacSystemFont`, `"Hiragino Sans"`, `"Yu Gothic UI"`, `sans-serif`.
-- Tables have no vertical rules and no `min-width`. brief.css keeps the page light (`color-scheme: light`) and lets a table that is too wide scroll inside `.table-wrap`; nothing folds tables into cards, so keep tables to a few columns, avoid `white-space: nowrap` on long cells, and never shrink text to make a table fit.
-- Use semantic headings in order, visible focus styles, sufficient color contrast, and descriptive link text.
-- Keep decorative icons minimal. Prefer CSS shapes or inline SVG to emoji-heavy decoration.
+- **v2 wash & surfaces**: Headings sit in dark ink directly on the fixed `body::before` wash; cards, TOC, tables, and figures are translucent white surfaces. Never add a hero `background`, `.hero * { color: #fff }`, card header bands, per-section color coding, `3px+` colored accent borders on boxes/cards, or decorated quote boxes.
+- **Tables & accessibility**: No vertical table borders, no `table { min-width }`, no `nowrap` on long text, and never shrink text to force fit—keep columns few so `.table-wrap` reads cleanly on mobile. Maintain ordered semantic headings (`h1` → `h2` → `h3` → `h4`), high contrast, descriptive links, and minimal CSS/SVG icons rather than emoji decoration.
 
-## Writing rules
+## Writing and checker rules
 
-- Write the body as explanatory prose that does not address the reader: no "let me", "shall we", or "I tried" phrasing. In Japanese, use the polite です・ます form and join two related facts into one sentence with 「〜で、」 or 「〜ので、」. A run of short plain-form sentences (「〜した。〜いる。〜だった。」) reads flat and machine-written, and so does a run of one-fact polite sentences. Headings, card titles, and table cells stay as noun phrases. Phrase open questions as statements in a list, and do not write headings as questions. The only exception is text the user will send or read aloud as-is.
-- When the page covers something the reader has not seen before (a product, a tool, a mechanism), open with what it does, which thing the reader already uses it corresponds to, and who uses it in what situation. Results and steps come after that. Do not assume the reader has read an earlier page on the same subject.
-- Give the main topic the most space. Each core item gets its own section with a figure and a line of reasoning (current problem, approach, status, next step). Do not spend three figures on background and leave the main items as bullet points in one card.
-- Do not put backstory, excuses, or rejected options in leads, captions, or table cells. A row says what changed and how; the reasons belong in the working notes, not the page.
-- Do not make the reader go through the same list twice. If the sections explain items one by one, drop those items from any overview table and use a short diagram or two lines of orientation instead. Do not end with a recap of the same list.
-- Keep one main point per screen. Exhaustive coverage of the source material goes to a reference at the end (a link or the path of the source notes), not into the body. When a page reads as busy, cut; do not answer by packing in more.
-- Do not add things the reader must decode first: visual codes that need a legend once there are three or more, abstract identifiers such as `S1`/`S2` or `A`/`B`, or the same number restated in several units. Pick one form for each fact.
-- When comparing design options, explain each one by what the person using it sees and runs into, not by internal names such as setting keys, protocol names, or tool names. An accurate explanation built on those names still leaves the reader unsure what goes wrong today and what gets better. Use this order: what the topic is (one sentence), the current problem, the other option (what happens and where it hurts), the proposed option (what changes for the user), then a one-sentence summary. Label comparison rows with situations the user meets ("can I tell which task asked?", "can I approve it from my phone?"). Give an internal name once, in parentheses, only where it backs up a claim.
-- Show numbers as a chart with few series plus a short table of the key values (about five rows).
-- When asked for more information, add figures at the same rate as text. For each added topic, draw whatever is a breakdown, a flow, a contrast, or a sequence; text alone lowers the share of figures and the page gets harder to read.
-- Keep headings and card titles to one short phrase. Do not tack a parenthetical onto a title (counts, times, account numbers); say that detail in the text. A weekday mark after a date is fine. The checker warns about headings that carry a parenthetical.
-- In Japanese, do not run two or more sentences together in one block. Break the line after each sentence or split the paragraph or list item. When the block runs past two or three lines, add a small paragraph-like gap between sentences, not just a line break (wrap each sentence in `<span class="sent">` with `.sent{display:block}.sent+.sent{margin-top:.55em}`, and a smaller gap inside a list item so it does not look like a new item), and keep a paragraph to two or three sentences, split where the topic turns (facts, then open questions, then next steps). English paragraph habits make Japanese text unreadable. A script that pours generated text into a page applies the break once, just before writing the file. The checker warns about any Japanese block that joins sentences without a break.
-- When a section grows after feedback, rebuild it instead of appending below. Open it with one line giving the order of its parts and number its subheadings. Appended tables, lists, and paragraphs stack into a section nobody can scan.
-- Keep each list or box to two or three items; from four on, readers mostly stop reading. Merge items, or split them into category boxes of at most three items, one line each, with shared timing or ownership moved into the box heading. Draw steps and conditions as a numbered step figure, and compare options as one card per option. The checker warns at ten table rows or four list items (the table of contents is not counted). Keep a card's body to two sentences; anything longer becomes an h3 subsection split into a table, highlight marks, or a figure, so the reader never has to dig small text out of a box. The checker warns when a card body passes 120 characters.
-- Do not open list items with a bold label and a colon (`<b>Cost:</b> ...`). Write each item as one sentence at the same level of detail as its neighbors; the label pattern reads as a filled-in form and hides uneven detail.
-- Link every source the page draws on (documents, posts, official sites, book pages) where it is used, with `target="_blank" rel="noopener"`, so the reader can open the original without searching. Expand shortened URLs to their destination, make a post's timestamp the link to the post, and never name a source without linking it. Ask before sharing publicly a page that links to someone else's private documents.
-- Add the day of the week to every date, including dates in tables and both ends of a range (`3/2（月）〜3/6（金）`). Compute weekdays with code, never by hand, and recheck weekdays copied from existing material. Calendar grids are the exception because the column already shows the weekday.
-- Start the `<title>` with the specific scope of this page so it can be told apart in a list of similar pages. Put the same scope in the file name.
-- When updating a page after feedback, replace it with the current round only. Keep earlier figure or image comparisons, folded, because the page is the only place those can be compared.
-- A page meant to be handed to a third party as-is contains only the proposal itself. Reasons, comparisons, and verification tables go to the user in chat, not on that page.
-- A page for outside readers (course material, a client handout, an event guide) carries only what those readers use. Leave out internal notes (how a decision was reached, the reasons behind it, internal circumstances) and plans that are not settled yet (later sessions, future direction). Keep that background in separate working notes the page does not link to. When done, ask of each section whether the reader will use it today, and delete the ones they will not.
-- When the page advises on someone else's document or slides, hand over an outline of which parts change their role and how, plus figures. Do not write replacement scripts, key phrases, or catchphrases; the wording belongs to the person who will say it, and drafted lines tend to replace phrasing that was fine.
-- Write pages for other readers as if they do not know the user. Introduce each person once with their role and affiliation, then use that outward-facing name instead of an insider nickname or "we"; insider subjects make the page read like an internal memo.
-- Never put the user's own commitments, requests to other people, or decisions they have not made into a page others will read.
+Keep prose calm, concrete, and aligned with `check-html.mjs` thresholds on the first pass:
+
+- **Tone & Japanese phrasing**: Write explanatory prose that never addresses the reader ("let me", "I tried"). In Japanese, use polite `です・ます` form and connect related facts naturally (`〜で、`, `〜ので、`) rather than choppy one-fact sentences. Never use Markdown `**bold**` (use `<b>`). Avoid vague `〜のまま` promises (state what the user actually does) and coined Japanese replacements for standard IT terms (write `デプロイ`, `Lambda`, etc. as engineers say them).
+- **Japanese sentence breaks**: Never run two Japanese sentences together in `<p>`, `<li>`, `<td>`, or `<dd>`. Wrap each sentence in `<span class="sent">…</span>` (or break with `<br>` in tight cells) and keep paragraphs to 2–3 sentences.
+- **Headings**: Keep `h1`–`h4` to one short noun phrase **without parentheticals** `(…)` / `（…）` (weekday marks like `（金）` are allowed). Do not use question headings; any Japanese question line ending in `か` elsewhere must end with `？`.
+- **Container size limits**:
+  - **Lists** (`<ul>`/`<ol>` outside `.toc`): **2–3 items max** (`4+` triggers `WARN`). Merge items, split into category boxes of `<= 3` items, or draw steps as a figure. Never open `<li>` with bold label + colon (`<b>項目：</b>`).
+  - **Cards**: **1–2 sentences (`<= 120` characters)** inside `.card-body`; promote longer explanations to an `<h3>` subsection with a table, highlights, or figure. Use a list instead of cards when headings are single words for `<= 3` items.
+  - **Tables**: **Under 10 body rows** per table and at most ~5 tables per page. Never write a daily schedule (`HH:MM` rows) as a table—draw a timeline or time axis instead. Show numbers as a compact chart plus a ~5-row summary table.
+- **Information order & focus**:
+  - Introduce unfamiliar products/mechanisms with what they do, their familiar equivalent, and who uses them when, before steps or results.
+  - Spend the most space on core items (each with a figure and problem → approach → status → next step). Keep one main point per screen; omit backstory/rejected options from leads, captions, and cells, and never make the reader read the same item list twice (in both an overview table and section prose/recap).
+  - Avoid 3+ item visual legends, abstract IDs (`S1`, `案A` without meaning), or repeating numbers in multiple units. Frame option comparisons around user-visible situations (topic → current problem → alternative and its pain → proposed option → one-line summary), putting internal setting/protocol names in parentheses once only where needed.
+- **Dates, links & audience**:
+  - Append accurate weekdays to every date and both ends of ranges (`3/2（月）〜3/6（金）`), except inside calendar grids.
+  - Link every cited source inline where used with `target="_blank" rel="noopener"` (expand shortened URLs).
+  - Match the target audience: external or third-party pages include only settled material useful to those readers today—omit internal deliberation, insider nicknames/"we", unmade user commitments, verification logs (report those in chat), or replacement speech scripts when advising on someone else's slides. When updating a page, replace with the current round instead of appending below.
 
 ## Figures
 
-Count figures before delivery. The checker fails a page with no `<svg>` or `<img>`; a page that truly needs none (a reproduced message, for example) opts out with `<meta name="brief-figures" content="none">`. One figure is not the goal: by default, even when nobody asks, pair every section with a figure and one paragraph of two or three sentences saying what the figure shows and what follows from it. Neither side replaces the other, and one paragraph per figure is the ceiling (the checker warns when half or more of the sections have no figure, when a section with figures has under 150 characters of prose, or when two or more paragraphs follow a figure). When told there is too much of one, set both a floor and a ceiling instead of swinging to the other side. Within that, and draw numeric comparisons (prices, counts, amounts) so the sizes can be seen. Choose each figure's shape from what its section says. Repeating one shape just to meet the count (two boxes side by side in every section) makes a page look graphic at a glance but monotonous, and the checker warns when two or more figures have the same element layout. Use this table to decide what to draw:
+- **Coverage & prose balance**: Every page requires at least one `<svg>` or `<img>` (opt out with `<meta name="brief-figures" content="none">` only when a figure truly adds nothing, such as a verbatim message). With 3+ `<section>`s, put figures in more than half of them (about 2–4 figures per page), pairing each figure with **at least 150 characters of prose in the section** and **at most one `<p>` (2–3 sentences) immediately after `<figure>`**.
+- **Right shape per content**: Pick distinct SVG layouts from what each section conveys—date cards on an axis for phases, duration-sized horizontal blocks for a day's timetable, left-to-right boxes + arrows for steps, bars from zero for numeric comparisons, and boxes + labeled arrows + dashed ownership boundary (with 1-line role per product) for architecture/data flow. Never repeat the exact same SVG element sequence across figures (`WARN`), and do not draw plain bullet lists or tables as SVGs. Draw inferred/unconfirmed elements dashed and labeled.
+- **v2 styling & SVG safety**: Paint 3+ shape SVGs with `brief.css` classes including at least one deep fill (`.s-deep`, `.s-ink`, or `.s-4`), `.s-1`–`.s-4` for steps, `.s-tile` for supporting boxes, `.s-line`/`.s-arrow` for connectors, `.on-deep`/`.on-light` for text, and no box outlines. Keep every `<rect>` and `<text>` inside `viewBox="0 0 W H"`, avoid overlapping labels or dark text over dark lines/fills, and never put a `linearGradient` stroke on a straight horizontal/vertical `<line>` without `gradientUnits="userSpaceOnUse"` (or use `<rect>`). A single `viewBox` around `560–680` wide with `15–16px` labels covers desktop and mobile; add `.fig-wide` + `.fig-tall` only when a wide diagram (`>= 760` wide) would shrink phone labels below ~11 px. For multi-week schedules, use the monthly calendar in [layout-patterns.md](references/layout-patterns.md).
 
-Paint v2 figures with the stylesheet's figure parts instead of inventing fills and outlines per page: the main box on `s-deep` (deep gradient with a shadow), name tags on `s-ink`, steps or layers on `s-1` to `s-4` from light to deep, supporting boxes on `s-tile`, lines on `s-line` with `s-arrow` heads, and text on `on-deep` or `on-light`. Give every figure one or two deep fills and no box outlines; a figure of pale boxes with outlines reads flat, and the checker warns about it. The gradient and shadow come from the `svg.brief-defs` block that the starter puts at the top of the body.
+## Delivery checklist
 
-| Content | Figure |
-|---|---|
-| Dates, deadlines, phases | Date cards on a time axis, grouped by week or month |
-| A day's timetable | One horizontal timeline with evenly spaced times and blocks sized by duration |
-| Steps or stages | Left-to-right steps with arrows; undecided steps drawn dashed |
-| System structure, data flow, responsibility boundaries | Boxes and arrows with a dashed boundary (required; see below) |
-
-- Do not draw what reads better as text: a restated bullet list, a list of decided and open items, or a two-option comparison (use Before/After).
-- Do not draw a figure that is really a table. For a pattern comparison, repeat the same drawing and highlight only what changes.
-- About two to four figures per page. Explanatory structure diagrams do not count toward the limit of roughly five tables and five sections.
-- Anything unconfirmed or inferred is drawn dashed and labeled as such inside the figure. A figure reads as certain even when the text hedges.
-- A figure supports the text; do not delete the text because a figure now exists.
-- Build figures and tables in the unit of the reader's question. Asked "if X is n, how many Y?", show one row or point per value of X with its Y, and keep the intermediate units of the calculation (currency, person-months) to one line of text. When the reader fixes a condition, remove the options that violate it from both the figure and the table.
-- When labels in a figure overlap, keep the figure's form and move only the overlapping labels. Put labels of narrow bands outside the band and draw them after any shading; move labels that sit on a line to the side the line does not pass. Do not put dark text on a dark arrow, line, or bar; move the text off the shape or make it white. Switching to another chart type throws away what the reader already understood. Then run the label checks in [render-checks.md](references/render-checks.md) and look at the figure.
-- For architecture and data flow, a figure is mandatory, one figure per point. Each diagram needs a boundary line for who owns what, a one-line role under every product name, a label on every arrow saying what flows, and, for readers used to another platform, the equivalent they know. Do not substitute a table, ASCII art, or prose.
-- Use inline SVG with a `viewBox`, `<text>` for labels, one shared `<marker>` for arrows, and only the page's color tokens. Keep every shape inside the `viewBox`; the checker verifies this.
-- For a schedule that spans weeks, use the monthly calendar in [layout-patterns.md](references/layout-patterns.md), not a wide SVG timeline. A 900 px wide SVG shrinks to about 340 px on a phone, and 12 px labels end up around 5 px. A plain vertical list is not a substitute either: it keeps the order but hides weeks and weekdays.
-- Do not put a `linearGradient` on the stroke of a perfectly horizontal or vertical `<line>`: with the default `objectBoundingBox` units the gradient cannot be computed for a zero-height box, and the line disappears. Add `gradientUnits="userSpaceOnUse"` or draw the line as a thin `<rect>`.
-
-## Required checks
-
-Run the static checker on every page, including pages produced by another generator:
-
-```bash
-node <skill-dir>/scripts/check-html.mjs <file.html>
-```
-
-- It must print `OK`. Read the `WARN` lines too; a missing figure, a long table or list, or a label-and-colon list is a warning to fix, not a pass.
-- Run it on the file where it will be served from. It also reports relative image paths that do not exist next to the file, which otherwise show up only as broken images after publishing.
-- Name files explicitly. A shell glob that matches nothing can abort the command and look like a clean result.
-- Do not edit generated HTML with regular-expression replacements. Nested tags stop non-greedy patterns early and silently unbalance the markup. Regenerate the page from its data instead.
-- When reusing CSS from another page, copy only the rules, not the `<style>` tags around them.
-
-Before delivery also:
-
-- Confirm there are no secrets, credentials, private URLs, real IP allowlists, personal data, customer names, or internal-only identifiers unless the user explicitly supplied and authorized them for this output.
-- Treat `noindex` and a hard-to-guess URL as discovery controls only, never as access control.
-- Confirm images have useful `alt` text, links work, and `scrollWidth` does not exceed the viewport.
-- Keep the page around 1 MB or less. Reduce the number of embedded images before their resolution; images meant to be read stay full width.
+- `check-html.mjs` prints `OK` on the served file path (verifying relative image paths exist and total size stays around 1 MB or less; images meant to be read stay full width with useful `alt` text).
+- No secrets, credentials, private URLs, real IP allowlists, personal data, customer names, or internal identifiers appear unless explicitly supplied and authorized (`noindex` is discovery control only, never access control).
