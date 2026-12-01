@@ -31,7 +31,7 @@ Use for revisions, diffs, or edition comparisons:
 ## Requesting a decision
 
 - Count decisions first: state the count in the hero, place decision sections first, and compress non-decision sections.
-- Put each decision in place inside a `.decide` box (a `var(--line)` hairline frame with a `var(--focal)` label) with concrete options and a recommendation (never collect decisions into a bottom summary table). Add an inline `.h-judge` badge (`Decision 2/4`) on the nearest heading.
+- Put each decision in place inside a `.decide` box (a `var(--line)` hairline frame with a `var(--focal)` label) with concrete options and a recommendation (never collect decisions into a bottom summary table). Add an inline `.tag` (`Decision 2/4`) after the nearest heading text.
 - Show the actual material beside the box (full text paragraph or 1–2 relevant rendered images; for sequence edits, show 2–3 neighboring slides/steps on each side to show flow).
 
 ## Review checklist and collecting answers
@@ -57,17 +57,17 @@ Replace the scrolling hero/TOC layout with a `100dvh` three-row app shell (top t
 Use a calendar—not a table—for dated plans (events, trips, milestones, releases):
 
 1. Monday-start 7-column grid, one full-width block per month stacked vertically; generate day cells with code (never by hand) and report source weekday mismatches rather than hiding them.
-2. Put confirmed entries inside day cells (`.chip`, at most 3 chip styles: main, deadline, tentative; tall cells only on `.has` days; never merge entries across days/weeks; note deliberate empty stretches; warm tint + small holiday name on weekends/holidays).
+2. Put confirmed entries inside day cells (`.chip`, at most 3 chip styles: main, deadline, tentative; tall cells only on `.has` days; never merge entries across days/weeks; note deliberate empty stretches; a `var(--wash)` fill + small holiday name on weekends/holidays). Draw chips as small framed labels in token colors, with `var(--focal)` for the deadline only.
 3. Scope all rules under `.cal-grid` using `.cal-grid`, `.dow`, `.day` (plus `.pad`, `.has`), `.dn` (with `i` for weekday and explicit `display` on `.cal-grid .day .dn i.hol` when hiding weekday letters), and `.chip`; fold into a vertical dated list at `@media (max-width: 620px)`.
 
 ## Time-axis calendar
 
 For 2–5 days with times, draw day columns (`960px` tall, `40px`/hour grid) rather than time-slot table rows:
 
-- Position events scoped as `.gc-col .ev` with `top: calc(var(--s) / 1440 * 960px)` and `height: calc((var(--e) - var(--s)) / 1440 * 960px)`, opaque zone backgrounds, and local time (noting secondary time zones inside the block).
+- Position events scoped as `.gc-col .ev` with `top: calc(var(--s) / 1440 * 960px)` and `height: calc((var(--e) - var(--s)) / 1440 * 960px)`, opaque `var(--bg)`/`var(--wash)` block fills with 1px `var(--line)` frames, and local time (noting secondary time zones inside the block).
 - Prevent clipped labels (`overflow-wrap: break-word`): after render, grow any block whose content exceeds its height and pack colliding blocks into side-by-side lanes (`<= 2` lanes; move cancelled/secondary items below the day) until zero blocks overflow or overlap.
 - Below ~140 px column width (7 days on laptop or multi-day on mobile), switch to a single-day view with date tabs.
 
 ## Schedule coordination
 
-- Shade leave/non-working spans as hatched bands, show movable vs fixed streams when lines converge on a deadline, repeat the critical path as a horizontal chain labeled in days, surface conditional options from messages, and let bar labels wrap (`white-space: normal`, `left + width <= 100%`).
+- Shade leave/non-working spans as hatched `var(--line-soft)` bands, reserve `var(--focal)` for the critical path, show movable vs fixed streams when lines converge on a deadline, repeat the critical path as a horizontal chain labeled in days, surface conditional options from messages, and let bar labels wrap (`white-space: normal`, `left + width <= 100%`).

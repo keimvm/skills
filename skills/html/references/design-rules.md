@@ -9,6 +9,11 @@
 - **One accent**: `var(--focal)` marks only the one thing the reader must see (a `.tag.t-new`, the decision in a figure). `var(--hue-2)` is an optional second hue for figures, used at low opacity. Never add per-section hues, full-width bands, card header bands, filled number badges, or colored text for emphasis (use `<b>`).
 - **One enclosure per level**: Never combine a tinted background, thick colored border (`3px+`), and `padding` on one box, and never nest a framed box inside a `.card`. Distinguish roles inside a card with a bottom hairline (`var(--line-soft)`), `.card.muted`, or a small `.tag` label.
 
+## Type
+
+- Headings are `var(--ink)` at weight 600; secondary text is `var(--ink-2)`, captions and meta `var(--faint)`.
+- Small structural labels (`.kicker`, `.eyebrow`, `.toc h2`, `.fig-no`, table-of-contents numbers) use `var(--mono)` at 11.5–12px with `.03`–`.08em` tracking, matching the figure eyebrows and `FIG` numbers. Use the same for any custom label of this kind instead of a colored pill.
+
 ## Hero
 
 - Place `.hero` outside `.wrap` and align its contents inside `.hero-in`.

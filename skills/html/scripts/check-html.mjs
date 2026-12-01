@@ -7,6 +7,7 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compactBriefCss } from './new-page.mjs';
 
 // Heading text of the closest <h2> before `index`, so a warning names the section it belongs to.
 function sectionAt(body, index) {
@@ -187,6 +188,15 @@ export function checkHtml(source, { baseDir } = {}) {
       .filter((fig) => (fig.match(/<svg\b[^>]*viewBox=["']\s*0\s+0\s+(\d+(?:\.\d+)?)/gi) ?? [])
         .some((tag) => Number(tag.match(/viewBox=["']\s*0\s+0\s+(\d+(?:\.\d+)?)/i)[1]) > 420) && /<text\b/i.test(fig)).length;
     if (small) warn.push(`${small} figure(s) wider than 420 have no .fig-tall version; labels fall below 11px on phones, so add a 300-wide .fig-tall drawing`);
+
+    // Page-specific CSS (everything but the inlined brief.css) keeps the same look: flat paper, hairlines, token colors.
+    const pageRules = [...css.split(compactBriefCss()).join('\n').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .map((m) => ({ sel: m[1].trim(), decl: m[2] }));
+    const sels = (re) => [...new Set(pageRules.filter((r) => re.test(r.decl)).map((r) => `\`${r.sel}\``))].slice(0, 4).join(', ');
+    const deco = sels(/gradient\(|box-shadow\s*:\s*(?!none)|text-shadow\s*:\s*(?!none)|backdrop-filter|drop-shadow|border-radius\s*:\s*(?:[4-9]|\d\d)px/i);
+    if (deco) warn.push(`page CSS adds gradients, shadows, blur, or rounded boxes (${deco}); use flat token fills, 1px hairlines, and square corners`);
+    const literalCss = [...new Set(pageRules.filter((r) => !/^:root\b/.test(r.sel) && /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(/i.test(r.decl)).map((r) => `\`${r.sel}\``))].slice(0, 4).join(', ');
+    if (literalCss) warn.push(`page CSS hardcodes colors (${literalCss}); use brief.css tokens, or add a token to both the light and dark :root blocks`);
   }
 
   // A page made only of text and tables is hard to take in, so no figure is a defect.
