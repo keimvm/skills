@@ -9,8 +9,12 @@
    table of contents are white (translucent) surfaces. Gradients are used only for thin
    lines and section numbers.
 
-   To add a theme, copy the :root[data-brief="light"] block under a new name and change
-   the values. The checker accepts any data-brief value that has its own :root block. */
+   The light theme follows the reader's OS setting: under prefers-color-scheme: dark, the
+   block after the theme values swaps every color token for a dark value. Rules below the
+   theme blocks take colors from tokens only, so the switch needs no per-rule overrides.
+
+   To add a theme, copy the :root[data-brief="light"] block (and its dark block) under a new
+   name and change the values. The checker accepts any data-brief value that has its own :root block. */
 
 /* ── Theme values. Token names match v1, so parts that use var(--blue-deep) keep working ── */
 :root[data-brief="light"]{
@@ -30,10 +34,32 @@
   --surface:rgba(255,255,255,.62);
   --surface-shadow:0 14px 36px rgba(8,100,130,.08),inset 0 1.5px 0 #fff,inset 0 0 0 1px rgba(214,230,237,.95);
   --thead-bg:rgba(236,254,255,.75); --r:22px; --blur:blur(22px) saturate(1.5);
+  --surface-muted:rgba(255,255,255,.5); --code-bg:rgba(255,255,255,.7);
+  --callout-bg:rgba(253,245,224,.88); --callout-line:#f2e2b5; --ring-opacity:1;
+}
+/* Dark values for the light theme. Surfaces turn into translucent slate and text turns pale */
+@media (prefers-color-scheme:dark){
+  :root[data-brief="light"]{
+    --blue-deep:#e4f3f8; --blue:#7dd3fc; --blue-mid:#38bdf8; --blue-bright:#22d3ee;
+    --blue-soft:rgba(34,211,238,.16);
+    --line-grad:linear-gradient(90deg,#0ea5e9,#22d3ee 50%,#67e8f9);
+    --ink:#c8d7de; --sub:#a8bbc5; --mut:#8aa0ab; --line:rgba(120,170,190,.3); --hair:rgba(103,232,249,.16);
+    --gold-deep:#f5c451;
+    --accent:#22d3ee;
+    --page-bg:#0b1519;
+    --wash:radial-gradient(52vw 46vw at 96% 100%,rgba(34,211,238,.14),transparent 70%),
+           radial-gradient(40vw 34vw at 0% 0%,rgba(14,165,233,.08),transparent 70%),
+           #0b1519;
+    --surface:rgba(24,40,48,.62);
+    --surface-shadow:0 14px 36px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.06),inset 0 0 0 1px rgba(120,170,190,.18);
+    --thead-bg:rgba(34,211,238,.08);
+    --surface-muted:rgba(24,40,48,.38); --code-bg:rgba(255,255,255,.07);
+    --callout-bg:rgba(240,178,31,.1); --callout-line:rgba(240,178,31,.3); --ring-opacity:.4;
+  }
 }
 
 *,*::before,*::after{box-sizing:border-box}
-html{background:var(--page-bg);color-scheme:light}
+html{background:var(--page-bg);color-scheme:light dark}
 body{
   margin:0;padding:0;background:transparent;
   font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;
@@ -46,7 +72,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;ba
 /* The ring of the light theme: a blue-to-teal circle fixed to the lower-right corner */
 :root[data-brief="light"] body::after{content:"";position:fixed;z-index:-1;pointer-events:none;border-radius:50%;
   width:min(46vw,560px);aspect-ratio:1;right:calc(min(46vw,560px) * -.38);bottom:calc(min(46vw,560px) * -.22);
-  background:conic-gradient(from 200deg,#0284c7,#06b6d4,#22d3ee,#a5f3fc,#ecfeff,#0284c7);
+  background:conic-gradient(from 200deg,#0284c7,#06b6d4,#22d3ee,#a5f3fc,#ecfeff,#0284c7);opacity:var(--ring-opacity);
   -webkit-mask:radial-gradient(circle,transparent 0 62%,#000 62.4%);mask:radial-gradient(circle,transparent 0 62%,#000 62.4%)}
 .wrap{max-width:940px;margin:0 auto;padding:0 max(22px,env(safe-area-inset-left))}
 .wrap p{margin:10px 0}
@@ -97,7 +123,7 @@ h3{font-size:16.5px;margin:34px 0 8px;color:var(--blue-deep);font-weight:700;
 .card{background:var(--surface);border-radius:var(--r);box-shadow:var(--surface-shadow);overflow:hidden}
 .card>h4{margin:0;padding:13px 20px 11px;color:var(--blue-deep);border-bottom:1px solid var(--hair);
   font-size:15px;font-weight:700;letter-spacing:.02em;line-height:1.5}
-.card.muted{background:rgba(255,255,255,.5)}
+.card.muted{background:var(--surface-muted)}
 .card.muted>h4{color:var(--sub)}
 .card-body{padding:14px 20px 17px}
 .card-body>:first-child{margin-top:0}
@@ -105,7 +131,7 @@ h3{font-size:16.5px;margin:34px 0 8px;color:var(--blue-deep);font-weight:700;
 .wrap .card-body p{margin:6px 0;font-size:14px;color:var(--sub);line-height:1.8}
 
 /* ══ Callouts: a surface only, no colored edge ══ */
-.callout{background:rgba(253,245,224,.88);padding:18px 22px;border:1px solid #f2e2b5;border-radius:14px;margin:22px 0;font-size:14.5px}
+.callout{background:var(--callout-bg);padding:18px 22px;border:1px solid var(--callout-line);border-radius:14px;margin:22px 0;font-size:14.5px}
 .callout b{color:var(--gold-deep)}
 .callout>:first-child{margin-top:0}
 .callout>:last-child{margin-bottom:0}
@@ -145,7 +171,7 @@ svg{width:100%;height:auto;display:block}
 img{max-width:100%;height:auto}
 
 footer{margin:56px 0 0;padding:28px 0 40px;border-top:1px solid var(--hair);font-size:12.5px;color:var(--mut);line-height:1.9}
-.wrap code{background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:5px;padding:1.5px 6px;
+.wrap code{background:var(--code-bg);border:1px solid var(--line);border-radius:5px;padding:1.5px 6px;
   font-size:12.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--blue-deep)}
 .wrap pre{background:#1c1c22;color:#eaeaf0;border-radius:12px;padding:14px 16px;overflow-x:auto}
 .wrap pre code{background:transparent;border:0;padding:0;color:#eaeaf0}
@@ -154,10 +180,16 @@ footer{margin:56px 0 0;padding:28px 0 40px;border-top:1px solid var(--hair);font
    Slide-template figures separate roles by how deep the fill is, not by outlines.
    Main actor: .s-deep (deep gradient). Name tag: .s-ink (solid dark). Steps or layers: .s-1 to .s-4 (light to deep).
    Supporting boxes: .s-tile (white tile lifted by a shadow). Text on deep fills: .on-deep; on light fills: .on-light.
+   In dark mode the step and tile fills turn into dark tints and .on-light text turns pale, so keep pairing
+   .on-light with .s-1 to .s-4, .s-tile or the figure background, and .on-deep with .s-deep and .s-ink.
    The gradient and shadow come from the svg.brief-defs block at the top of the body (the starter has it);
    without it the deep fill falls back to a solid color. */
 :root[data-brief="light"]{--fig-deep-a:#1d6fd8;--fig-deep-b:#0b8fc4;--fig-deep-c:#0891b2;--fig-deep:#0b84c0;--fig-ink:#0c3a52;
-  --fig-1:#effbfd;--fig-2:#d3f2f8;--fig-3:#a9e3ef;--fig-4:#6ccbe0;--fig-on:#0d1b24;--fig-line:#93b8c6;--fig-shadow:#08647f}
+  --fig-1:#effbfd;--fig-2:#d3f2f8;--fig-3:#a9e3ef;--fig-4:#6ccbe0;--fig-on:#0d1b24;--fig-line:#93b8c6;--fig-shadow:#08647f;--fig-tile:#fff}
+@media (prefers-color-scheme:dark){
+  :root[data-brief="light"]{--fig-ink:#0a3346;
+    --fig-1:#132f38;--fig-2:#17424e;--fig-3:#1b5866;--fig-4:#21707f;--fig-on:#e4f3f8;--fig-line:#4f8193;--fig-shadow:#000;--fig-tile:#1e3540}
+}
 svg.brief-defs{position:absolute;width:0;height:0;overflow:hidden}
 :root[data-brief] svg .s-deep{fill:var(--fig-deep);stroke:none}
 :root[data-brief]:has(#brief-deep) svg .s-deep{fill:url(#brief-deep)}
@@ -166,7 +198,7 @@ svg.brief-defs{position:absolute;width:0;height:0;overflow:hidden}
 :root[data-brief] svg .s-2{fill:var(--fig-2);stroke:none}
 :root[data-brief] svg .s-3{fill:var(--fig-3);stroke:none}
 :root[data-brief] svg .s-4{fill:var(--fig-4);stroke:none}
-:root[data-brief] svg .s-tile{fill:#fff;stroke:none}
+:root[data-brief] svg .s-tile{fill:var(--fig-tile);stroke:none}
 :root[data-brief]:has(#brief-sh) svg :is(.s-tile,.s-deep,.s-ink){filter:url(#brief-sh)}
 :root[data-brief] svg .s-line{fill:none;stroke:var(--fig-line);stroke-width:2.5;stroke-linecap:round}
 :root[data-brief] svg .s-arrow{fill:var(--fig-line);stroke:none}

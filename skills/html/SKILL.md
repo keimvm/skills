@@ -17,6 +17,8 @@ disable-model-invocation: true
   - Unified guidance on the v2 (`data-brief`) template, added `new-page.mjs --inject` so drafts
     omit inlined `brief.css`, narrowed when `references/` and browser checks run, and condensed
     `SKILL.md` and `references/` to reduce token and runtime overhead.
+  - Made the `light` theme follow `prefers-color-scheme: dark` by moving every color in `brief.css`
+    into theme tokens with dark values.
 -->
 
 # Create HTML
@@ -116,14 +118,14 @@ Start `<title>` and the file name with the specific scope of the page. Keep page
 </html>
 ```
 
-Built-in classes in `brief.css` (theme: `data-brief="light"`):
+Built-in classes in `brief.css` (theme: `data-brief="light"`, which switches to dark colors automatically under `prefers-color-scheme: dark`):
 - **Layout & surfaces**: `.hero > .hero-in` (`.kicker`, `h1`, `.sub`, `.meta`), `.wrap` (`940px` max), `nav.toc`, `section` (`.eyebrow`, `h2`, `p.lead`, `h3`), `.grid > .card` (`> h4` + `.card-body`; `.card.muted` for secondary), `.callout` (warm gold) / `.callout.blue` (white glass), `.table-wrap > table` (`thead` + `tbody`), `p.note` (caption under table), `blockquote`, `footer`.
 - **Inline & prose**: `<span class="sent">` (block sentence with vertical gap), `.tag.t-new` (gold pill), `.tag.t-fact` (soft blue pill), `code`, `pre > code`.
 - **SVG figure parts**: `.s-deep` (primary gradient + shadow), `.s-ink` (dark solid tag + shadow), `.s-1`..`.s-4` (pale-to-deep teal steps), `.s-tile` (white card + shadow), `.s-line` (connector stroke), `.s-arrow` (arrow polygon/path), `.on-deep` (white text), `.on-light` (dark text). Optional `.fig-wide` + `.fig-tall` pair (switches at `620px`) only for wide diagrams.
 
 ## Design contract
 
-- **v2 wash & surfaces**: Headings sit in dark ink directly on the fixed `body::before` wash; cards, TOC, tables, and figures are translucent white surfaces. Never add a hero `background`, `.hero * { color: #fff }`, card header bands, per-section color coding, `3px+` colored accent borders on boxes/cards, or decorated quote boxes.
+- **v2 wash & surfaces**: Headings sit in ink directly on the fixed `body::before` wash; cards, TOC, tables, and figures are translucent surfaces (white in light mode, slate in dark mode). Page-specific CSS must take colors from `brief.css` tokens (`var(--ink)`, `var(--surface)`, `var(--fig-2)`, …), never hardcoded hex or `rgba(255,255,255,…)`, so both modes stay readable. Never add a hero `background`, `.hero * { color: #fff }`, card header bands, per-section color coding, `3px+` colored accent borders on boxes/cards, or decorated quote boxes.
 - **Tables & accessibility**: No vertical table borders, no `table { min-width }`, no `nowrap` on long text, and never shrink text to force fit—keep columns few so `.table-wrap` reads cleanly on mobile. Maintain ordered semantic headings (`h1` → `h2` → `h3` → `h4`), high contrast, descriptive links, and minimal CSS/SVG icons rather than emoji decoration.
 
 ## Writing and checker rules

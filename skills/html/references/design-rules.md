@@ -5,6 +5,7 @@
 ## Surfaces and color
 
 - **Fixed wash + translucent surfaces**: `body::before` holds the fixed radial wash (`var(--wash)`), `html` sets `var(--page-bg)` for overscroll, and content blocks (`.toc`, `.card`, `.callout.blue`, `.table-wrap`, `.fig`) sit on translucent white surfaces (`var(--surface)`, `var(--surface-shadow)`).
+- **Tokens for every color**: The `light` theme swaps all tokens for dark values under `prefers-color-scheme: dark`. Write custom colors as `var(--…)` tokens; a new color needs a token in both the `:root[data-brief="light"]` block and its dark block. Keep `.on-light` text on `.s-1`–`.s-4`, `.s-tile`, or the figure background and `.on-deep` text on `.s-deep`/`.s-ink`, since `.on-light` turns pale in dark mode.
 - **Thin gradient accents only**: Gradients appear only as thin bars (`.hero-in::before`, `section::before`), `.eyebrow` section numbers (`background-clip: text` with solid fallback), and `.s-deep` SVG fills. Never add a full-width dark hero band, card header bands, per-section hues, square filled number badges, or gradients on `th` cells.
 - **Small pills for state**: Use `.tag.t-new` (gold) or `.tag.t-fact` (soft blue) as compact point accents rather than painting large surfaces.
 - **One enclosure per level**: Never combine a tinted background, thick colored border (`3px+`), `border-radius`, and `padding` on one box, and never nest a framed box inside a `.card`. Distinguish roles inside a card with a bottom hairline (`var(--hair)`), `.card.muted`, or a small pill label.
@@ -12,7 +13,7 @@
 ## Hero
 
 - Place `.hero` outside `.wrap` and align its contents inside `.hero-in`.
-- Keep `.hero` transparent on the wash with dark text (`var(--blue-deep)` / `var(--ink)`). Never add a hero `background` or `.hero, .hero * { color: #fff }`—both fail `check-html.mjs` on v2 pages.
+- Keep `.hero` transparent on the wash with token text colors (`var(--blue-deep)` / `var(--ink)`). Never add a hero `background` or `.hero, .hero * { color: #fff }`—both fail `check-html.mjs` on v2 pages.
 - Keep top padding at `calc(64px + env(safe-area-inset-top, 0px))` or more (`brief.css` uses `76px` desktop / `68px` mobile) so titles clear phone status bars.
 - Limit the hero to `.kicker`, `h1`, one `.sub` line, and `.meta`. Put `code`, long paths, and navigation chips in `.wrap` or `footer`.
 
