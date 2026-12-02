@@ -33,8 +33,8 @@
     #fig-id .plate { fill: var(--bg); stroke: var(--line-soft); }
     #fig-id .title { font-size: 18px; font-weight: 500; fill: var(--ink); }
     #fig-id .lede { font-size: 12.5px; fill: var(--faint); }
-    #fig-id .tag { font-size: 12px; font-weight: 500; letter-spacing: .03em; fill: var(--ink-2); }
-    #fig-id .caption { font-size: 14px; fill: var(--faint); }
+    #fig-id .tag { font-size: 12px; font-weight: 500; letter-spacing: .03em; fill: var(--faint); }
+    #fig-id .caption { font-size: 14px; fill: var(--ink-2); }
     #fig-id .rule { fill: none; stroke: var(--line-soft); }
     /* 本体の文字 */
     #fig-id .eyebrow { font-size: 11.5px; font-weight: 500; letter-spacing: .08em; fill: var(--ink-2); }
@@ -75,8 +75,8 @@
 | --- | --- |
 | `--bg` | 背景。ハローの色にも使う |
 | `--wash` | 領域のごく薄い塗り |
-| `--ink` / `--ink-2` | 図題・主ラベル / 説明文、凡例、条件、区分見出し |
-| `--faint` | 図題の下の補足、キャプション |
+| `--ink` / `--ink-2` | 図題・主ラベル / 説明文、凡例、条件、区分見出し、キャプション |
+| `--faint` | 図題の下の補足、図番号 |
 | `--muted` | 本体の補足文、矢印、配線、印の輪郭 |
 | `--mark` | 通常の印、物の輪郭 |
 | `--base` | 比較の基準側（変更前など）の棒や印 |
@@ -95,8 +95,8 @@
 | 説明文、条件、凡例、値 | `.note` | 13px / 400 | `--ink-2` |
 | 補足（ラベルの下の一行） | `.sub` | 12.5px / 400 | `--muted` |
 | 強調する値・条件 | `.focal-text` | 本来のサイズ / 500 | `--focal` |
-| キャプション | `.caption` | 14px / 400 | `--faint` |
-| 図番号 | `.tag mono` | 12px / 500、字間 .03em | `--ink-2` |
+| キャプション | `.caption` | 14px / 400 | `--ink-2` |
+| 図番号 | `.tag mono` | 12px / 500、字間 .03em | `--faint` |
 
 - 英字だけの区分見出しは `.mono` の大文字 11px にする（例: `BEFORE MERGE`）。
 - 文字幅は、和文と全角の約物を 1em、半角の英数字を 0.6em で見積もる。14px の和文8文字なら 112px。線や隣の列との間は 10px 以上空け、見積もりが列の幅を超えるなら言葉を削る。

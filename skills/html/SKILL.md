@@ -25,6 +25,12 @@ disable-model-invocation: true
   - Added inline `<figure class="fig">` examples under `assets/examples/` (wide `862` + phone `300`)
     and `references/figure-delegation.md`, which hands complex or quality-critical figures to one
     subagent each with a brief, a static check, and browser render checks.
+  - Tightened the gap between sentences in a paragraph, shortened the space above the footer, gave
+    figure captions the darker `--ink-2` (with `FIG` numbers in `--faint`), and moved `.toc` into a
+    fixed left rail on screens `1240px` and wider.
+  - Fixed visible defects: strict Japanese line breaking, phrase-based breaks in table headings and row
+    labels, row headers (`th scope="row"`) styled like body cells, three-card grids that never leave
+    one card alone in a row, and a styled `details`/`summary` disclosure.
 -->
 
 # Create HTML
@@ -146,8 +152,8 @@ Start `<title>` and the file name with the specific scope of the page. Keep page
 ```
 
 Built-in classes in `brief.css` (theme: `data-brief="light"`, which switches to dark colors automatically under `prefers-color-scheme: dark`):
-- **Layout & surfaces**: `.hero > .hero-in` (`.kicker`, `h1`, `.sub`, `.meta`), `.wrap` (`940px` max), `nav.toc`, `section` (`.eyebrow`, `h2`, `p.lead`, `h3`), `.grid > .card` (`> h4` + `.card-body`; `.card.muted` for secondary), `.callout` (pale wash), `.table-wrap > table` (`thead` + `tbody`), `p.note` (caption under table), `blockquote`, `footer`.
-- **Inline & prose**: `<span class="sent">` (block sentence with vertical gap), `.tag.t-new` (accent label, for the one new item), `.tag.t-fact` (gray label), `code`, `pre > code`.
+- **Layout & surfaces**: `.hero > .hero-in` (`.kicker`, `h1`, `.sub`, `.meta`), `.wrap` (`940px` max), `nav.toc` (a fixed left rail at `>= 1240px`; keep it a direct child of `.wrap`), `section` (`.eyebrow`, `h2`, `p.lead`, `h3`), `.grid > .card` (`> h4` + `.card-body`; `.card.muted` for secondary), `.callout` (pale wash), `.table-wrap > table` (`thead` + `tbody`), `p.note` (caption under table), `blockquote`, `details > summary` (hairline disclosure rows with a `+`/`−` marker), `footer`.
+- **Inline & prose**: `<span class="sent">` (block sentence with a small gap; paragraphs keep a larger gap), `.tag.t-new` (accent label, for the one new item), `.tag.t-fact` (gray label), `code`, `pre > code`.
 - **Figure frame**: `figure.fig` > `p.fig-title`, `p.fig-lede`, `svg.fig-wide` (body `862` wide) + `svg.fig-tall` (body `300` wide, shown at `<= 767px`), `figcaption` (`span.fig-no` + conclusion).
 - **SVG figure parts**: text `.label`, `.note`, `.sub`, `.eyebrow`, `.metric`, `.focal-text`, `.mono`; lines `.wire` (paths and chevrons), `.flow` (the emphasized path), `.spine`, `.rule`, `.level` (dashed reference); marks `.node`, `.node-focal`, `.halo`, `.ring`, `.tick`, `.gem`; objects `.wall`, `.water`, `.surface`, `.area`, `.bar-base`, `.bar-focal`. Details in [figures.md](references/figures.md).
 
