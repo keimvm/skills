@@ -8,37 +8,7 @@ disable-model-invocation: true
   Derived from HTML共有くん (https://github.com/minorun365/html-share) skills/create-html/SKILL.md
   Copyright 2026 Minoru Onda
   Licensed under the Apache License, Version 2.0.
-
-  Modifications (2026):
-  - Renamed the skill from `create-html` to `html`.
-  - Made script paths relative to this skill's directory so the skill works from any repository.
-  - Limited the scope to creating and checking the HTML file; publishing and registration
-    instructions were removed.
-  - Unified guidance on the v2 (`data-brief`) template, added `new-page.mjs --inject` so drafts
-    omit inlined `brief.css`, narrowed when `references/` and browser checks run, and condensed
-    `SKILL.md` and `references/` to reduce token and runtime overhead.
-  - Made the `light` theme follow `prefers-color-scheme: dark` by moving every color in `brief.css`
-    into theme tokens with dark values.
-  - Restyled the page and its figures after this repository's `svg` skill: warm-gray tokens with one
-    accent, hairline frames instead of glass surfaces and shadows, and figure classes and composition
-    rules (`references/figures.md`) in place of the gradient `.s-*` parts and `svg.brief-defs`.
-  - Added inline `<figure class="fig">` examples under `assets/examples/` (wide `862` + phone `300`)
-    and `references/figure-delegation.md`, which hands complex or quality-critical figures to one
-    subagent each with a brief, a static check, and browser render checks.
-  - Tightened the gap between sentences in a paragraph, shortened the space above the footer, gave
-    figure captions the darker `--ink-2` (with `FIG` numbers in `--faint`), and moved `.toc` into a
-    fixed left rail on screens `1240px` and wider.
-  - Added tile figures after the `svg` skill's "面の図": flat rounded zones, panels, and tiles in warm-gray
-    tone steps with one `--focal-fill` answer tile (`.zone`, `.panel`, `.tile`, `.tone-1` to `.tone-3`,
-    `.fill-ink`, `.fill-focal`, `.pipe`, `.head`), the `assets/examples/zone-tiles.html` example, and a
-    checker exception for rounded corners on those parts only.
-  - Fixed visible defects: strict Japanese line breaking, phrase-based breaks in table headings and row
-    labels, row headers (`th scope="row"`) styled like body cells, three-card grids that never leave
-    one card alone in a row, and a styled `details`/`summary` disclosure.
-  - Added `assets/toc.js`, which `new-page.mjs` inlines on pages with a `nav.toc` so the contents
-    highlight the section being read (`aria-current`), with a hairline marker on the wide-screen rail.
-  - Updated reinjection to replace bundled CSS in place and preserve page code. Fixed fragment
-    decoding, short-page highlighting, table wrapping, and the prose and SVG decoration checks.
+  Modified (2026): Renamed to `html`, scoped to local HTML generation/checking, and restyled/extended for this repository.
 -->
 
 # Create HTML
