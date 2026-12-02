@@ -34,8 +34,11 @@ disable-model-invocation: true
     checker exception for rounded corners on those parts only.
   - Fixed visible defects: strict Japanese line breaking, phrase-based breaks in table headings and row
     labels, row headers (`th scope="row"`) styled like body cells, three-card grids that never leave
-    one card alone in a row, and a styled `details`/`summary` disclosure.  - Added `assets/toc.js`, which `new-page.mjs` inlines on pages with a `nav.toc` so the contents
+    one card alone in a row, and a styled `details`/`summary` disclosure.
+  - Added `assets/toc.js`, which `new-page.mjs` inlines on pages with a `nav.toc` so the contents
     highlight the section being read (`aria-current`), with a hairline marker on the wide-screen rail.
+  - Updated reinjection to replace bundled CSS in place and preserve page code. Fixed fragment
+    decoding, short-page highlighting, table wrapping, and the prose and SVG decoration checks.
 -->
 
 # Create HTML
@@ -52,12 +55,13 @@ Turn the user's content into one complete, calm, readable `.html` file that open
    - **Comparison**: `.table-wrap > table` when 3+ options share criteria (criteria in column 1, options across columns; highlight one recommendation only if supported). For two versions, use Before/After.
    - **Timeline / workflow**: Ordered vertical steps (use `departure → arrival` ranges only for transit; write milestones/starts as single times).
    - **Specialized layouts**: Read **only** the matching section of [layout-patterns.md](references/layout-patterns.md) when building an action proposal for a decision meeting, paired source/commentary review, Before/After diff, inline `.decide` decision request, review checklist / multi-item answer collector, live screen-share agenda, single-screen interactive drill/quiz, monthly or time-axis calendar, or multi-stream schedule coordination.
-3. **Write the HTML draft without inlining CSS**: Write `<file.html>` directly from the v2 skeleton below using `/* {{BRIEF_CSS}} */` (no hand-written scripts, build step, JS framework, CDN, external font, or analytics). Read [figures.md](references/figures.md) before drawing the first figure. Do **not** read `assets/brief.css` or `scripts/new-page.mjs` unless extending them, and read [design-rules.md](references/design-rules.md) **only** when adding custom `<style>` rules beyond `brief.css`.
+3. **Write the HTML draft without inlining CSS**: Write `<file.html>` directly from the v2 skeleton below using `/* {{BRIEF_CSS}} */`. Add plain JavaScript only for interactions the page requires, such as [saving and copying answers](references/layout-patterns.md#review-checklist-and-collecting-answers). Keep all code in the file and avoid build steps, frameworks, CDNs, external fonts, and analytics. Read [figures.md](references/figures.md) before drawing the first figure. Do **not** read `assets/brief.css` or `scripts/new-page.mjs` unless extending them, and read [design-rules.md](references/design-rules.md) **only** when adding custom `<style>` rules beyond `brief.css`.
 4. **Inject `brief.css` and run static checks in one step**:
    ```bash
    node <skill-dir>/scripts/new-page.mjs --inject <file.html> && node <skill-dir>/scripts/check-html.mjs <file.html>
    ```
    (`node <skill-dir>/scripts/new-page.mjs <file.html> --title "Title"` is also available when generating from a full starter file.)
+   When updating an existing page, `--inject` also refreshes the marked or recognized bundled stylesheet and preserves separate page-specific rules.
    Fix every `NG`, and fix genuine `WARN` items in one pass (leave a `WARN` only when it is an intentional exception noted by the checker, such as a deliberate pattern comparison). Do not patch HTML with regexes; edit structure cleanly or regenerate from source data.
 5. **Skip page-level browser rendering by default**: Standard pages built with `brief.css` components and simple figures are done once `check-html.mjs` prints `OK`—do **not** start a local HTTP server, open a browser, take screenshots, or read [render-checks.md](references/render-checks.md). Complex figures are checked one by one as they are drawn (see the Figures section). Run page-level [render-checks.md](references/render-checks.md) only when adding custom layout mechanisms (`cal-grid`, time-axis columns, custom CSS grids) or debugging a reported visual defect.
 

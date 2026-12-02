@@ -128,9 +128,8 @@ table{border-collapse:collapse;width:100%;font-size:13.5px}
 th{color:var(--ink-2);font-weight:500;padding:11px 14px;text-align:left;border:0;border-bottom:1px solid var(--line)}
 td{padding:11px 14px;text-align:left;vertical-align:top;border:0;border-bottom:1px solid var(--line-soft);line-height:1.75}
 td:first-child{font-weight:500;color:var(--ink)}
-/* overflow-wrap:anywhere would let a column shrink to one character, so cells break at normal points.
-   Row labels and headings wrap between phrases where the browser supports it */
-th,td{overflow-wrap:break-word}
+/* Row labels and headings wrap between phrases. The inherited overflow-wrap:anywhere
+   also lets a long URL or identifier wrap when the table is too narrow. */
 th,td:first-child{word-break:auto-phrase}
 /* Row headers (th scope="row") read like the first column of a body row */
 tbody th{color:var(--ink);vertical-align:top;line-height:1.75;border-bottom-color:var(--line-soft)}

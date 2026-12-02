@@ -2,12 +2,13 @@
 // Create or finalize a page with the v2 stylesheet (assets/brief.css) inlined.
 //   Starter: node skills/html/scripts/new-page.mjs <out.html> --title "Title" [--theme light] [--force]
 //   Inject:  node skills/html/scripts/new-page.mjs --inject <file.html> [...]
-// In --inject mode, replaces /* {{BRIEF_CSS}} */ (or injects <style> before </head>) idempotently
-// so the author can draft the HTML without reading or regenerating brief.css. Pages with a nav.toc
-// also get assets/toc.js (contents highlight that follows scrolling) inlined before </body>.
+// In --inject mode, replaces the CSS placeholder or a previously inlined copy of brief.css.
+// Pages with a nav.toc also get assets/toc.js inlined at the end of the body.
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { classNames, htmlTags, tagAttributes } from './html-tags.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_BRIEF_THEME = 'light';
@@ -35,22 +36,66 @@ export function compactTocJs(js = tocJs()) {
   return js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
 }
 
-const TOC_SCRIPT = /<script data-brief-toc>[\s\S]*?<\/script>\n?/;
+const CSS_PLACEHOLDER = /\/\*+\s*\{\{BRIEF_CSS\}\}\s*\*+\/|\{\{BRIEF_CSS\}\}/;
+const MANAGED_CSS = /\/\* brief\.css:start \*\/[\s\S]*?\/\* brief\.css:end \*\//;
+
+// Compact stylesheets emitted before CSS was marked. Match only the bundled prefix,
+// since a page can put its own rules after that prefix in the same <style>.
+const LEGACY_CSS = [
+  [8117, '93c16279f7b1e7ca1e8e3784609c63fe7a1ba172c59b5a92492f326aa18a1876'], // 918fd0e (main)
+  [9662, '986d1ff172a3ca993bd92d0097ceb9dbff311b5c1022b4c04e622ee831a29d85'], // fe1c307
+  [10465, 'b3d944e8c84199c56eb89bc28508c88f5dda30410e44ba79772ca3d779d1f8b9'], // 74695e0
+  [10734, 'fe348de2b5333826b2358dae51642b72b89fdc8a1371748978130a0710b08a9b'], // 5305e28
+];
+
+function inlineBriefCss(css) {
+  return `/* brief.css:start */\n${compactBriefCss(css)}\n/* brief.css:end */`;
+}
+
+function updateStyle(style, inlineCss) {
+  if (MANAGED_CSS.test(style)) return style.replace(MANAGED_CSS, () => inlineCss);
+  if (CSS_PLACEHOLDER.test(style)) return style.replace(CSS_PLACEHOLDER, () => inlineCss);
+
+  const trimmed = style.trimStart();
+  for (const [length, digest] of LEGACY_CSS) {
+    if (trimmed.length < length) continue;
+    const prefix = trimmed.slice(0, length);
+    if (createHash('sha256').update(prefix).digest('hex') === digest) {
+      return style.slice(0, style.length - trimmed.length) + inlineCss + trimmed.slice(length);
+    }
+  }
+  return null;
+}
 
 /** Inline toc.js before </body> when the page has a .toc; replaces an earlier copy so updates apply. */
 export function injectToc(source, js = tocJs()) {
-  const stripped = source.replace(TOC_SCRIPT, '');
-  if (!/<nav\b[^>]*class="[^"]*\btoc\b/i.test(stripped)) return stripped;
-  if (!/<\/body>/i.test(stripped)) throw new Error('missing </body> tag for the contents script');
-  return stripped.replace(/<\/body>/i, () => `<script data-brief-toc>\n${compactTocJs(js)}\n</script>\n</body>`);
+  const tags = [...htmlTags(source)];
+  const edits = tags
+    .filter((tag) => tag.name === 'script' && !tag.closing && tagAttributes(tag.attributes).has('data-brief-toc'))
+    .map((tag) => ({
+      start: tag.start,
+      end: tag.elementEnd + (source[tag.elementEnd] === '\n' ? 1 : 0),
+      text: '',
+    }));
+  const toc = tags.some((tag) => tag.name === 'nav' && !tag.closing
+    && classNames(tagAttributes(tag.attributes)).includes('toc'));
+  if (toc) {
+    const end = tags.find((tag) => tag.closing && tag.name === 'body')
+      ?? tags.find((tag) => tag.closing && tag.name === 'html');
+    const index = end?.start ?? source.length;
+    edits.push({ start: index, end: index, text: `<script data-brief-toc>\n${compactTocJs(js)}\n</script>\n` });
+  }
+  return edits.sort((a, b) => b.start - a.start)
+    .reduce((out, { start, end, text }) => out.slice(0, start) + text + out.slice(end), source);
 }
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Inject compact brief.css into an HTML draft. Idempotent when already injected. */
 export function injectBrief(source, css = briefCss()) {
-  const htmlTag = source.match(/<html\b[^>]*>/i)?.[0] ?? '';
-  const theme = htmlTag.match(/\bdata-brief\s*=\s*["']([^"']*)["']/i)?.[1].trim().toLowerCase() ?? null;
+  const tags = [...htmlTags(source)];
+  const htmlTag = tags.find((tag) => tag.name === 'html' && !tag.closing);
+  const theme = tagAttributes(htmlTag?.attributes ?? '').get('data-brief')?.trim().toLowerCase() ?? null;
   if (theme === null) {
     throw new Error('<html> is missing data-brief="light" (e.g. <html lang="ja" data-brief="light">)');
   }
@@ -58,18 +103,18 @@ export function injectBrief(source, css = briefCss()) {
   if (!themes.includes(theme)) {
     throw new Error(`unknown theme: ${theme} (available: ${themes.join(', ')})`);
   }
-  const inlineCss = compactBriefCss(css);
-  let out = source;
-  if (/\/\*+\s*\{\{BRIEF_CSS\}\}\s*\*+\/|\{\{BRIEF_CSS\}\}/.test(out)) {
-    out = out.replace(/\/\*+\s*\{\{BRIEF_CSS\}\}\s*\*+\/|\{\{BRIEF_CSS\}\}/g, () => inlineCss);
-  } else if (!/:root\[data-brief=/.test(out)) {
-    if (/<\/head>/i.test(out)) {
-      out = out.replace(/<\/head>/i, () => `<style>\n${inlineCss}\n</style>\n</head>`);
-    } else {
-      throw new Error('missing /* {{BRIEF_CSS}} */ placeholder or </head> tag');
-    }
+  const inlineCss = inlineBriefCss(css);
+  let hasThemeStyles = false;
+  for (const tag of tags.filter((tag) => tag.name === 'style' && !tag.closing)) {
+    const style = source.slice(tag.end, tag.contentEnd);
+    const updated = updateStyle(style, inlineCss);
+    if (updated !== null) return injectToc(source.slice(0, tag.end) + updated + source.slice(tag.contentEnd));
+    hasThemeStyles ||= /:root\[data-brief=/.test(style);
   }
-  return injectToc(out);
+  if (hasThemeStyles) return injectToc(source);
+  const headEnd = tags.find((tag) => tag.closing && tag.name === 'head');
+  if (!headEnd) throw new Error('missing /* {{BRIEF_CSS}} */ placeholder or </head> tag');
+  return injectToc(source.slice(0, headEnd.start) + `<style>\n${inlineCss}\n</style>\n` + source.slice(headEnd.start));
 }
 
 /** The starter page. The body is a sample to replace: context, contents, one section with cards, a figure and a table. */
@@ -85,7 +130,7 @@ export function briefSkeleton({ title, theme = DEFAULT_BRIEF_THEME }) {
 <meta name="robots" content="noindex, nofollow">
 <title>${t}</title>
 <style>
-${compactBriefCss(css)}
+${inlineBriefCss(css)}
 </style>
 </head>
 <body>

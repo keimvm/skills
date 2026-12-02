@@ -8,6 +8,21 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compactBriefCss } from './new-page.mjs';
+import { classNames, htmlTags, tagAttributes } from './html-tags.mjs';
+
+const TILE_CLASSES = new Set(['zone', 'panel', 'tile', 'tone-1', 'tone-2', 'tone-3', 'fill-ink', 'fill-focal']);
+
+function hasFigureDecoration(svg) {
+  for (const tag of htmlTags(svg)) {
+    if (tag.closing) continue;
+    if (['lineargradient', 'radialgradient', 'filter'].includes(tag.name)) return true;
+    const attrs = tagAttributes(tag.attributes);
+    if (['filter', 'marker-start', 'marker-mid', 'marker-end'].some((name) => attrs.has(name))) return true;
+    if (tag.name === 'rect' && ['rx', 'ry'].some((name) => parseFloat(attrs.get(name)) > 0)
+      && !classNames(attrs).some((cls) => TILE_CLASSES.has(cls))) return true;
+  }
+  return false;
+}
 
 // Heading text of the closest <h2> before `index`, so a warning names the section it belongs to.
 function sectionAt(body, index) {
@@ -47,12 +62,19 @@ export function missingImages(source, baseDir) {
     });
 }
 
-export function checkHtml(source, { baseDir } = {}) {
+export function checkHtml(html, { baseDir } = {}) {
   const ng = [];
   const warn = [];
+  const tags = [...htmlTags(html)];
+  const scripts = tags.filter((tag) => tag.name === 'script' && !tag.closing);
+  // Ignore script text while keeping offsets for the checks that label sections.
+  const source = scripts.reduceRight((out, { start, elementEnd }) =>
+    out.slice(0, start) + ' '.repeat(elementEnd - start) + out.slice(elementEnd), html);
   const css = [...source.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
-  const body = (source.split(/<body\b[^>]*>/i)[1] ?? '').split(/<\/body>/i)[0];
-  const text = body.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '').replace(/<[^>]+>/g, ' ');
+  const bodyStart = tags.find((tag) => tag.name === 'body' && !tag.closing);
+  const bodyEnd = tags.find((tag) => tag.name === 'body' && tag.closing);
+  const body = bodyStart ? source.slice(bodyStart.end, bodyEnd?.start) : '';
+  const text = body.replace(/<style\b[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' ');
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), decl: m[2] }));
   const has = (re) => re.test(source);
 
@@ -174,14 +196,15 @@ export function checkHtml(source, { baseDir } = {}) {
   // v2 figures follow the svg skill's styles: line figures (1px lines, small marks and type) or tile figures
   // (flat rounded tiles in tone steps), both with colors from brief.css tokens.
   if (v2) {
+    if (scripts.some((tag) => tagAttributes(tag.attributes).has('data-brief-toc'))
+      && !/\.toc\s+a\[aria-current\]/.test(css)) {
+      warn.push('contents script needs the current brief.css to highlight the active link; restore /* {{BRIEF_CSS}} */ in place of the old bundled CSS and run new-page.mjs --inject again');
+    }
     const figs = body.match(/<svg\b[\s\S]*?<\/svg>/gi) ?? [];
     // The figure classes of the earlier slide-style template are no longer defined and render as black fills.
     const old = figs.filter((svg) => /class=["'][^"']*\b(?:s-deep|s-ink|s-[1-4]|s-tile|s-line|s-arrow|on-deep|on-light)\b/.test(svg)).length;
     if (old) ng.push(`${old} figure(s) use removed classes (.s-deep, .s-1 to .s-4, .s-tile, .on-light, …); redraw them with .node, .wire, .label and the other figure classes in brief.css`);
-    // Tile-style figures round their regions, tiles, and pills; any other rounded rect is a decorated box.
-    const tileRect = /\bclass=["'][^"']*\b(?:zone|panel|tile|tone-[1-3]|fill-ink|fill-focal)\b/;
-    const decorated = figs.map((svg) => svg.replace(/<rect\b[^>]*>/gi, (r) => (tileRect.test(r) ? '' : r)))
-      .filter((svg) => /<(?:linear|radial)Gradient\b|<filter\b|\bfilter=|\bmarker-(?:start|end|mid)=|<rect\b[^>]*\brx=["']?[1-9]/i.test(svg)).length;
+    const decorated = figs.filter(hasFigureDecoration).length;
     if (decorated) warn.push(`${decorated} figure(s) use gradients, shadows, markers, or rounded boxes; draw with 1px lines, small marks, and open chevron arrows, or round only the tile-style parts (.zone, .panel, .tile, .tone-1 to .tone-3, .fill-ink, .fill-focal) with flat fills`);
     // Literal colors skip the dark-mode switch of the tokens.
     const literal = figs.filter((svg) => /\b(?:fill|stroke|stop-color)\s*[=:]\s*["']?\s*(?:#|rgb|hsl)/i.test(svg)).length;
@@ -210,7 +233,7 @@ export function checkHtml(source, { baseDir } = {}) {
 
   // Review items, not defects.
   // A handful of figures with the rest in text cards still reads as text-heavy, so name the sections without one.
-  const sections = body.split(/<section\b/i).slice(1);
+  const sections = body.split(/<section\b/i).slice(1).map((sec) => sec.split(/<\/section\s*>/i, 1)[0]);
   const bare = sections
     .filter((sec) => !/<svg\b|<img\b/i.test(sec))
     .map((sec, i) => (sec.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i)?.[1] ?? `section ${i + 1}`).replace(/<[^>]+>/g, '').trim().slice(0, 30));
@@ -240,7 +263,7 @@ export function checkHtml(source, { baseDir } = {}) {
   const thin = sections
     .filter((sec) => /<svg\b|<img\b/i.test(sec))
     .filter((sec) => sec
-      .replace(/<(svg|figure|h2|h3)\b[\s\S]*?<\/\1>/gi, '')
+      .replace(/<(svg|figure|h2|h3|style)\b[\s\S]*?<\/\1>/gi, '')
       .replace(/<[^>]+>/g, '')
       .replace(/\s+/g, '').length < 150)
     .map((sec, i) => (sec.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i)?.[1] ?? `section ${i + 1}`).replace(/<[^>]+>/g, '').trim().slice(0, 30));
