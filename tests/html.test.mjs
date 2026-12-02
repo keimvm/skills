@@ -71,3 +71,17 @@ test('rounded tile classes allow rounded corners only', () => {
     assert.equal(warn.some((warning) => warning.includes('use gradients, shadows, markers, or rounded boxes')), warningExpected, attributes);
   }
 });
+
+test('render checks are inlined only while requested', () => {
+  const draft = page({ body: toc + figure });
+  const checked = injectBrief(draft, briefCss(), { checks: true });
+  assert.equal(checked.match(/<script data-brief-checks>/g).length, 1);
+  assert.equal(injectBrief(checked, briefCss(), { checks: true }), checked);
+  assert.ok(checkHtml(checked).warn.some((warning) => warning.includes('render-check script is inlined')));
+  assert.equal(injectBrief(checked), injectBrief(draft));
+});
+
+test('a page without data-brief is rejected', () => {
+  const { ng } = checkHtml(page({ body: figure }).replace(' data-brief="light"', ''));
+  assert.ok(ng.some((line) => line.includes('no data-brief attribute')));
+});

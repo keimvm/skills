@@ -1,7 +1,8 @@
-/* ══ Page stylesheet v2 ══════════════════════════════════════════════════════
-   Used by pages that carry <html lang="ja" data-brief="light">. Start a new page with
-     node skills/html/scripts/new-page.mjs <out.html> --title "Title"
-   which writes a complete page with this file inlined.
+/* ══ Page stylesheet ══════════════════════════════════════════════════════════
+   Used by pages that carry <html lang="ja" data-brief="light">. A page is written with the
+   BRIEF_CSS placeholder of the SKILL.md skeleton in its <style>, and
+     node skills/html/scripts/new-page.mjs --inject <file.html>
+   replaces the placeholder with this file (comments stripped).
 
    The look follows the editorial figure style of the svg skill: warm grays on a flat paper
    background, 1px hairlines instead of boxes and shadows, square corners, and one accent

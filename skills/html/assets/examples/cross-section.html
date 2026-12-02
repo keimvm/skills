@@ -1,4 +1,11 @@
-<!-- Cross-section example (wide 862 + phone 300). Uses brief.css figure classes only. -->
+<!-- Cross-section and layers: the same object under different conditions (line figure).
+  Repeat: draw the shape once per state with <g transform="translate(…)"> and change only what differs (water level, path). Keep orientation, scale, and reference height identical.
+  Reference: one dashed .level line across the panels, named once just above it.
+  Parts: outline .wall (1.5px), contents .water with a .surface boundary, and .flow only for the path that makes the difference.
+  Text: each panel's state (.label) and condition (.sub, 18.5 below) at its top left. Name parts with .sub right beside them; no leader lines.
+  Stacked layers (not drawn here): parallelograms filled var(--line-soft) and outlined var(--line), stepped 50, depth shown by slant only.
+    Pass-through paths are dashed, stopping points are r=4.5 accent dots, and secondary paths take opacity=".55".
+  Phone body: stack the panels with a .rule between them, each with its own .level line. -->
 <figure class="fig">
   <p class="fig-title">雨水が流れ出す高さ</p>
   <p class="fig-lede">雨水を入れ続けたときのタンクの断面。2つは同じタンク</p>

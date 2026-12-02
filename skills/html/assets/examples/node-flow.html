@@ -1,4 +1,12 @@
-<!-- Node flow example (wide 862 + phone 300). Uses brief.css figure classes only. -->
+<!-- Node flow: branches, merges, and loops (line figure).
+  Marks: steps are r=5.5 circles (.node). A different kind of step (decision, exception) is a diamond reaching 7 from its center; the one that is the answer is .node-focal.
+  Columns: thirds of 862 at x=12, 299, 586; widen a span when a condition sits on its line, as here. Tiers 92 to 110 apart.
+  Text: label 14 right of the mark center with its baseline 4.5 below the center; .sub 18.5 below that.
+  Arrows: start 10 after the label's end and stop 10 before the next mark center (11 for a diamond), ending in a chevron with 4px arms, 7 wide. Bend at right angles and route return paths around the outside.
+  Conditions: centered on a baseline 8 to 9 above a horizontal line, or 14 right of a vertical line. Only the emphasized condition is .focal-text.
+  Order: lines first, then conditions, then marks and labels.
+  Phone body: one vertical column (marks x=30, text x=46, 52 pitch, widened where a condition sits on the line). Return paths run around x=8;
+    a forward skip that carries a condition may run down the right edge with the condition on its top segment, as here. -->
 <figure class="fig">
   <p class="fig-title">請求書が支払われるまで</p>
   <p class="fig-lede">自動照合で済む請求書と、担当者の確認に回る請求書の分かれ目</p>

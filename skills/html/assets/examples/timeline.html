@@ -1,4 +1,11 @@
-<!-- Timeline example (wide 862 + phone 300). Uses brief.css figure classes only. -->
+<!-- Timeline: steps, owners, and states along one spine (line figure).
+  Columns: mark center x=7.5, label x=28, note x=300. Move the note column right for a long label, keeping 30 after its end.
+  Rows: mark center 4.5 above the label baseline. One-line rows step 30; a row with a two-line note steps 49.
+  Groups: the .eyebrow sits 40 below the previous last baseline, the first label 24 below it.
+  Spine: draw .spine from the first to the last mark before the marks, so their halos cut it.
+  Marks: automatic or done = .halo + .ring + a check .tick; human decision = .halo + .gem, the one accent; redo = .halo + an arc .tick.
+  Legend: 34 below the last baseline, text 14.5 right of each mark center, 24 or more to the next mark.
+  Phone body: notes move under their labels at 19 pitch (20 Japanese characters a line at most), 30 to the next row; the legend stacks at 24 pitch. -->
 <figure class="fig">
   <p class="fig-title">記事が公開されるまで</p>
   <p class="fig-lede">1本の原稿が読者に届くまでの工程</p>

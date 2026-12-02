@@ -1,6 +1,6 @@
 # Specialized layout patterns
 
-Standard narrative briefs, comparison tables, and vertical timelines are covered in `SKILL.md`. Read the relevant section below **only** when building one of these specialized page types.
+`SKILL.md` covers narrative briefs, comparison tables, and timelines. Read only the section below that matches the page you are building. Classes that the skeleton does not show (`.decide`, `.ba`, `.cal-grid`, `.chip`, `.gc-col`) are page CSS you write, so read [design-rules.md](design-rules.md) as well.
 
 ## Proposal (asking others to act)
 
@@ -16,7 +16,7 @@ Give each section its own figure (~5 total). For engineering readers, name the e
 
 ## Paired commentary
 
-Use a two-column pair (stacking left-then-right on mobile) to separate source material from commentary, problem from response, or request from decision. When reviewing someone else's material, distinguish their text from your advice with position, label, and surface cue simultaneously, keep each pair adjacent, and omit unrequested "next steps".
+Use a two-column pair (stacking left-then-right on mobile) to separate source material from commentary, problem from response, or request from decision. When reviewing someone else's material, distinguish their text from your advice by position, label, and surface cue at once, keep each pair adjacent, and leave out "next steps" nobody asked for. When advising on someone else's slides, give the advice itself rather than a replacement speech script.
 
 ## Before and after
 

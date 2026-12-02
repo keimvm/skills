@@ -41,6 +41,9 @@ description: このスキルで何を行い、どのような依頼で使うか�
 - 本文・`description`・補助ファイルは移植元に合わせて英語のまま保つ（作例内の日本語ラベル・キャプションを除く）。「日本語を基本とする」の例外とする。
 - `SKILL.md` 先頭の Apache License 2.0 の表記と改変した旨のコメント（minorun365/html-share 由来）は削除しない。詳細な変更履歴は Git に任せ、コメントは簡潔に保つ。
 - ページと図の見た目は `svg` スキルに合わせる。`skills/svg/references/style.md` のトークン・クラス・構図の型や `skills/svg/assets/` の作例を変えたら、`skills/html/assets/brief.css`・`skills/html/references/figures.md`・`skills/html/assets/examples/` も見直す。`html` は単体でもインストールされるため、`svg` のファイルを参照せず内容を写して持つ。ただし図の額は `html` だけ本文から離すため、紙面より一段明るい面（`--raised`）と `--line` の枠にしている。`svg` の額（`.plate`）を写すときもこの差は残す。
+- 読み込む量を抑えるため、`SKILL.md` にはページの骨組みと文章・構成の決まりだけを置く。図の共通の決まりは `references/figures.md`、構図の型ごとの寸法は各作例（`assets/examples/*.html`）の冒頭コメントに置き、同じ内容を複数のファイルに書かない。
+- ブラウザでの表示確認は `assets/render-checks.js` にまとめる。`new-page.mjs --inject --checks` でページに一時的に埋め込み、`--checks` なしの `--inject` で取り除く。
+- `scripts/` や `assets/` のスクリプトを変えたら、ルートで `node --test tests/` を実行する。
 
 ## 変更後の確認
 

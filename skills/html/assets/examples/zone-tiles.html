@@ -1,4 +1,22 @@
-<!-- Zone tiles example, tile style (wide 862 + phone 300). Uses brief.css figure classes only. -->
+<!-- Zones and tiles: who handles which part of a flow (tile figure). Comparison panels use the same parts.
+  Regions: .zone is the dashed boundary of an owner, system, or layer (rx 14, no fill); .panel is the washed group for one option or state (rx 14).
+    Each is named by a pill at its top left: .fill-ink, 24 tall, rx 12, with .pill-text.on-fill text.
+  Tiles (rx 10): .tile for an entry, receiver, or supporting item; .tone-1 to .tone-3 deepening with progress or depth, three steps at most;
+    .fill-focal with .on-fill text for the one answer.
+  Lines: .pipe with a .head arrowhead; only the emphasized path uses .pipe-focal with .head-focal. Spend the accent on the answer tile or on one path, not both.
+  Text: .label on the first line and .note on the second, centered. .sub has too little contrast on .tone-2 or deeper; use it only in open space.
+  Tile size: 52 tall for two lines (baselines 23 and 41 below the top), 40 tall for one (baseline 25), with 12 or more on each side of the text.
+  Spacing: 12 inner padding in a zone or panel, the pill 12 in from the top left, the first tile 12 below the pill. Stacked tiles step 74 (22 gaps);
+    tiles side by side keep 40 or more between them, with the arrow through the gap.
+  Three zones: 266 wide and 32 apart (x=0, 298, 596), tiles 242 wide. A zone covers only the rows its owner takes part in; a dashed .level line joins a waiting gap inside a zone.
+  Pixels: outlined rects (.tile, .zone) sit on .5 coordinates with width and height reduced by 1; fill-only tiles use integers.
+  Arrows: 1.5px lines with right-angle bends, from 1 outside the source edge to the arrowhead base. Heads are separate filled triangles, 8 long and 8 wide, tip on the target edge.
+    Route returns through open space outside the zones or between rows. A condition is a centered .note 8 above its line.
+  Comparison panels (not drawn here): two .panel 415 wide and 32 apart, each with a pill and tiles on the same rows so matching items line up.
+    Only the changed result takes a deeper tone or .fill-focal. Between the panels sits one arrowhead (12 long, 16 wide) and no line:
+    <rect class="panel" x="0" y="0" width="415" height="240" rx="14"/> <rect class="panel" x="447" y="0" width="415" height="240" rx="14"/> <path class="head" d="M425 112 L437 120 L425 128 Z"/>
+  Phone body: stack zones or panels full width (300) with tiles at x=12, 276 wide, and arrows straight down the center; a panel arrowhead points down.
+    When a return path would span the whole figure, repeat the receiving zone at the end and run the arrow down into it, as here. -->
 <figure class="fig">
   <p class="fig-title">問い合わせに回答が届くまで</p>
   <p class="fig-lede">自動で進む工程と、担当者が受け持つ工程の境界</p>

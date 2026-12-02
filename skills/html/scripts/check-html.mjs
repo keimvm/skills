@@ -99,30 +99,26 @@ export function checkHtml(html, { baseDir } = {}) {
   // Markdown habits leaking into HTML: the asterisks render as-is.
   if (/\*\*[^*\s][^*]*\*\*/.test(text)) ng.push('Markdown **bold** in page text; use <b>');
 
-  // Stylesheet v2: <html data-brief="<theme>"> marks a page started from new-page.mjs (assets/brief.css).
-  // Its hero has no band and sits on the page background, so the v1 rules about the band do not apply.
-  // Pages without data-brief are v1 pages and keep the v1 checks.
+  // <html data-brief="<theme>"> selects a theme block of assets/brief.css.
   // Read only the first <html> tag: brief.css itself mentions `<html data-brief>` in a comment.
   const htmlTag = source.match(/<html\b[^>]*>/i)?.[0] ?? '';
   const theme = htmlTag.match(/\bdata-brief\s*=\s*["']([^"']*)["']/i)?.[1].trim().toLowerCase() ?? null;
-  const v2 = theme !== null;
-  const hero = rules.find((r) => /^\.hero$/.test(r.sel));
-  const whiteHero = /\.hero\s*,\s*\.hero\s*\*\s*\{[^}]*color\s*:\s*#fff/i.test(css);
-  if (v2) {
-    if (!/^[a-z0-9-]+$/.test(theme)) {
-      ng.push(`data-brief="${theme}" is not a theme name (lowercase letters, digits, hyphens)`);
-    } else if (!new RegExp(`:root\\[data-brief=["']${theme}["']\\]\\s*\\{`).test(css)) {
-      ng.push(`data-brief="${theme}" has no :root[data-brief="${theme}"] block; start the page with new-page.mjs`);
-    }
-    // White text from a v1 hero vanishes on the pale page background.
-    if (whiteHero) ng.push('v1 white hero rule `.hero, .hero *` on a v2 page; the v2 hero has no band, so the text disappears');
-    if (hero && /background/.test(hero.decl)) ng.push('v2 hero has a background; keep the heading on the page instead of a band');
-  } else if (has(/class=["'][^"']*\bhero\b/) && !whiteHero) {
-    // Hero: inherited white loses to any later bare `p{color:...}`, so paint every descendant.
-    ng.push('hero text is not forced white with `.hero, .hero * { color: #fff }`');
+  if (theme === null) {
+    ng.push('<html> has no data-brief attribute; write the page from the skeleton (<html lang="ja" data-brief="light">)');
+  } else if (!/^[a-z0-9-]+$/.test(theme)) {
+    ng.push(`data-brief="${theme}" is not a theme name (lowercase letters, digits, hyphens)`);
+  } else if (!new RegExp(`:root\\[data-brief=["']${theme}["']\\]\\s*\\{`).test(css)) {
+    ng.push(`data-brief="${theme}" has no :root[data-brief="${theme}"] block; run new-page.mjs --inject <file.html>`);
   }
-  const heroPad = hero?.decl.match(/padding(?:-top)?\s*:\s*([^;]+)/)?.[1] ?? '';
-  if (hero && heroPad) {
+  // The hero has no band and sits on the page background, so white text or a background of its own breaks it.
+  const heroRules = rules.filter((r) => /^\.hero$/.test(r.sel));
+  if (/\.hero\s*,\s*\.hero\s*\*\s*\{[^}]*color\s*:\s*#fff/i.test(css)) {
+    ng.push('white hero text rule `.hero, .hero *`; the hero has no band, so the text disappears on the page background');
+  }
+  if (heroRules.some((r) => /background/.test(r.decl))) ng.push('hero has a background; keep the heading on the page instead of a band');
+  for (const r of heroRules) {
+    const heroPad = r.decl.match(/padding(?:-top)?\s*:\s*([^;]+)/)?.[1] ?? '';
+    if (!heroPad) continue;
     const px = Number(heroPad.match(/(\d+(?:\.\d+)?)px/)?.[1] ?? 0);
     if (!heroPad.includes('safe-area-inset-top') || px < 64) {
       ng.push('hero top padding must be calc(64px + env(safe-area-inset-top, 0px)) or more; less padding puts the title under the phone status bar');
@@ -133,9 +129,6 @@ export function checkHtml(html, { baseDir } = {}) {
   if (has(/<table\b/i) && has(/<th\b/i) && !has(/<thead\b/i)) ng.push('<table> uses <th> without an explicit <thead>');
   if (rules.some((r) => /(^|[\s,>])th\b/.test(r.sel) && /gradient|--[\w-]*grad\b/.test(r.decl))) ng.push('gradient on th restarts per cell; put it on thead');
   if (rules.some((r) => /(^|[\s,>])table\b/.test(r.sel) && /min-width\s*:\s*[1-9]/.test(r.decl))) ng.push('table has min-width; it forces horizontal overflow on phones');
-  if (!v2 && has(/class=["'][^"']*\bcard\b/) && has(/<table\b/i) && !/\.card\s+thead\s*\{[^}]*background-image\s*:\s*none/i.test(css)) {
-    ng.push('tables inside cards need `.card thead { background-image: none }` so bands do not nest');
-  }
 
   // Code blocks: `.wrap code` (0,1,1) beats a bare `pre code` (0,0,2) and paints white text on a pale background.
   if (rules.some((r) => /^(pre|code|pre\s+code)$/.test(r.sel)) && has(/class=["'][^"']*\bwrap\b/)) {
@@ -193,38 +186,37 @@ export function checkHtml(html, { baseDir } = {}) {
     for (const src of missingImages(source, baseDir)) ng.push(`image not found: ${src}`);
   }
 
-  // v2 figures follow the svg skill's styles: line figures (1px lines, small marks and type) or tile figures
+  // Figures follow the svg skill's styles: line figures (1px lines, small marks and type) or tile figures
   // (flat rounded tiles in tone steps), both with colors from brief.css tokens.
-  if (v2) {
-    if (scripts.some((tag) => tagAttributes(tag.attributes).has('data-brief-toc'))
-      && !/\.toc\s+a\[aria-current\]/.test(css)) {
-      warn.push('contents script needs the current brief.css to highlight the active link; restore /* {{BRIEF_CSS}} */ in place of the old bundled CSS and run new-page.mjs --inject again');
-    }
-    const figs = body.match(/<svg\b[\s\S]*?<\/svg>/gi) ?? [];
-    // The figure classes of the earlier slide-style template are no longer defined and render as black fills.
-    const old = figs.filter((svg) => /class=["'][^"']*\b(?:s-deep|s-ink|s-[1-4]|s-tile|s-line|s-arrow|on-deep|on-light)\b/.test(svg)).length;
-    if (old) ng.push(`${old} figure(s) use removed classes (.s-deep, .s-1 to .s-4, .s-tile, .on-light, …); redraw them with .node, .wire, .label and the other figure classes in brief.css`);
-    const decorated = figs.filter(hasFigureDecoration).length;
-    if (decorated) warn.push(`${decorated} figure(s) use gradients, shadows, markers, or rounded boxes; draw with 1px lines, small marks, and open chevron arrows, or round only the tile-style parts (.zone, .panel, .tile, .tone-1 to .tone-3, .fill-ink, .fill-focal) with flat fills`);
-    // Literal colors skip the dark-mode switch of the tokens.
-    const literal = figs.filter((svg) => /\b(?:fill|stroke|stop-color)\s*[=:]\s*["']?\s*(?:#|rgb|hsl)/i.test(svg)).length;
-    if (literal) warn.push(`${literal} figure(s) hardcode colors; use the figure classes or var(--…) tokens so dark mode works`);
-    // A wide drawing scaled to a phone shrinks 14px labels below about 7px.
-    const small = [...body.matchAll(/<figure\b[\s\S]*?<\/figure>/gi)].map((m) => m[0])
-      .filter((fig) => !/\bfig-tall\b/.test(fig))
-      .filter((fig) => (fig.match(/<svg\b[^>]*viewBox=["']\s*0\s+0\s+(\d+(?:\.\d+)?)/gi) ?? [])
-        .some((tag) => Number(tag.match(/viewBox=["']\s*0\s+0\s+(\d+(?:\.\d+)?)/i)[1]) > 420) && /<text\b/i.test(fig)).length;
-    if (small) warn.push(`${small} figure(s) wider than 420 have no .fig-tall version; labels fall below 11px on phones, so add a 300-wide .fig-tall drawing`);
-
-    // Page-specific CSS (everything but the inlined brief.css) keeps the same look: flat paper, hairlines, token colors.
-    const pageRules = [...css.split(compactBriefCss()).join('\n').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-      .map((m) => ({ sel: m[1].trim(), decl: m[2] }));
-    const sels = (re) => [...new Set(pageRules.filter((r) => re.test(r.decl)).map((r) => `\`${r.sel}\``))].slice(0, 4).join(', ');
-    const deco = sels(/gradient\(|box-shadow\s*:\s*(?!none)|text-shadow\s*:\s*(?!none)|backdrop-filter|drop-shadow|border-radius\s*:\s*(?:[4-9]|\d\d)px/i);
-    if (deco) warn.push(`page CSS adds gradients, shadows, blur, or rounded boxes (${deco}); use flat token fills, 1px hairlines, and square corners`);
-    const literalCss = [...new Set(pageRules.filter((r) => !/^:root\b/.test(r.sel) && /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(/i.test(r.decl)).map((r) => `\`${r.sel}\``))].slice(0, 4).join(', ');
-    if (literalCss) warn.push(`page CSS hardcodes colors (${literalCss}); use brief.css tokens, or add a token to both the light and dark :root blocks`);
+  const marked = (name) => scripts.some((tag) => tagAttributes(tag.attributes).has(name));
+  if (marked('data-brief-checks')) warn.push('render-check script is inlined; rerun new-page.mjs --inject without --checks before delivery');
+  if (marked('data-brief-toc') && !/\.toc\s+a\[aria-current\]/.test(css)) {
+    warn.push('contents script needs the current brief.css to highlight the active link; restore /* {{BRIEF_CSS}} */ in place of the old bundled CSS and run new-page.mjs --inject again');
   }
+  const figs = body.match(/<svg\b[\s\S]*?<\/svg>/gi) ?? [];
+  // The figure classes of the earlier slide-style template are no longer defined and render as black fills.
+  const old = figs.filter((svg) => /class=["'][^"']*\b(?:s-deep|s-ink|s-[1-4]|s-tile|s-line|s-arrow|on-deep|on-light)\b/.test(svg)).length;
+  if (old) ng.push(`${old} figure(s) use removed classes (.s-deep, .s-1 to .s-4, .s-tile, .on-light, …); redraw them with .node, .wire, .label and the other figure classes in brief.css`);
+  const decorated = figs.filter(hasFigureDecoration).length;
+  if (decorated) warn.push(`${decorated} figure(s) use gradients, shadows, markers, or rounded boxes; draw with 1px lines, small marks, and open chevron arrows, or round only the tile-style parts (.zone, .panel, .tile, .tone-1 to .tone-3, .fill-ink, .fill-focal) with flat fills`);
+  // Literal colors skip the dark-mode switch of the tokens.
+  const literal = figs.filter((svg) => /\b(?:fill|stroke|stop-color)\s*[=:]\s*["']?\s*(?:#|rgb|hsl)/i.test(svg)).length;
+  if (literal) warn.push(`${literal} figure(s) hardcode colors; use the figure classes or var(--…) tokens so dark mode works`);
+  // A wide drawing scaled to a phone shrinks 14px labels below about 7px.
+  const small = [...body.matchAll(/<figure\b[\s\S]*?<\/figure>/gi)].map((m) => m[0])
+    .filter((fig) => !/\bfig-tall\b/.test(fig))
+    .filter((fig) => (fig.match(/<svg\b[^>]*viewBox=["']\s*0\s+0\s+(\d+(?:\.\d+)?)/gi) ?? [])
+      .some((tag) => Number(tag.match(/viewBox=["']\s*0\s+0\s+(\d+(?:\.\d+)?)/i)[1]) > 420) && /<text\b/i.test(fig)).length;
+  if (small) warn.push(`${small} figure(s) wider than 420 have no .fig-tall version; labels fall below 11px on phones, so add a 300-wide .fig-tall drawing`);
+
+  // Page-specific CSS (everything but the inlined brief.css) keeps the same look: flat paper, hairlines, token colors.
+  const pageRules = [...css.split(compactBriefCss()).join('\n').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .map((m) => ({ sel: m[1].trim(), decl: m[2] }));
+  const sels = (re) => [...new Set(pageRules.filter((r) => re.test(r.decl)).map((r) => `\`${r.sel}\``))].slice(0, 4).join(', ');
+  const deco = sels(/gradient\(|box-shadow\s*:\s*(?!none)|text-shadow\s*:\s*(?!none)|backdrop-filter|drop-shadow|border-radius\s*:\s*(?:[4-9]|\d\d)px/i);
+  if (deco) warn.push(`page CSS adds gradients, shadows, blur, or rounded boxes (${deco}); use flat token fills, 1px hairlines, and square corners`);
+  const literalCss = [...new Set(pageRules.filter((r) => !/^:root\b/.test(r.sel) && /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(/i.test(r.decl)).map((r) => `\`${r.sel}\``))].slice(0, 4).join(', ');
+  if (literalCss) warn.push(`page CSS hardcodes colors (${literalCss}); use brief.css tokens, or add a token to both the light and dark :root blocks`);
 
   // A page made only of text and tables is hard to take in, so no figure is a defect.
   // Pages that truly need none (a reproduced message, for example) opt out explicitly.

@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Create or finalize a page with the v2 stylesheet (assets/brief.css) inlined.
+// Finish a page by inlining the bundled stylesheet (assets/brief.css), or write a starter page.
+//   Inject:  node skills/html/scripts/new-page.mjs --inject [--checks] <file.html> [...]
 //   Starter: node skills/html/scripts/new-page.mjs <out.html> --title "Title" [--theme light] [--force]
-//   Inject:  node skills/html/scripts/new-page.mjs --inject <file.html> [...]
-// In --inject mode, replaces the CSS placeholder or a previously inlined copy of brief.css.
-// Pages with a nav.toc also get assets/toc.js inlined at the end of the body.
+// --inject replaces the CSS placeholder or a previously inlined copy of brief.css. Pages with a nav.toc
+// also get assets/toc.js inlined at the end of the body. --checks inlines assets/render-checks.js for
+// browser render checks; a later --inject without it removes that script again.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -13,8 +14,10 @@ import { classNames, htmlTags, tagAttributes } from './html-tags.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_BRIEF_THEME = 'light';
 
+const asset = (name) => readFileSync(path.join(here, '..', 'assets', name), 'utf8');
+
 export function briefCss() {
-  return readFileSync(path.join(here, '..', 'assets', 'brief.css'), 'utf8');
+  return asset('brief.css');
 }
 
 /** Single-line brief.css with comments stripped so inlined pages stay compact. */
@@ -27,12 +30,8 @@ export function briefThemes(css = briefCss()) {
   return [...new Set([...css.matchAll(/:root\[data-brief="([a-z0-9-]+)"\]\s*\{/g)].map((m) => m[1]))];
 }
 
-export function tocJs() {
-  return readFileSync(path.join(here, '..', 'assets', 'toc.js'), 'utf8');
-}
-
-/** toc.js without comments or indentation. */
-export function compactTocJs(js = tocJs()) {
+/** A bundled browser script without comments or indentation. */
+export function compactJs(js) {
   return js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
 }
 
@@ -67,23 +66,28 @@ function updateStyle(style, inlineCss) {
   return null;
 }
 
-/** Inline toc.js before </body> when the page has a .toc; replaces an earlier copy so updates apply. */
-export function injectToc(source, js = tocJs()) {
+/** Inline the bundled scripts before </body>, replacing earlier copies so updates apply:
+    toc.js when the page has a nav.toc, and render-checks.js only while `checks` is set. */
+export function injectScripts(source, { checks = false } = {}) {
   const tags = [...htmlTags(source)];
+  const toc = tags.some((tag) => tag.name === 'nav' && !tag.closing
+    && classNames(tagAttributes(tag.attributes)).includes('toc'));
+  const scripts = [['data-brief-toc', 'toc.js', toc], ['data-brief-checks', 'render-checks.js', checks]];
   const edits = tags
-    .filter((tag) => tag.name === 'script' && !tag.closing && tagAttributes(tag.attributes).has('data-brief-toc'))
+    .filter((tag) => tag.name === 'script' && !tag.closing
+      && scripts.some(([mark]) => tagAttributes(tag.attributes).has(mark)))
     .map((tag) => ({
       start: tag.start,
       end: tag.elementEnd + (source[tag.elementEnd] === '\n' ? 1 : 0),
       text: '',
     }));
-  const toc = tags.some((tag) => tag.name === 'nav' && !tag.closing
-    && classNames(tagAttributes(tag.attributes)).includes('toc'));
-  if (toc) {
+  const text = scripts.filter(([, , wanted]) => wanted)
+    .map(([mark, file]) => `<script ${mark}>\n${compactJs(asset(file))}\n</script>\n`).join('');
+  if (text) {
     const end = tags.find((tag) => tag.closing && tag.name === 'body')
       ?? tags.find((tag) => tag.closing && tag.name === 'html');
     const index = end?.start ?? source.length;
-    edits.push({ start: index, end: index, text: `<script data-brief-toc>\n${compactTocJs(js)}\n</script>\n` });
+    edits.push({ start: index, end: index, text });
   }
   return edits.sort((a, b) => b.start - a.start)
     .reduce((out, { start, end, text }) => out.slice(0, start) + text + out.slice(end), source);
@@ -91,8 +95,8 @@ export function injectToc(source, js = tocJs()) {
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** Inject compact brief.css into an HTML draft. Idempotent when already injected. */
-export function injectBrief(source, css = briefCss()) {
+/** Inject compact brief.css and the bundled scripts into an HTML draft. Idempotent when already injected. */
+export function injectBrief(source, css = briefCss(), options = {}) {
   const tags = [...htmlTags(source)];
   const htmlTag = tags.find((tag) => tag.name === 'html' && !tag.closing);
   const theme = tagAttributes(htmlTag?.attributes ?? '').get('data-brief')?.trim().toLowerCase() ?? null;
@@ -108,13 +112,13 @@ export function injectBrief(source, css = briefCss()) {
   for (const tag of tags.filter((tag) => tag.name === 'style' && !tag.closing)) {
     const style = source.slice(tag.end, tag.contentEnd);
     const updated = updateStyle(style, inlineCss);
-    if (updated !== null) return injectToc(source.slice(0, tag.end) + updated + source.slice(tag.contentEnd));
+    if (updated !== null) return injectScripts(source.slice(0, tag.end) + updated + source.slice(tag.contentEnd), options);
     hasThemeStyles ||= /:root\[data-brief=/.test(style);
   }
-  if (hasThemeStyles) return injectToc(source);
+  if (hasThemeStyles) return injectScripts(source, options);
   const headEnd = tags.find((tag) => tag.closing && tag.name === 'head');
   if (!headEnd) throw new Error('missing /* {{BRIEF_CSS}} */ placeholder or </head> tag');
-  return injectToc(source.slice(0, headEnd.start) + `<style>\n${inlineCss}\n</style>\n` + source.slice(headEnd.start));
+  return injectScripts(source.slice(0, headEnd.start) + `<style>\n${inlineCss}\n</style>\n` + source.slice(headEnd.start), options);
 }
 
 /** The starter page. The body is a sample to replace: context, contents, one section with cards, a figure and a table. */
@@ -122,7 +126,7 @@ export function briefSkeleton({ title, theme = DEFAULT_BRIEF_THEME }) {
   const css = briefCss();
   if (!briefThemes(css).includes(theme)) throw new Error(`unknown theme: ${theme} (available: ${briefThemes(css).join(', ')})`);
   const t = esc(title);
-  return injectToc(`<!doctype html>
+  return injectScripts(`<!doctype html>
 <html lang="ja" data-brief="${theme}">
 <head>
 <meta charset="utf-8">
@@ -228,6 +232,7 @@ function main(argv) {
     return value ?? null;
   };
   const inject = flag('--inject');
+  const checks = flag('--checks');
   const force = flag('--force');
   const title = take('--title');
   const theme = take('--theme') ?? DEFAULT_BRIEF_THEME;
@@ -235,22 +240,22 @@ function main(argv) {
 
   if (inject) {
     if (!args.length) {
-      console.error('usage: new-page.mjs --inject <file.html> [...]');
+      console.error('usage: new-page.mjs --inject [--checks] <file.html> [...]');
       process.exit(2);
     }
     const css = briefCss();
     for (const file of args) {
       const target = path.resolve(cwd, file);
-      const updated = injectBrief(readFileSync(target, 'utf8'), css);
+      const updated = injectBrief(readFileSync(target, 'utf8'), css, { checks });
       writeFileSync(target, updated);
-      console.log(`injected ${target}`);
+      console.log(`injected ${target}${checks ? ' (with render checks; rerun without --checks before delivery)' : ''}`);
     }
     return;
   }
 
   const out = args[0];
   if (!out || !title) {
-    console.error('usage: new-page.mjs <out.html> --title "Title" [--theme light] [--force]\n       new-page.mjs --inject <file.html> [...]');
+    console.error('usage: new-page.mjs <out.html> --title "Title" [--theme light] [--force]\n       new-page.mjs --inject [--checks] <file.html> [...]');
     process.exit(2);
   }
   const target = path.resolve(cwd, out);
