@@ -1,0 +1,85 @@
+<!-- Node flow example (wide 862 + phone 300). Uses brief.css figure classes only. -->
+<figure class="fig">
+  <p class="fig-title">請求書が支払われるまで</p>
+  <p class="fig-lede">自動照合で済む請求書と、担当者の確認に回る請求書の分かれ目</p>
+  <svg class="fig-wide" viewBox="0 0 862 186" role="img" aria-label="請求書を受領すると発注書と自動で照合する。一致し10万円未満ならそのまま支払予約に進む。不一致または10万円以上なら担当者が確認し、承認したものだけが支払予約に進む。">
+    <!-- Paths drawn before marks -->
+    <path class="wire" d="M120 24 H280"/>
+    <path class="wire" d="M276 20.5 L280 24 L276 27.5"/>
+    <path class="wire" d="M426 24 H666"/>
+    <path class="wire" d="M662 20.5 L666 24 L662 27.5"/>
+    <path class="wire" d="M290 34 V105"/>
+    <path class="wire" d="M286.5 101 L290 105 L293.5 101"/>
+    <path class="wire" d="M398 116 H676 V34"/>
+    <path class="wire" d="M672.5 38 L676 34 L679.5 38"/>
+
+    <!-- Path conditions -->
+    <text class="note" x="546" y="15" text-anchor="middle">一致し、10万円未満</text>
+    <text class="sub focal-text" x="304" y="80">不一致、または10万円以上</text>
+    <text class="note" x="537" y="107" text-anchor="middle">承認したもの</text>
+
+    <!-- Steps -->
+    <circle class="node" cx="12" cy="24" r="5.5"/>
+    <text class="label" x="26" y="28.5">請求書を受領</text>
+    <text class="sub" x="26" y="47">PDFから項目を読み取る</text>
+
+    <circle class="node" cx="290" cy="24" r="5.5"/>
+    <text class="label" x="304" y="28.5">発注書と自動照合</text>
+    <text class="sub" x="304" y="47">金額と品目を突き合わせる</text>
+
+    <circle class="node" cx="676" cy="24" r="5.5"/>
+    <text class="label" x="690" y="28.5">支払予約</text>
+    <text class="sub" x="690" y="47">月末にまとめて振り込む</text>
+
+    <path class="node-focal" d="M290 109 L297 116 L290 123 L283 116 Z"/>
+    <text class="label" x="304" y="120.5">担当者が確認</text>
+    <text class="sub" x="304" y="139">差異の理由を確かめ、承認か差し戻す</text>
+
+    <!-- Legend -->
+    <circle class="node" cx="12" cy="170.5" r="5.5"/>
+    <text class="note" x="26" y="175">自動で処理</text>
+    <path class="node-focal" d="M122 163.5 L129 170.5 L122 177.5 L115 170.5 Z"/>
+    <text class="note" x="137" y="175">人が判断する</text>
+  </svg>
+  <svg class="fig-tall" viewBox="0 0 300 364" role="img" aria-label="請求書を受領すると発注書と自動で照合する。一致し10万円未満ならそのまま支払予約に進む。不一致または10万円以上なら担当者が確認し、承認したものだけが支払予約に進む。">
+    <!-- Phone body (width 300): single vertical column with outer right-hand bypass -->
+    <path class="wire" d="M12 22 V64"/>
+    <path class="wire" d="M8.5 60 L12 64 L15.5 60"/>
+    <path class="wire" d="M12 84 V149"/>
+    <path class="wire" d="M8.5 145 L12 149 L15.5 145"/>
+    <path class="wire" d="M12 171 V264"/>
+    <path class="wire" d="M8.5 260 L12 264 L15.5 260"/>
+    <path class="wire" d="M148 74 H288 V316 H12 V284"/>
+    <path class="wire" d="M8.5 288 L12 284 L15.5 288"/>
+
+    <!-- Path conditions -->
+    <text class="note" x="218" y="65" text-anchor="middle">一致し、10万円未満</text>
+    <text class="sub focal-text" x="26" y="126">不一致、または10万円以上</text>
+    <text class="note" x="26" y="236">承認したもの</text>
+
+    <!-- Steps -->
+    <circle class="node" cx="12" cy="12" r="5.5"/>
+    <text class="label" x="26" y="16.5">請求書を受領</text>
+    <text class="sub" x="26" y="35">PDFから項目を読み取る</text>
+
+    <circle class="node" cx="12" cy="74" r="5.5"/>
+    <text class="label" x="26" y="78.5">発注書と自動照合</text>
+    <text class="sub" x="26" y="97">金額と品目を突き合わせる</text>
+
+    <path class="node-focal" d="M12 153 L19 160 L12 167 L5 160 Z"/>
+    <text class="label" x="26" y="164.5">担当者が確認</text>
+    <text class="sub" x="26" y="183">差異の理由を確かめ、</text>
+    <text class="sub" x="26" y="202">承認か差し戻す</text>
+
+    <circle class="node" cx="12" cy="274" r="5.5"/>
+    <text class="label" x="26" y="278.5">支払予約</text>
+    <text class="sub" x="26" y="297">月末にまとめて振り込む</text>
+
+    <!-- Legend -->
+    <circle class="node" cx="12" cy="348.5" r="5.5"/>
+    <text class="note" x="26" y="353">自動で処理</text>
+    <path class="node-focal" d="M122 341.5 L129 348.5 L122 355.5 L115 348.5 Z"/>
+    <text class="note" x="137" y="353">人が判断する</text>
+  </svg>
+  <figcaption><span class="fig-no">FIG 2</span>照合で差異が出た請求書と高額の請求書だけが、担当者の確認に回る。</figcaption>
+</figure>

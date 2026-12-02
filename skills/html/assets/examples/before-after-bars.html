@@ -1,0 +1,62 @@
+<!-- Before/after bars example (wide 862 + phone 300). Uses brief.css figure classes only. -->
+<figure class="fig">
+  <p class="fig-title">自動校正の導入前後</p>
+  <p class="fig-lede">編集部の3指標。数値は作例用の仮の値</p>
+  <svg class="fig-wide" viewBox="0 0 862 256" role="img" aria-label="自動校正の導入前後で3つの指標を比較。差し戻しなしで承認された原稿は41%から68%に増え、公開後に訂正した記事は6.2%から2.4%に減り、入稿から公開までの日数の中央値は3.5日から1.8日に縮んだ。">
+    <!-- Scale: percentage 1% = 6px, days 1日 = 120px; both zero-based -->
+    <text class="metric" x="0" y="14">差し戻しなしで承認された原稿</text>
+    <rect class="bar-base" x="0" y="26" width="246" height="14"/>
+    <text class="note" x="254" y="37">41%</text>
+    <rect class="bar-focal" x="0" y="46" width="408" height="14"/>
+    <text class="metric" x="416" y="57">68%</text>
+    <path class="rule" d="M0 76.5 H862"/>
+
+    <text class="metric" x="0" y="96">公開後に訂正した記事</text>
+    <rect class="bar-base" x="0" y="108" width="37.2" height="14"/>
+    <text class="note" x="45.2" y="119">6.2%</text>
+    <rect class="bar-focal" x="0" y="128" width="14.4" height="14"/>
+    <text class="metric" x="22.4" y="139">2.4%</text>
+    <path class="rule" d="M0 158.5 H862"/>
+
+    <text class="metric" x="0" y="178">入稿から公開までの日数（中央値）</text>
+    <rect class="bar-base" x="0" y="190" width="420" height="14"/>
+    <text class="note" x="428" y="201">3.5日</text>
+    <rect class="bar-focal" x="0" y="210" width="216" height="14"/>
+    <text class="metric" x="224" y="221">1.8日</text>
+
+    <!-- Legend -->
+    <rect class="bar-base" x="0" y="239" width="10" height="10"/>
+    <text class="note" x="16" y="248">導入前</text>
+    <rect class="bar-focal" x="79" y="239" width="10" height="10"/>
+    <text class="note" x="95" y="248">自動校正の導入後</text>
+  </svg>
+  <svg class="fig-tall" viewBox="0 0 300 256" role="img" aria-label="自動校正の導入前後で3つの指標を比較。差し戻しなしで承認された原稿は41%から68%に増え、公開後に訂正した記事は6.2%から2.4%に減り、入稿から公開までの日数の中央値は3.5日から1.8日に縮んだ。">
+    <!-- Phone scale: percentage 1% = 2.5px, days 1日 = 60px; both zero-based -->
+    <text class="metric" x="0" y="14">差し戻しなしで承認された原稿</text>
+    <rect class="bar-base" x="0" y="26" width="102.5" height="14"/>
+    <text class="note" x="110.5" y="37">41%</text>
+    <rect class="bar-focal" x="0" y="46" width="170" height="14"/>
+    <text class="metric" x="178" y="57">68%</text>
+    <path class="rule" d="M0 76.5 H300"/>
+
+    <text class="metric" x="0" y="96">公開後に訂正した記事</text>
+    <rect class="bar-base" x="0" y="108" width="15.5" height="14"/>
+    <text class="note" x="23.5" y="119">6.2%</text>
+    <rect class="bar-focal" x="0" y="128" width="6" height="14"/>
+    <text class="metric" x="14" y="139">2.4%</text>
+    <path class="rule" d="M0 158.5 H300"/>
+
+    <text class="metric" x="0" y="178">入稿から公開までの日数（中央値）</text>
+    <rect class="bar-base" x="0" y="190" width="210" height="14"/>
+    <text class="note" x="218" y="201">3.5日</text>
+    <rect class="bar-focal" x="0" y="210" width="108" height="14"/>
+    <text class="metric" x="116" y="221">1.8日</text>
+
+    <!-- Legend -->
+    <rect class="bar-base" x="0" y="239" width="10" height="10"/>
+    <text class="note" x="16" y="248">導入前</text>
+    <rect class="bar-focal" x="79" y="239" width="10" height="10"/>
+    <text class="note" x="95" y="248">自動校正の導入後</text>
+  </svg>
+  <figcaption><span class="fig-no">FIG 4</span>差し戻しと訂正が減り、入稿から公開までが短くなった。</figcaption>
+</figure>

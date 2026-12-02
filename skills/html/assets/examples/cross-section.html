@@ -1,0 +1,72 @@
+<!-- Cross-section example (wide 862 + phone 300). Uses brief.css figure classes only. -->
+<figure class="fig">
+  <p class="fig-title">雨水が流れ出す高さ</p>
+  <p class="fig-lede">雨水を入れ続けたときのタンクの断面。2つは同じタンク</p>
+  <svg class="fig-wide" viewBox="0 0 862 238" role="img" aria-label="同じタンクの断面を並べて比較している。1つ目は水面が側面の越流口の下端より低く、雨水はタンクにたまる。2つ目は水面が越流口の下端に達しており、それ以上の雨水は管を通って外へ流れ出る。">
+    <!-- Shared reference level across both panels -->
+    <path class="level" d="M2 144.5 H451"/>
+    <text class="sub" x="316" y="137">越流口の下端</text>
+
+    <!-- Left: collecting -->
+    <text class="label" x="0" y="14">水がたまるとき</text>
+    <text class="sub" x="0" y="32.5">水面は越流口の下端より低い</text>
+    <path class="water" d="M1.75 190 H220.25 V224 Q220.25 229.25 215 229.25 H7 Q1.75 229.25 1.75 224 Z"/>
+    <path class="surface" d="M2 190.5 H220"/>
+    <path class="wall" d="M1 76 V224 Q1 230 7 230 H215 Q221 230 221 224 V144 H268 M221 76 V132 H268"/>
+    <path class="wire" d="M75 52 V84 M147 52 V84"/>
+    <path class="wire" d="M71.5 80 L75 84 L78.5 80 M143.5 80 L147 84 L150.5 80"/>
+    <text class="sub" x="160" y="66">雨水</text>
+    <text class="note" x="111" y="215" text-anchor="middle">たまった雨水</text>
+
+    <!-- Right: overflowing (same tank shifted by translate(450)) -->
+    <text class="label" x="450" y="14">水が流れ出すとき</text>
+    <text class="sub" x="450" y="32.5">水面が越流口の下端に届いた</text>
+    <g transform="translate(450)">
+      <path class="water" d="M1.75 144 H220.25 V224 Q220.25 229.25 215 229.25 H7 Q1.75 229.25 1.75 224 Z"/>
+      <path class="surface" d="M2 144.5 H220"/>
+      <path class="wall" d="M1 76 V224 Q1 230 7 230 H215 Q221 230 221 224 V144 H268 M221 76 V132 H268"/>
+      <path class="wire" d="M75 52 V84 M147 52 V84"/>
+      <path class="wire" d="M71.5 80 L75 84 L78.5 80 M143.5 80 L147 84 L150.5 80"/>
+      <text class="sub" x="160" y="66">雨水</text>
+      <text class="sub" x="229" y="124">越流口</text>
+      <text class="note" x="111" y="192" text-anchor="middle">たまった雨水</text>
+      <path class="flow" d="M206 138 H280 Q294 138 294 152 V180"/>
+      <path class="flow" d="M290 176 L294 180 L298 176"/>
+      <text class="note focal-text" x="306" y="172">外へ</text>
+    </g>
+  </svg>
+  <svg class="fig-tall" viewBox="0 0 300 496" role="img" aria-label="同じタンクの断面を上下に並べて比較している。上は水面が側面の越流口の下端より低く、雨水はタンクにたまる。下は水面が越流口の下端に達しており、それ以上の雨水は管を通って外へ流れ出る。">
+    <!-- Top: collecting -->
+    <text class="label" x="0" y="14">水がたまるとき</text>
+    <text class="sub" x="0" y="32.5">水面は越流口の下端より低い</text>
+    <path class="level" d="M2 144.5 H221"/>
+    <text class="sub" x="189" y="124">越流口の下端</text>
+    <path class="water" d="M1.75 190 H180.25 V224 Q180.25 229.25 175 229.25 H7 Q1.75 229.25 1.75 224 Z"/>
+    <path class="surface" d="M2 190.5 H180"/>
+    <path class="wall" d="M1 76 V224 Q1 230 7 230 H175 Q181 230 181 224 V144 H221 M181 76 V132 H221"/>
+    <path class="wire" d="M61 52 V84 M121 52 V84"/>
+    <path class="wire" d="M57.5 80 L61 84 L64.5 80 M117.5 80 L121 84 L124.5 80"/>
+    <text class="sub" x="133" y="66">雨水</text>
+    <text class="note" x="91" y="215" text-anchor="middle">たまった雨水</text>
+
+    <path class="rule" d="M0 246.5 H300"/>
+
+    <!-- Bottom: overflowing (same tank shifted by translate(0 262)) -->
+    <g transform="translate(0 262)">
+      <text class="label" x="0" y="14">水が流れ出すとき</text>
+      <text class="sub" x="0" y="32.5">水面が越流口の下端に届いた</text>
+      <path class="water" d="M1.75 144 H180.25 V224 Q180.25 229.25 175 229.25 H7 Q1.75 229.25 1.75 224 Z"/>
+      <path class="surface" d="M2 144.5 H180"/>
+      <path class="wall" d="M1 76 V224 Q1 230 7 230 H175 Q181 230 181 224 V144 H221 M181 76 V132 H221"/>
+      <path class="wire" d="M61 52 V84 M121 52 V84"/>
+      <path class="wire" d="M57.5 80 L61 84 L64.5 80 M117.5 80 L121 84 L124.5 80"/>
+      <text class="sub" x="133" y="66">雨水</text>
+      <text class="sub" x="189" y="124">越流口</text>
+      <text class="note" x="91" y="192" text-anchor="middle">たまった雨水</text>
+      <path class="flow" d="M168 138 H232 Q246 138 246 152 V180"/>
+      <path class="flow" d="M242 176 L246 180 L250 176"/>
+      <text class="note focal-text" x="257" y="172">外へ</text>
+    </g>
+  </svg>
+  <figcaption><span class="fig-no">FIG 3</span>水面が越流口の下端に届くと、それ以上の雨水は外へ流れ出る。</figcaption>
+</figure>

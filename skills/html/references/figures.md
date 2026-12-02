@@ -62,7 +62,14 @@ The HTML frame carries the title, lede, and caption band; each SVG holds only th
 
 ## Composition types
 
-Start from the closest type's dimensions; for a subject that fits none, borrow only how columns and row pitch are fixed.
+Start from the closest type's dimensions; for a subject that fits none, borrow only how columns and row pitch are fixed. Complete inline `<figure class="fig">` examples (both `862`-wide `.fig-wide` and `300`-wide `.fig-tall`, using `brief.css` classes only) live under `assets/examples/`. **Open only the single example matching the type you are drawing**—never read all four examples upfront.
+
+| Type | Best for | Inline example |
+| --- | --- | --- |
+| Timeline | Steps, owners, and states along one spine | [timeline.html](../assets/examples/timeline.html) |
+| Node flow | Branches, merges, and loops | [node-flow.html](../assets/examples/node-flow.html) |
+| Cross-section and layers | States under conditions, layered boundaries | [cross-section.html](../assets/examples/cross-section.html) |
+| Before/after bars | Zero-based quantity comparisons | [before-after-bars.html](../assets/examples/before-after-bars.html) |
 
 ### Timeline (steps, owners, states)
 
@@ -120,15 +127,53 @@ Nodes are `r="5.5"` circles; a different kind of step (decision, exception) is a
 
 ```xml
 <text class="metric" x="0" y="14">差し戻しなしで承認された原稿</text>
-<rect class="bar-base" x="0" y="26" width="147.6" height="14"/>
-<text class="note" x="155.6" y="37">41%</text>
-<rect class="bar-focal" x="0" y="46" width="244.8" height="14"/>
-<text class="metric" x="252.8" y="57">68%</text>
+<rect class="bar-base" x="0" y="26" width="246" height="14"/>
+<text class="note" x="254" y="37">41%</text>
+<rect class="bar-focal" x="0" y="46" width="408" height="14"/>
+<text class="metric" x="416" y="57">68%</text>
 <path class="rule" d="M0 76.5 H862"/>
 ```
+
+## Authoring workflow and subagent delegation
+
+Split figure authoring into two tiers so routine pages stay fast while complex diagrams get dedicated focus and render verification.
+
+### Simple figures (parent agent draws inline)
+
+- Applies to clear, low-density compositions such as a linear few-step timeline or straightforward before/after bars.
+- The parent agent follows this file (opening at most the one matching example under `assets/examples/` if helpful), writes `<figure class="fig">…</figure>` directly into the page draft, and skips browser render checks.
+
+### Complex or quality-critical figures (delegate to subagents)
+
+- Applies to node flows with branches, merges, or loops; cross-section or layered state comparisons; high-density figures with many elements or conditions; or whenever the user requests visual verification or extra figure quality.
+- When subagents are available, launch **one subagent per complex figure** (in parallel if the page has multiple complex figures).
+
+**Parent brief to each subagent** (include all 5 items):
+
+1. **Figure number and composition type**: e.g. `FIG 2` and `Node flow`.
+2. **Question and conclusion**: the single question the figure answers and its one-sentence conclusion (for `figcaption`).
+3. **Exact source facts and fixed terms**: exact numbers, units, conditions, and canonical wording so labels match the page prose.
+4. **Prose boundary**: what the surrounding section prose covers, so the figure does not repeat it.
+5. **Resolved `<skill-dir>` paths**:
+   - `<skill-dir>/references/figures.md`
+   - The single matching example file (`<skill-dir>/assets/examples/<type>.html`)
+   - `<skill-dir>/assets/brief.css`
+   - `<skill-dir>/references/render-checks.md`
+   - `<skill-dir>/scripts/new-page.mjs`
+   - `<skill-dir>/scripts/check-html.mjs`
+
+**Subagent procedure and deliverable**:
+
+1. Read `references/figures.md` and **only** the matching example file to anchor coordinates and spacing, then author `<figure class="fig">…</figure>` containing both `svg.fig-wide` (`viewBox="0 0 862 Hb"`) and `svg.fig-tall` (`viewBox="0 0 300 Hb"`), built solely with `brief.css` classes (no `.plate`, inline `<style>`, or literal colors).
+2. Wrap the figure in a minimal temporary HTML file with `/* {{BRIEF_CSS}} */`, inject CSS and run static checks (`node <skill-dir>/scripts/new-page.mjs --inject <tmp.html> && node <skill-dir>/scripts/check-html.mjs <tmp.html>`). When a browser or HTML preview tool is available, inspect the rendered figure in both **light and dark** color schemes at **desktop width and phone width (390 px)** and run the SVG checks in `references/render-checks.md` to fix overlapping text, `viewBox` clipping, lines crossing labels, or unbalanced whitespace.
+3. Delete the temporary verification HTML file and return **only** the completed `<figure class="fig">…</figure>` HTML fragment to the parent agent.
+
+### Fallback when subagents are unavailable
+
+If the environment has no subagent tool, the parent agent opens only the matching example file under `assets/examples/`, authors the figure itself, and runs the SVG checks in [render-checks.md](render-checks.md) when a browser or preview tool is available.
 
 ## Before handing over
 
 - Hide the caption and check that you can point at the evidence for the opening question on the figure itself: follow a branch to both ends, a comparison to both values or references. Fix layout or labels where the reader would need the prose.
 - Check numbers, units, directions, and conditions against the source.
-- When a figure is dense (many branches, crossing paths) or something looks off, run the SVG checks in [render-checks.md](render-checks.md) at both widths and in both color schemes.
+- Complex figures should have passed the static checks and (where a browser/preview tool is available) the SVG checks in [render-checks.md](render-checks.md) at both widths and in both color schemes before insertion.

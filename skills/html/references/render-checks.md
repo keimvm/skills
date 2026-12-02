@@ -1,6 +1,6 @@
 # Browser render checks
 
-Run these checks in a browser **only** when a page adds custom layout mechanisms not covered by `brief.css` (calendars, custom CSS grids, dense multi-branch SVGs) or when debugging a reported visual defect. Standard pages built from `brief.css` components need only `scripts/check-html.mjs`.
+Run these checks in a browser **only** when a page adds custom layout mechanisms not covered by `brief.css` (calendars, custom CSS grids, dense multi-branch SVGs), when verifying a complex figure delegated to a subagent (see [figures.md](figures.md)), or when debugging a reported visual defect. Standard pages built from `brief.css` components need only `scripts/check-html.mjs`.
 
 ## Contrast across the page
 
@@ -47,7 +47,7 @@ res;
 
 ## SVG label bounds and overlaps
 
-`issues` must be `[]` (note: `getBBox()` ignores `transform`; compare `getBoundingClientRect()` if groups use `transform`):
+`issues` must be `[]` (transforms each `getBBox()` into the SVG's `viewBox` space via `getScreenCTM()`, so `<g transform>` groups are checked accurately):
 
 ```javascript
 (() => {
@@ -55,8 +55,18 @@ res;
   document.querySelectorAll('svg').forEach((svg, i) => {
     if (getComputedStyle(svg).display === 'none') return;
     const vb = svg.viewBox.baseVal;
-    const labels = [...svg.querySelectorAll('text')].map((t) => ({ text: t.textContent.trim().slice(0, 24), b: t.getBBox() }));
-    const boxes = [...svg.querySelectorAll('rect')].map((r) => r.getBBox());
+    const rootM = svg.getScreenCTM()?.inverse();
+    const boxOf = (el) => {
+      const b = el.getBBox(), ctm = el.getScreenCTM();
+      if (!rootM || !ctm) return b;
+      const m = rootM.multiply(ctm);
+      const pts = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]]
+        .map(([x, y]) => new DOMPoint(x, y).matrixTransform(m));
+      const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+      return { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
+    };
+    const labels = [...svg.querySelectorAll('text')].map((t) => ({ text: t.textContent.trim().slice(0, 24), b: boxOf(t) }));
+    const boxes = [...svg.querySelectorAll('rect')].map((r) => boxOf(r));
     labels.forEach(({ text, b }) => {
       if (vb && vb.width && (b.x < vb.x || b.y < vb.y || b.x + b.width > vb.x + vb.width || b.y + b.height > vb.y + vb.height)) {
         issues.push(`figure ${i + 1}: outside viewBox "${text}"`);

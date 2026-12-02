@@ -22,6 +22,9 @@ disable-model-invocation: true
   - Restyled the page and its figures after this repository's `svg` skill: warm-gray tokens with one
     accent, hairline frames instead of glass surfaces and shadows, and figure classes and composition
     rules (`references/figures.md`) in place of the gradient `.s-*` parts and `svg.brief-defs`.
+  - Added inline `<figure class="fig">` examples under `assets/examples/` (wide `862` + phone `300`)
+    and a conditional subagent delegation workflow with browser render checks for complex or
+    quality-critical figures.
 -->
 
 # Create HTML
@@ -38,14 +41,14 @@ Turn the user's content into one complete, calm, readable `.html` file that open
    - **Comparison**: `.table-wrap > table` when 3+ options share criteria (criteria in column 1, options across columns; highlight one recommendation only if supported). For two versions, use Before/After.
    - **Timeline / workflow**: Ordered vertical steps (use `departure → arrival` ranges only for transit; write milestones/starts as single times).
    - **Specialized layouts**: Read **only** the matching section of [layout-patterns.md](references/layout-patterns.md) when building an action proposal for a decision meeting, paired source/commentary review, Before/After diff, inline `.decide` decision request, review checklist / multi-item answer collector, live screen-share agenda, single-screen interactive drill/quiz, monthly or time-axis calendar, or multi-stream schedule coordination.
-3. **Write the HTML draft without inlining CSS**: Write `<file.html>` directly from the v2 skeleton below using `/* {{BRIEF_CSS}} */` (no build step, JS framework, CDN, external font, or analytics). Read [figures.md](references/figures.md) before drawing the first figure. Do **not** read `assets/brief.css` or `scripts/new-page.mjs` unless extending them, and read [design-rules.md](references/design-rules.md) **only** when adding custom `<style>` rules beyond `brief.css`.
+3. **Write the HTML draft without inlining CSS**: Write `<file.html>` directly from the v2 skeleton below using `/* {{BRIEF_CSS}} */` (no build step, JS framework, CDN, external font, or analytics). Read [figures.md](references/figures.md) before drawing the first figure: author simple figures inline (opening at most the one matching example under `assets/examples/`), and delegate complex or quality-critical figures to subagents (one per figure, in parallel) when subagents are available. Do **not** read `assets/brief.css` or `scripts/new-page.mjs` unless extending them, and read [design-rules.md](references/design-rules.md) **only** when adding custom `<style>` rules beyond `brief.css`.
 4. **Inject `brief.css` and run static checks in one step**:
    ```bash
    node <skill-dir>/scripts/new-page.mjs --inject <file.html> && node <skill-dir>/scripts/check-html.mjs <file.html>
    ```
    (`node <skill-dir>/scripts/new-page.mjs <file.html> --title "Title"` is also available when generating from a full starter file.)
    Fix every `NG`, and fix genuine `WARN` items in one pass (leave a `WARN` only when it is an intentional exception noted by the checker, such as a deliberate pattern comparison). Do not patch HTML with regexes; edit structure cleanly or regenerate from source data.
-5. **Skip browser rendering by default**: Standard pages built with `brief.css` components are done once `check-html.mjs` prints `OK`—do **not** start a local HTTP server, open a browser, take screenshots, or read [render-checks.md](references/render-checks.md). Run [render-checks.md](references/render-checks.md) only when adding custom layout mechanisms (`cal-grid`, time-axis columns, custom CSS grids, dense multi-branch SVGs) or debugging a reported visual defect.
+5. **Skip page-level browser rendering by default**: Standard pages built with `brief.css` components and simple figures are done once `check-html.mjs` prints `OK`—do **not** start a local HTTP server, open a browser, take screenshots, or read [render-checks.md](references/render-checks.md). Complex or quality-critical figures are render-checked during subagent authoring (or by the parent agent as fallback; see [figures.md](references/figures.md)). Run page-level [render-checks.md](references/render-checks.md) only when adding custom layout mechanisms (`cal-grid`, time-axis columns, custom CSS grids) or debugging a reported visual defect.
 
 ## v2 skeleton and class reference
 
@@ -175,8 +178,9 @@ Keep prose calm, concrete, and aligned with `check-html.mjs` thresholds on the f
 
 ## Figures
 
-Follow [figures.md](references/figures.md): decide the question and its answer first, pick the composition type from the content, and draw with the figure classes on fixed columns and row pitch.
+Follow [figures.md](references/figures.md): decide the question and its answer first, pick the composition type from the content, and draw with the figure classes on fixed columns and row pitch. Inline reference examples for all four types live under `assets/examples/`—open **only** the single example matching the type you are drawing, never all of them at once.
 
+- **Simple vs. complex authoring**: Draw straightforward figures (linear few-step timelines, simple before/after bars) directly inline and skip browser render checks. For complex or quality-critical figures (node flows with branches/merges/loops, cross-section or layer state comparisons, dense multi-condition diagrams, or when the user asks for visual verification / extra figure quality), delegate one figure per subagent (in parallel for multiple figures) using the brief, render-check, and cleanup procedure in [figures.md](references/figures.md). If subagents are unavailable, read the matching example yourself, author the figure, and run the SVG checks in [render-checks.md](references/render-checks.md) when a browser/preview tool is available.
 - **Coverage & prose balance**: Every page requires at least one `<svg>` or `<img>` (opt out with `<meta name="brief-figures" content="none">` only when a figure truly adds nothing, such as a verbatim message). With 3+ `<section>`s, put figures in more than half of them (about 2–4 figures per page), pairing each figure with **at least 150 characters of prose in the section** and **at most one `<p>` (2–3 sentences) immediately after `<figure>`**.
 - **Right shape per content**: A timeline for steps and owners, a node flow for branches and loops, a cross-section for states under conditions, zero-based bars for quantities. Never repeat the exact same SVG element sequence across figures (`WARN`), and do not draw plain bullet lists or tables as SVGs. Draw inferred/unconfirmed elements dashed and labeled. For multi-week schedules, use the monthly calendar in [layout-patterns.md](references/layout-patterns.md).
 - **Style & SVG safety**: Marks and type instead of boxes, 1px lines with open chevron arrows, `--focal` on one concept per figure, no gradients, shadows, markers, rounded boxes, or literal colors (`WARN`). Draw the body `862` wide with a `300`-wide `.fig-tall` version for phones (`WARN` when a figure wider than `420` has none). Keep every `<rect>` and `<text>` inside the `viewBox` and avoid overlapping labels or lines crossing labels.
