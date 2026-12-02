@@ -35,7 +35,7 @@ The title (`.fig-title`) says what is drawn, the lede (`.fig-lede`) gives scope 
 
 ## Frame and sizes
 
-The HTML frame carries the title, lede, and caption band; each SVG holds only the body.
+The HTML frame carries the title, lede, and caption band; each SVG holds only the body. The frame is a raised plate: `.fig` rebinds `--bg` and `--wash` to `--raised` and `--raised-wash`, so halos, `.tile` and `.panel` match the plate. Inside a figure, take paper colors from `var(--bg)` and `var(--wash)`, never from `--raised` directly.
 
 ```html
 <figure class="fig">

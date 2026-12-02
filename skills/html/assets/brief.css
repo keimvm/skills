@@ -6,6 +6,8 @@
    The look follows the editorial figure style of the svg skill: warm grays on a flat paper
    background, 1px hairlines instead of boxes and shadows, square corners, and one accent
    color (--focal) reserved for the single thing a figure or page wants the reader to see.
+   Figures sit one step above the paper on a raised plate (--raised) with a stronger hairline,
+   so they part from the text without shadows.
    No gradients, shadows, blur, or rounded boxes (only the tiles of a tile-style figure are rounded).
 
    The light theme follows the reader's OS setting: under prefers-color-scheme: dark, the
@@ -24,6 +26,7 @@
   --line:#14141338; --line-soft:#1414131c;
   --focal:#c15f3c; --hue-2:#4f70a0;
   --tone-1:#e6e2d6; --tone-2:#d9d4c5; --tone-3:#c8c2b0; --focal-fill:#b5532f;
+  --raised:#fffffe; --raised-wash:#f3f1ea;
   --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
 }
 /* Dark values for the light theme */
@@ -35,6 +38,7 @@
     --line:#faf9f529; --line-soft:#faf9f517;
     --focal:#d97757; --hue-2:#7191c0;
     --tone-1:#2a2926; --tone-2:#363531; --tone-3:#413f3a; --focal-fill:#d97757;
+    --raised:#1f1f1d; --raised-wash:#292926;
   }
 }
 
@@ -174,9 +178,11 @@ footer{margin:0;padding:24px 0 40px;border-top:1px solid var(--line-soft);font-s
    The frame, title, lede and caption band are HTML; each SVG holds the figure body only.
    In the 940px column a body drawn 862 wide renders at its own size inside the 1px frame and 16px margins.
    .fig-wide shows above 767px, where it still renders at 80% or more, and .fig-tall at or below it
-   (a single SVG needs neither class). */
+   (a single SVG needs neither class).
+   The frame is a raised plate: it rebinds --bg and --wash to --raised and --raised-wash, so halos,
+   .tile fills and .panel fills inside the SVG match the plate with no change to the figure. */
 svg{width:100%;height:auto;display:block}
-.fig{margin:28px 0;border:1px solid var(--line-soft);background:var(--bg)}
+.fig{--bg:var(--raised);--wash:var(--raised-wash);margin:36px 0;border:1px solid var(--line);background:var(--bg)}
 .wrap .fig .fig-title{margin:0;padding:16px 16px 0;font-size:18px;font-weight:500;line-height:1.45;color:var(--ink)}
 .wrap .fig .fig-lede{margin:3px 0 0;padding:0 16px;font-size:12.5px;line-height:1.6;color:var(--faint)}
 .fig svg{width:calc(100% - 32px);margin:20px 16px 18px}
