@@ -114,6 +114,7 @@ The checker measures most of the limits below, so meeting them in the first draf
 **Prose**
 
 - Explain the subject. Do not address the reader or narrate your own work ("let me", "I tried"). In Japanese, write です・ます and join related facts in one sentence (〜で、〜ので) rather than stacking one-fact sentences.
+- Make Japanese prose clear, natural, and graceful: keep each subject close to its verb, avoid stacked particles or monotonous endings, and use plain verbs instead of translated or padded phrasing (〜することが可能, 〜を行う).
 - In Japanese, give every sentence its own line: wrap each sentence of a `<p>`, `<li>`, `<td>`, or `<dd>` in `<span class="sent">…</span>`, or break with `<br>` in a tight cell. Two or three sentences make a paragraph.
 - Emphasize with `<b>`, never Markdown `**`.
 - Say what the reader actually does instead of promising that something stays 〜のまま, and keep IT terms as engineers say them (デプロイ, Lambda) instead of coining translations.
