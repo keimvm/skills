@@ -6,7 +6,7 @@
    The look follows the editorial figure style of the svg skill: warm grays on a flat paper
    background, 1px hairlines instead of boxes and shadows, square corners, and one accent
    color (--focal) reserved for the single thing a figure or page wants the reader to see.
-   No gradients, shadows, blur, or rounded boxes.
+   No gradients, shadows, blur, or rounded boxes (only the tiles of a tile-style figure are rounded).
 
    The light theme follows the reader's OS setting: under prefers-color-scheme: dark, the
    block after the theme values swaps every color token for a dark value. Rules below the
@@ -23,6 +23,7 @@
   --mark:#3d3d3a; --base:#8e8c87;
   --line:#14141338; --line-soft:#1414131c;
   --focal:#c15f3c; --hue-2:#4f70a0;
+  --tone-1:#e6e2d6; --tone-2:#d9d4c5; --tone-3:#c8c2b0; --focal-fill:#b5532f;
   --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
 }
 /* Dark values for the light theme */
@@ -33,6 +34,7 @@
     --mark:#d1cfc5; --base:#73716c;
     --line:#faf9f529; --line-soft:#faf9f517;
     --focal:#d97757; --hue-2:#7191c0;
+    --tone-1:#2a2926; --tone-2:#363531; --tone-3:#413f3a; --focal-fill:#d97757;
   }
 }
 
@@ -213,6 +215,28 @@ svg .surface{fill:none;stroke:var(--hue-2)}
 svg .area{fill:var(--wash)}
 svg .bar-base{fill:var(--base)}
 svg .bar-focal{fill:var(--focal)}
+
+/* ══ Tile-style figure parts (the svg skill's "面の図") ══
+   Items sit in rounded tiles; tone steps show progress or depth, dashed zones and washed panels
+   show grouping. Flat fills only: no gradients, shadows, or markers.
+   Regions: .zone (dashed boundary, rx 14), .panel (washed group, rx 14).
+   Tiles: .tile (paper with a hairline, rx 10), .tone-1 to .tone-3 (light to deep), .fill-focal (the one answer),
+   .fill-ink (name pills, rx 12). Text on .fill-ink / .fill-focal: .on-fill; pill text: .pill-text.
+   Lines: .pipe / .pipe-focal (1.5px) with filled arrowheads .head / .head-focal. */
+svg .zone{fill:none;stroke:var(--base);stroke-dasharray:4 4}
+svg .panel{fill:var(--wash)}
+svg .tile{fill:var(--bg);stroke:var(--line)}
+svg .tone-1{fill:var(--tone-1)}
+svg .tone-2{fill:var(--tone-2)}
+svg .tone-3{fill:var(--tone-3)}
+svg .fill-ink{fill:var(--mark)}
+svg .fill-focal{fill:var(--focal-fill)}
+svg .pill-text{font-size:13px;font-weight:500}
+svg .on-fill{fill:var(--bg)}
+svg .pipe{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+svg .pipe-focal{fill:none;stroke:var(--focal);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+svg .head{fill:var(--muted)}
+svg .head-focal{fill:var(--focal)}
 
 @media (max-width:620px){
   body{font-size:15px}

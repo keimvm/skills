@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="inquiry-zones" width="683" height="472" viewBox="0 0 683 472"
+     role="img" aria-labelledby="inquiry-zones-title inquiry-zones-desc" lang="ja" xml:lang="ja">
+  <title id="inquiry-zones-title">問い合わせに回答が届くまで</title>
+  <desc id="inquiry-zones-desc">お客さまが問い合わせを送ると、自動処理が内容で振り分け、過去の回答を検索し、回答案を作る。担当者は回答案を確認し、送信するかを判断する。送信したものだけがお客さまに届く。</desc>
+  <style>
+    #inquiry-zones { --bg:#faf9f5; --ink:#141413; --ink-2:#4c4b45; --faint:#73726b; --muted:#65645e; --mark:#3d3d3a; --base:#8e8c87; --line:#14141338; --line-soft:#1414131c; --focal:#c15f3c; --focal-fill:#b5532f; --tone-1:#e6e2d6; --tone-2:#d9d4c5; --tone-3:#c8c2b0; }
+    @media (prefers-color-scheme: dark) {
+      #inquiry-zones { --bg:#141413; --ink:#faf9f5; --ink-2:#b0aea5; --faint:#87867f; --muted:#8f8e87; --mark:#d1cfc5; --base:#73716c; --line:#faf9f529; --line-soft:#faf9f517; --focal:#d97757; --focal-fill:#d97757; --tone-1:#2a2926; --tone-2:#363531; --tone-3:#413f3a; }
+    }
+    #inquiry-zones text { font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+    #inquiry-zones .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    #inquiry-zones .plate { fill: var(--bg); stroke: var(--line-soft); }
+    #inquiry-zones .title { font-size: 18px; font-weight: 500; fill: var(--ink); }
+    #inquiry-zones .lede { font-size: 12.5px; fill: var(--faint); }
+    #inquiry-zones .tag { font-size: 12px; font-weight: 500; letter-spacing: .03em; fill: var(--faint); }
+    #inquiry-zones .caption { font-size: 14px; fill: var(--ink-2); }
+    #inquiry-zones .rule { fill: none; stroke: var(--line-soft); }
+    #inquiry-zones .label { font-size: 14px; font-weight: 500; fill: var(--ink); }
+    #inquiry-zones .note { font-size: 13px; fill: var(--ink-2); }
+    #inquiry-zones .sub { font-size: 12.5px; fill: var(--muted); }
+    #inquiry-zones .pill-text { font-size: 13px; font-weight: 500; }
+    #inquiry-zones .level { fill: none; stroke: var(--muted); stroke-dasharray: 3 3; }
+    /* 面の図 */
+    #inquiry-zones .zone { fill: none; stroke: var(--base); stroke-dasharray: 4 4; }
+    #inquiry-zones .tile { fill: var(--bg); stroke: var(--line); }
+    #inquiry-zones .tone-1 { fill: var(--tone-1); }
+    #inquiry-zones .tone-2 { fill: var(--tone-2); }
+    #inquiry-zones .tone-3 { fill: var(--tone-3); }
+    #inquiry-zones .fill-ink { fill: var(--mark); }
+    #inquiry-zones .fill-focal { fill: var(--focal-fill); }
+    #inquiry-zones .on-fill { fill: var(--bg); }
+    #inquiry-zones .pipe { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+    #inquiry-zones .head { fill: var(--muted); }
+  </style>
+
+  <rect class="plate" x="0.5" y="0.5" width="682" height="471"/>
+  <text class="title" x="16" y="34">問い合わせに回答が届くまで</text>
+  <text class="lede" x="16" y="55">自動で進む工程と、担当者が受け持つ工程の境界</text>
+
+  <g transform="translate(16 76)">
+    <!-- 担当の境界。列は x=0, 227, 454（幅196、間30）、タイルは各境界の 12px 内側で幅173。境界は関わる行だけを囲む -->
+    <rect class="zone" x="0.5" y="0.5" width="196" height="336" rx="14"/>
+    <rect class="zone" x="227.5" y="0.5" width="196" height="262" rx="14"/>
+    <rect class="zone" x="454.5" y="148.5" width="196" height="188" rx="14"/>
+
+    <!-- 線を先に、タイルを後に描く。行は y=48, 122, 196, 270（高さ52、送り74） -->
+    <path class="pipe" d="M186 74 H231"/>
+    <path class="head" d="M231 70 L239 74 L231 78 Z"/>
+    <path class="pipe" d="M325.5 101 V114"/>
+    <path class="head" d="M321.5 113 L325.5 121 L329.5 113 Z"/>
+    <path class="pipe" d="M325.5 175 V188"/>
+    <path class="head" d="M321.5 187 L325.5 195 L329.5 187 Z"/>
+    <path class="pipe" d="M413 222 H458"/>
+    <path class="head" d="M458 218 L466 222 L458 226 Z"/>
+    <path class="pipe" d="M552.5 249 V262"/>
+    <path class="head" d="M548.5 261 L552.5 269 L556.5 261 Z"/>
+    <path class="pipe" d="M465 296 H194"/>
+    <path class="head" d="M194 292 L186 296 L194 300 Z"/>
+    <text class="note" x="325.5" y="288" text-anchor="middle">送信したものだけ</text>
+    <path class="level" d="M98.5 108 V262"/>
+    <text class="sub" x="110" y="189">回答を待つ</text>
+
+    <!-- 境界の名前 -->
+    <rect class="fill-ink" x="12" y="12" width="76" height="24" rx="12"/>
+    <text class="pill-text on-fill" x="50" y="28.5" text-anchor="middle">お客さま</text>
+    <rect class="fill-ink" x="239" y="12" width="76" height="24" rx="12"/>
+    <text class="pill-text on-fill" x="277" y="28.5" text-anchor="middle">自動処理</text>
+    <rect class="fill-ink" x="466" y="160" width="64" height="24" rx="12"/>
+    <text class="pill-text on-fill" x="498" y="176.5" text-anchor="middle">担当者</text>
+
+    <!-- お客さま -->
+    <rect class="tile" x="12.5" y="48.5" width="172" height="51" rx="10"/>
+    <text class="label" x="98.5" y="71" text-anchor="middle">問い合わせを送る</text>
+    <text class="note" x="98.5" y="89" text-anchor="middle">フォームから送信</text>
+    <rect class="tile" x="12.5" y="270.5" width="172" height="51" rx="10"/>
+    <text class="label" x="98.5" y="293" text-anchor="middle">回答を受け取る</text>
+    <text class="note" x="98.5" y="311" text-anchor="middle">メールで届く</text>
+
+    <!-- 自動処理。工程が進むほど塗りを濃くする -->
+    <rect class="tone-1" x="239" y="48" width="173" height="52" rx="10"/>
+    <text class="label" x="325.5" y="71" text-anchor="middle">内容で振り分け</text>
+    <text class="note" x="325.5" y="89" text-anchor="middle">料金・不具合・その他</text>
+    <rect class="tone-2" x="239" y="122" width="173" height="52" rx="10"/>
+    <text class="label" x="325.5" y="145" text-anchor="middle">過去の回答を検索</text>
+    <text class="note" x="325.5" y="163" text-anchor="middle">似た問い合わせを探す</text>
+    <rect class="tone-3" x="239" y="196" width="173" height="52" rx="10"/>
+    <text class="label" x="325.5" y="219" text-anchor="middle">回答案を作成</text>
+    <text class="note" x="325.5" y="237" text-anchor="middle">検索結果から下書き</text>
+
+    <!-- 担当者。強調は人が判断する1か所だけ -->
+    <rect class="tile" x="466.5" y="196.5" width="172" height="51" rx="10"/>
+    <text class="label" x="552.5" y="219" text-anchor="middle">回答案を確認</text>
+    <text class="note" x="552.5" y="237" text-anchor="middle">事実と言い回しを直す</text>
+    <rect class="fill-focal" x="466" y="270" width="173" height="52" rx="10"/>
+    <text class="label on-fill" x="552.5" y="293" text-anchor="middle">送信を判断</text>
+    <text class="note on-fill" x="552.5" y="311" text-anchor="middle">送るか保留か決める</text>
+  </g>
+
+  <path class="rule" d="M0.5 429.5 H682.5"/>
+  <text class="tag mono" x="16" y="455">FIG</text>
+  <text class="caption" x="88" y="455">振り分けから回答案までは自動で進み、送るかどうかは担当者が決める。</text>
+</svg>

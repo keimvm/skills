@@ -1,0 +1,118 @@
+<!-- Zone tiles example, tile style (wide 862 + phone 300). Uses brief.css figure classes only. -->
+<figure class="fig">
+  <p class="fig-title">問い合わせに回答が届くまで</p>
+  <p class="fig-lede">自動で進む工程と、担当者が受け持つ工程の境界</p>
+  <svg class="fig-wide" viewBox="0 0 862 337" role="img" aria-label="お客さまが問い合わせを送ると、自動処理が内容で振り分け、過去の回答を検索し、回答案を作る。担当者は回答案を確認し、送信するかを判断する。送信したものだけがお客さまに届く。">
+    <!-- Zones: x=0, 298, 596 (266 wide, 32 apart); tiles 12 inside, 242 wide. Each zone covers only the rows it takes part in -->
+    <rect class="zone" x="0.5" y="0.5" width="265" height="336" rx="14"/>
+    <rect class="zone" x="298.5" y="0.5" width="265" height="262" rx="14"/>
+    <rect class="zone" x="596.5" y="148.5" width="265" height="188" rx="14"/>
+
+    <!-- Lines before tiles. Rows at y=48, 122, 196, 270 (52 tall, 74 pitch) -->
+    <path class="pipe" d="M255 74 H302"/>
+    <path class="head" d="M302 70 L310 74 L302 78 Z"/>
+    <path class="pipe" d="M431 101 V114"/>
+    <path class="head" d="M427 113 L431 121 L435 113 Z"/>
+    <path class="pipe" d="M431 175 V188"/>
+    <path class="head" d="M427 187 L431 195 L435 187 Z"/>
+    <path class="pipe" d="M553 222 H600"/>
+    <path class="head" d="M600 218 L608 222 L600 226 Z"/>
+    <path class="pipe" d="M729 249 V262"/>
+    <path class="head" d="M725 261 L729 269 L733 261 Z"/>
+    <path class="pipe" d="M607 296 H262"/>
+    <path class="head" d="M262 292 L254 296 L262 300 Z"/>
+    <text class="note" x="431" y="288" text-anchor="middle">送信したものだけ</text>
+    <path class="level" d="M133.5 108 V262"/>
+    <text class="sub" x="145" y="189">回答を待つ</text>
+
+    <!-- Zone names -->
+    <rect class="fill-ink" x="12" y="12" width="76" height="24" rx="12"/>
+    <text class="pill-text on-fill" x="50" y="28.5" text-anchor="middle">お客さま</text>
+    <rect class="fill-ink" x="310" y="12" width="76" height="24" rx="12"/>
+    <text class="pill-text on-fill" x="348" y="28.5" text-anchor="middle">自動処理</text>
+    <rect class="fill-ink" x="608" y="160" width="64" height="24" rx="12"/>
+    <text class="pill-text on-fill" x="640" y="176.5" text-anchor="middle">担当者</text>
+
+    <!-- Customer -->
+    <rect class="tile" x="12.5" y="48.5" width="241" height="51" rx="10"/>
+    <text class="label" x="133" y="71" text-anchor="middle">問い合わせを送る</text>
+    <text class="note" x="133" y="89" text-anchor="middle">フォームから送信</text>
+    <rect class="tile" x="12.5" y="270.5" width="241" height="51" rx="10"/>
+    <text class="label" x="133" y="293" text-anchor="middle">回答を受け取る</text>
+    <text class="note" x="133" y="311" text-anchor="middle">メールで届く</text>
+
+    <!-- Automation: tones deepen as the work progresses -->
+    <rect class="tone-1" x="310" y="48" width="242" height="52" rx="10"/>
+    <text class="label" x="431" y="71" text-anchor="middle">内容で振り分け</text>
+    <text class="note" x="431" y="89" text-anchor="middle">料金・不具合・その他</text>
+    <rect class="tone-2" x="310" y="122" width="242" height="52" rx="10"/>
+    <text class="label" x="431" y="145" text-anchor="middle">過去の回答を検索</text>
+    <text class="note" x="431" y="163" text-anchor="middle">似た問い合わせを探す</text>
+    <rect class="tone-3" x="310" y="196" width="242" height="52" rx="10"/>
+    <text class="label" x="431" y="219" text-anchor="middle">回答案を作成</text>
+    <text class="note" x="431" y="237" text-anchor="middle">検索結果から下書き</text>
+
+    <!-- Staff: the one focal tile is the human decision -->
+    <rect class="tile" x="608.5" y="196.5" width="241" height="51" rx="10"/>
+    <text class="label" x="729" y="219" text-anchor="middle">回答案を確認</text>
+    <text class="note" x="729" y="237" text-anchor="middle">事実と言い回しを直す</text>
+    <rect class="fill-focal" x="608" y="270" width="242" height="52" rx="10"/>
+    <text class="label on-fill" x="729" y="293" text-anchor="middle">送信を判断</text>
+    <text class="note on-fill" x="729" y="311" text-anchor="middle">送るか保留か決める</text>
+  </svg>
+  <svg class="fig-tall" viewBox="0 0 300 757" role="img" aria-label="お客さまが問い合わせを送ると、自動処理が内容で振り分け、過去の回答を検索し、回答案を作る。担当者は回答案を確認し、送信するかを判断する。送信したものだけがお客さまに届く。">
+    <!-- Zones stacked full width; tiles x=12, 276 wide. The customer zone repeats at the end so the reply runs straight down -->
+    <rect class="zone" x="0.5" y="0.5" width="299" height="110" rx="14"/>
+    <rect class="zone" x="0.5" y="134.5" width="299" height="260" rx="14"/>
+    <rect class="zone" x="0.5" y="418.5" width="299" height="186" rx="14"/>
+    <rect class="zone" x="0.5" y="644.5" width="299" height="112" rx="14"/>
+
+    <path class="pipe" d="M150 101 V174"/>
+    <path class="head" d="M146 173 L150 181 L154 173 Z"/>
+    <path class="pipe" d="M150 235 V248"/>
+    <path class="head" d="M146 247 L150 255 L154 247 Z"/>
+    <path class="pipe" d="M150 309 V322"/>
+    <path class="head" d="M146 321 L150 329 L154 321 Z"/>
+    <path class="pipe" d="M150 383 V458"/>
+    <path class="head" d="M146 457 L150 465 L154 457 Z"/>
+    <path class="pipe" d="M150 519 V532"/>
+    <path class="head" d="M146 531 L150 539 L154 531 Z"/>
+    <path class="pipe" d="M150 593 V684"/>
+    <path class="head" d="M146 683 L150 691 L154 683 Z"/>
+    <text class="note" x="162" y="629">送信したものだけ</text>
+
+    <rect class="fill-ink" x="12" y="12" width="76" height="24" rx="12"/>
+    <text class="pill-text on-fill" x="50" y="28.5" text-anchor="middle">お客さま</text>
+    <rect class="tile" x="12.5" y="48.5" width="275" height="51" rx="10"/>
+    <text class="label" x="150" y="71" text-anchor="middle">問い合わせを送る</text>
+    <text class="note" x="150" y="89" text-anchor="middle">フォームから送信</text>
+
+    <rect class="fill-ink" x="12" y="146" width="76" height="24" rx="12"/>
+    <text class="pill-text on-fill" x="50" y="162.5" text-anchor="middle">自動処理</text>
+    <rect class="tone-1" x="12" y="182" width="276" height="52" rx="10"/>
+    <text class="label" x="150" y="205" text-anchor="middle">内容で振り分け</text>
+    <text class="note" x="150" y="223" text-anchor="middle">料金・不具合・その他</text>
+    <rect class="tone-2" x="12" y="256" width="276" height="52" rx="10"/>
+    <text class="label" x="150" y="279" text-anchor="middle">過去の回答を検索</text>
+    <text class="note" x="150" y="297" text-anchor="middle">似た問い合わせを探す</text>
+    <rect class="tone-3" x="12" y="330" width="276" height="52" rx="10"/>
+    <text class="label" x="150" y="353" text-anchor="middle">回答案を作成</text>
+    <text class="note" x="150" y="371" text-anchor="middle">検索結果から下書き</text>
+
+    <rect class="fill-ink" x="12" y="430" width="64" height="24" rx="12"/>
+    <text class="pill-text on-fill" x="44" y="446.5" text-anchor="middle">担当者</text>
+    <rect class="tile" x="12.5" y="466.5" width="275" height="51" rx="10"/>
+    <text class="label" x="150" y="489" text-anchor="middle">回答案を確認</text>
+    <text class="note" x="150" y="507" text-anchor="middle">事実と言い回しを直す</text>
+    <rect class="fill-focal" x="12" y="540" width="276" height="52" rx="10"/>
+    <text class="label on-fill" x="150" y="563" text-anchor="middle">送信を判断</text>
+    <text class="note on-fill" x="150" y="581" text-anchor="middle">送るか保留か決める</text>
+
+    <rect class="fill-ink" x="12" y="656" width="76" height="24" rx="12"/>
+    <text class="pill-text on-fill" x="50" y="672.5" text-anchor="middle">お客さま</text>
+    <rect class="tile" x="12.5" y="692.5" width="275" height="51" rx="10"/>
+    <text class="label" x="150" y="715" text-anchor="middle">回答を受け取る</text>
+    <text class="note" x="150" y="733" text-anchor="middle">メールで届く</text>
+  </svg>
+  <figcaption><span class="fig-no">FIG 5</span>振り分けから回答案までは自動で進み、送るかどうかは担当者が決める。</figcaption>
+</figure>

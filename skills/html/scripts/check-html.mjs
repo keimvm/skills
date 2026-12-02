@@ -171,14 +171,18 @@ export function checkHtml(source, { baseDir } = {}) {
     for (const src of missingImages(source, baseDir)) ng.push(`image not found: ${src}`);
   }
 
-  // v2 figures follow the svg skill's style: 1px lines, small marks and type, colors from brief.css tokens.
+  // v2 figures follow the svg skill's styles: line figures (1px lines, small marks and type) or tile figures
+  // (flat rounded tiles in tone steps), both with colors from brief.css tokens.
   if (v2) {
     const figs = body.match(/<svg\b[\s\S]*?<\/svg>/gi) ?? [];
     // The figure classes of the earlier slide-style template are no longer defined and render as black fills.
     const old = figs.filter((svg) => /class=["'][^"']*\b(?:s-deep|s-ink|s-[1-4]|s-tile|s-line|s-arrow|on-deep|on-light)\b/.test(svg)).length;
     if (old) ng.push(`${old} figure(s) use removed classes (.s-deep, .s-1 to .s-4, .s-tile, .on-light, …); redraw them with .node, .wire, .label and the other figure classes in brief.css`);
-    const decorated = figs.filter((svg) => /<(?:linear|radial)Gradient\b|<filter\b|\bfilter=|\bmarker-(?:start|end|mid)=|<rect\b[^>]*\brx=["']?[1-9]/i.test(svg)).length;
-    if (decorated) warn.push(`${decorated} figure(s) use gradients, shadows, markers, or rounded boxes; draw with 1px lines, small marks, and open chevron arrows instead`);
+    // Tile-style figures round their regions, tiles, and pills; any other rounded rect is a decorated box.
+    const tileRect = /\bclass=["'][^"']*\b(?:zone|panel|tile|tone-[1-3]|fill-ink|fill-focal)\b/;
+    const decorated = figs.map((svg) => svg.replace(/<rect\b[^>]*>/gi, (r) => (tileRect.test(r) ? '' : r)))
+      .filter((svg) => /<(?:linear|radial)Gradient\b|<filter\b|\bfilter=|\bmarker-(?:start|end|mid)=|<rect\b[^>]*\brx=["']?[1-9]/i.test(svg)).length;
+    if (decorated) warn.push(`${decorated} figure(s) use gradients, shadows, markers, or rounded boxes; draw with 1px lines, small marks, and open chevron arrows, or round only the tile-style parts (.zone, .panel, .tile, .tone-1 to .tone-3, .fill-ink, .fill-focal) with flat fills`);
     // Literal colors skip the dark-mode switch of the tokens.
     const literal = figs.filter((svg) => /\b(?:fill|stroke|stop-color)\s*[=:]\s*["']?\s*(?:#|rgb|hsl)/i.test(svg)).length;
     if (literal) warn.push(`${literal} figure(s) hardcode colors; use the figure classes or var(--…) tokens so dark mode works`);

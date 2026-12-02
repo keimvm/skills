@@ -28,6 +28,10 @@ disable-model-invocation: true
   - Tightened the gap between sentences in a paragraph, shortened the space above the footer, gave
     figure captions the darker `--ink-2` (with `FIG` numbers in `--faint`), and moved `.toc` into a
     fixed left rail on screens `1240px` and wider.
+  - Added tile figures after the `svg` skill's "面の図": flat rounded zones, panels, and tiles in warm-gray
+    tone steps with one `--focal-fill` answer tile (`.zone`, `.panel`, `.tile`, `.tone-1` to `.tone-3`,
+    `.fill-ink`, `.fill-focal`, `.pipe`, `.head`), the `assets/examples/zone-tiles.html` example, and a
+    checker exception for rounded corners on those parts only.
   - Fixed visible defects: strict Japanese line breaking, phrase-based breaks in table headings and row
     labels, row headers (`th scope="row"`) styled like body cells, three-card grids that never leave
     one card alone in a row, and a styled `details`/`summary` disclosure.
@@ -155,7 +159,7 @@ Built-in classes in `brief.css` (theme: `data-brief="light"`, which switches to 
 - **Layout & surfaces**: `.hero > .hero-in` (`.kicker`, `h1`, `.sub`, `.meta`), `.wrap` (`940px` max), `nav.toc` (a fixed left rail at `>= 1240px`; keep it a direct child of `.wrap`), `section` (`.eyebrow`, `h2`, `p.lead`, `h3`), `.grid > .card` (`> h4` + `.card-body`; `.card.muted` for secondary), `.callout` (pale wash), `.table-wrap > table` (`thead` + `tbody`), `p.note` (caption under table), `blockquote`, `details > summary` (hairline disclosure rows with a `+`/`−` marker), `footer`.
 - **Inline & prose**: `<span class="sent">` (block sentence with a small gap; paragraphs keep a larger gap), `.tag.t-new` (accent label, for the one new item), `.tag.t-fact` (gray label), `code`, `pre > code`.
 - **Figure frame**: `figure.fig` > `p.fig-title`, `p.fig-lede`, `svg.fig-wide` (body `862` wide) + `svg.fig-tall` (body `300` wide, shown at `<= 767px`), `figcaption` (`span.fig-no` + conclusion).
-- **SVG figure parts**: text `.label`, `.note`, `.sub`, `.eyebrow`, `.metric`, `.focal-text`, `.mono`; lines `.wire` (paths and chevrons), `.flow` (the emphasized path), `.spine`, `.rule`, `.level` (dashed reference); marks `.node`, `.node-focal`, `.halo`, `.ring`, `.tick`, `.gem`; objects `.wall`, `.water`, `.surface`, `.area`, `.bar-base`, `.bar-focal`. Details in [figures.md](references/figures.md).
+- **SVG figure parts**: text `.label`, `.note`, `.sub`, `.eyebrow`, `.metric`, `.focal-text`, `.mono`; lines `.wire` (paths and chevrons), `.flow` (the emphasized path), `.spine`, `.rule`, `.level` (dashed reference); marks `.node`, `.node-focal`, `.halo`, `.ring`, `.tick`, `.gem`; objects `.wall`, `.water`, `.surface`, `.area`, `.bar-base`, `.bar-focal`. Tile figures: regions `.zone`, `.panel`; tiles `.tile`, `.tone-1` to `.tone-3`, `.fill-focal`, `.fill-ink` (pills) with `.on-fill` and `.pill-text`; lines `.pipe`, `.pipe-focal` with filled arrowheads `.head`, `.head-focal`. Details in [figures.md](references/figures.md).
 
 ## Design contract
 
@@ -188,8 +192,9 @@ Follow [figures.md](references/figures.md): decide the question and its answer f
 
 - **Simple vs. complex**: Draw simple figures inline, opening at most the one matching example under `assets/examples/`. For complex or quality-critical figures (branching node flows, state comparisons, dense figures, or when the user asks for visual verification), read [figure-delegation.md](references/figure-delegation.md) and give each figure its own subagent, in parallel when subagents are available.
 - **Coverage & prose balance**: Every page requires at least one `<svg>` or `<img>` (opt out with `<meta name="brief-figures" content="none">` only when a figure truly adds nothing, such as a verbatim message). With 3+ `<section>`s, put figures in more than half of them (about 2–4 figures per page), pairing each figure with **at least 150 characters of prose in the section** and **at most one `<p>` (2–3 sentences) immediately after `<figure>`**.
-- **Right shape per content**: A timeline for steps and owners, a node flow for branches and loops, a cross-section for states under conditions, zero-based bars for quantities. Never repeat the exact same SVG element sequence across figures (`WARN`), and do not draw plain bullet lists or tables as SVGs. Draw inferred/unconfirmed elements dashed and labeled. For multi-week schedules, use the monthly calendar in [layout-patterns.md](references/layout-patterns.md).
-- **Style & SVG safety**: Marks and type instead of boxes, 1px lines with open chevron arrows, `--focal` on one concept per figure, no gradients, shadows, markers, rounded boxes, or literal colors (`WARN`). Draw the body `862` wide with a `300`-wide `.fig-tall` version for phones (`WARN` when a figure wider than `420` has none). Keep every `<rect>` and `<text>` inside the `viewBox` and avoid overlapping labels or lines crossing labels.
+- **Line or tile figure**: Draw line figures by default. Use a tile figure (rounded tiles in tone steps inside dashed zones or washed panels) for an overview, responsibility or layer boundaries, or a side-by-side comparison of setups, and when the user asks for that look. Never mix the two in one figure.
+- **Right shape per content**: A timeline for steps and owners, a node flow for branches and loops, a cross-section for states under conditions, zero-based bars for quantities, zones and tiles for who handles which part of a flow. Never repeat the exact same SVG element sequence across figures (`WARN`), and do not draw plain bullet lists or tables as SVGs. Draw inferred/unconfirmed elements dashed and labeled. For multi-week schedules, use the monthly calendar in [layout-patterns.md](references/layout-patterns.md).
+- **Style & SVG safety**: Line figures use marks and type instead of boxes and 1px lines with open chevron arrows; tile figures use flat rounded tiles and 1.5px lines with filled arrowheads. Both put `--focal` on one concept per figure and use no gradients, shadows, markers, or literal colors (`WARN`); rounded corners are allowed only on the tile-figure parts. Draw the body `862` wide with a `300`-wide `.fig-tall` version for phones (`WARN` when a figure wider than `420` has none). Keep every `<rect>` and `<text>` inside the `viewBox` and avoid overlapping labels or lines crossing labels.
 
 ## Delivery checklist
 

@@ -1,6 +1,13 @@
 # Figures
 
-Inline SVG figures follow the editorial style of the `svg` skill (adapted from the inline figures A–D of [this claude.dev article](https://claude.dev/blog/solving-code-review-at-anthropic/#the-life-of-a-change)). Structure is carried by type hierarchy, small marks, 1px lines, and white space, not by boxes and color. `brief.css` already defines every class below, with light and dark values, so a figure needs no `<style>` of its own.
+Inline SVG figures follow the editorial style of the `svg` skill (adapted from the inline figures A–D of [this claude.dev article](https://claude.dev/blog/solving-code-review-at-anthropic/#the-life-of-a-change)). `brief.css` already defines every class below, with light and dark values, so a figure needs no `<style>` of its own.
+
+There are two ways to draw, sharing the frame, tokens, type hierarchy, and single accent:
+
+- **Line figures** (default): structure carried by type hierarchy, small marks, 1px lines, and white space, not by boxes and color. Use them when the reader must follow exact order, branches, states, or quantities (timeline, node flow, cross-section, bars).
+- **Tile figures**: items in flat rounded tiles, steps shown by tone depth, grouping by dashed zones or washed panels. Use them for overviews, responsibility or layer boundaries, and side-by-side comparisons of two or three setups, where "what belongs to which group" is the point. See [Tile figures](#tile-figures-zones-panels-tiles).
+
+Never mix the two in one figure. A page may use both. The rules below are for line figures unless a section says otherwise.
 
 ## Decide what to draw
 
@@ -23,7 +30,7 @@ The title (`.fig-title`) says what is drawn, the lede (`.fig-lede`) gives scope 
 - **One accent**: Build in warm grays. Use `--focal` (`.node-focal`, `.gem`, `.flow`, `.focal-text`, `.bar-focal`) for exactly one concept per figure: the answer (the human decision, the new value, the concluding path). Make the same distinction readable by mark shape or label too.
 - **1px lines**: `fill="none"`, round joins and caps. Draw arrows as an open chevron path at the end of the line, never `marker`. Give marks a paper halo (`.node` has one; `.halo` behind custom marks) and stop lines short of them.
 - **Short words**: Labels are noun phrases or short verb phrases, notes one line (two at most), legends and path conditions a few words.
-- **Never**: gradients, shadows, filters, rounded boxes, thick outlines, pictorial icons, or literal colors (`check-html.mjs` warns).
+- **Never**: gradients, shadows, filters, `marker`, rounded boxes (except the tile-figure parts), thick outlines, pictorial icons, or literal colors (`check-html.mjs` warns).
 - **Lines mean one thing each**: arrows for flow or transition, dashed (`.level`, or `stroke-dasharray="3 3"`) for references, pass-through, or waiting. Prefer a short word next to the object over a legend; add a legend only when mark types differ, in one row at the bottom left, using the marks themselves.
 
 ## Frame and sizes
@@ -62,7 +69,7 @@ The HTML frame carries the title, lede, and caption band; each SVG holds only th
 
 ## Composition types
 
-Start from the closest type's dimensions; for a subject that fits none, borrow only how columns and row pitch are fixed. Complete inline `<figure class="fig">` examples (both `862`-wide `.fig-wide` and `300`-wide `.fig-tall`, using `brief.css` classes only) live under `assets/examples/`. **Open only the single example matching the type you are drawing**—never read all four examples upfront.
+Start from the closest type's dimensions; for a subject that fits none, borrow only how columns and row pitch are fixed. Complete inline `<figure class="fig">` examples (both `862`-wide `.fig-wide` and `300`-wide `.fig-tall`, using `brief.css` classes only) live under `assets/examples/`. **Open only the single example matching the type you are drawing**—never read all the examples upfront.
 
 | Type | Best for | Inline example |
 | --- | --- | --- |
@@ -70,6 +77,7 @@ Start from the closest type's dimensions; for a subject that fits none, borrow o
 | Node flow | Branches, merges, and loops | [node-flow.html](../assets/examples/node-flow.html) |
 | Cross-section and layers | States under conditions, layered boundaries | [cross-section.html](../assets/examples/cross-section.html) |
 | Before/after bars | Zero-based quantity comparisons | [before-after-bars.html](../assets/examples/before-after-bars.html) |
+| Zones and tiles (tile figure) | Responsibility or layer boundaries and the flow across them | [zone-tiles.html](../assets/examples/zone-tiles.html) |
 
 ### Timeline (steps, owners, states)
 
@@ -134,10 +142,60 @@ Nodes are `r="5.5"` circles; a different kind of step (decision, exception) is a
 <path class="rule" d="M0 76.5 H862"/>
 ```
 
+## Tile figures (zones, panels, tiles)
+
+Example: [zone-tiles.html](../assets/examples/zone-tiles.html). Same frame, tokens, one accent, and dark-mode behavior as line figures; flat fills only (no gradients, shadows, filters, or `marker`).
+
+| Part | Class | Use |
+| --- | --- | --- |
+| Zone | `.zone` (`rx="14"`) | Dashed boundary of an owner, system, or layer; no fill |
+| Panel | `.panel` (`rx="14"`) | Washed group for one option or state in a comparison |
+| Name pill | `.fill-ink` (24 tall, `rx="12"`) + text `.pill-text.on-fill` | Name of a zone or panel, at its top left |
+| Plain tile | `.tile` (`rx="10"`) | Entry, receiver, or supporting item |
+| Step tiles | `.tone-1` → `.tone-3` | Deepen along progress or depth; never more than three steps |
+| Answer tile | `.fill-focal` + text `.on-fill` | The one answer of the figure |
+| Lines | `.pipe` + `.head` | Flow; only the emphasized path uses `.pipe-focal` + `.head-focal` |
+
+- All pills are `.fill-ink`. Spend `--focal` on either the answer tile or one path, not both.
+- Tile text is `.label` (first line) and `.note` (second line), centered. Do not put `.sub` on `.tone-2` or deeper (too little contrast); use it only in the open space of a zone.
+
+Dimensions (wide body `862`):
+
+- Tiles: 52 tall for two lines (baselines 23 and 41 below the top), 40 tall for one line (baseline 25). Keep 12px or more on each side of the text; cut words if the estimate overflows.
+- Zones and panels: 12px inner padding. The pill sits 12px in from the top left (top `y+12`, 24 tall); the first tile 12px below the pill.
+- Stacked tiles step 74px (22px gaps). Leave 40px or more between tiles side by side, and run the arrow through that gap.
+- Three zones: 266 wide, 32 apart (`x=0, 298, 596`), tiles 12 inside and 242 wide. Two panels: 415 wide, 32 apart, with only an arrowhead between them.
+- A zone covers only the rows its owner takes part in; rows it skips stay outside as open space. Join a waiting gap inside a zone with a dashed `.level` line.
+- Outlined rects (`.tile`, `.zone`) sit on `.5` coordinates with width and height reduced by 1; fill-only tiles use integers.
+- Arrows: 1.5px lines with right-angle bends, starting 1px outside the source edge and ending at the arrowhead base. Arrowheads are filled triangles drawn as separate paths, 8 long and 8 wide, tip on the target edge. Route returns through open space outside the zones or between tile rows; put conditions as centered `.note` 8px above the line.
+
+```xml
+<path class="pipe" d="M255 74 H302"/>
+<path class="head" d="M302 70 L310 74 L302 78 Z"/>             <!-- right; tip x=310 is the tile's left edge -->
+<path class="pipe" d="M431 101 V114"/>
+<path class="head" d="M427 113 L431 121 L435 113 Z"/>          <!-- down -->
+<rect class="fill-ink" x="310" y="12" width="76" height="24" rx="12"/>
+<text class="pill-text on-fill" x="348" y="28.5" text-anchor="middle">自動処理</text>
+<rect class="tone-1" x="310" y="48" width="242" height="52" rx="10"/>
+<text class="label" x="431" y="71" text-anchor="middle">内容で振り分け</text>
+<text class="note" x="431" y="89" text-anchor="middle">料金・不具合・その他</text>
+```
+
+**Comparison panels**: put two `.panel`s side by side, each with a pill and tiles stacked on the same rows so matching items line up; only the changed result takes a deeper tone or `.fill-focal`. Between the panels place one right-pointing arrowhead (12 long, 16 wide) and no line. On phones stack the panels and point the arrowhead down.
+
+```xml
+<!-- body height 240; the arrowhead sits at the panels' vertical center -->
+<rect class="panel" x="0" y="0" width="415" height="240" rx="14"/>
+<rect class="panel" x="447" y="0" width="415" height="240" rx="14"/>
+<path class="head" d="M425 112 L437 120 L425 128 Z"/>
+```
+
+**Phone body**: stack zones or panels full width (`300`) with tiles `x=12`, 276 wide, and arrows straight down the center. When a return path would span the whole figure, repeat the receiving zone at the end and run the arrow down into it, as in the example.
+
 ## Simple and complex figures
 
 - **Simple** (a linear few-step timeline, straightforward before/after bars): draw it inline in the page draft, opening at most the one matching example, and skip browser render checks.
-- **Complex or quality-critical** (a node flow with branches, merges, or loops; a cross-section or layered state comparison; a dense figure with many elements or conditions; or the user asks for visual verification or extra figure quality): follow [figure-delegation.md](figure-delegation.md) to hand each figure to its own subagent, or to draw and check it yourself when subagents are unavailable.
+- **Complex or quality-critical** (a node flow with branches, merges, or loops; a cross-section or layered state comparison; a tile figure with zones or a return path; a dense figure with many elements or conditions; or the user asks for visual verification or extra figure quality): follow [figure-delegation.md](figure-delegation.md) to hand each figure to its own subagent, or to draw and check it yourself when subagents are unavailable.
 
 ## Before handing over
 
