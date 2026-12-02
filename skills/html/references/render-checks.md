@@ -1,6 +1,6 @@
 # Browser render checks
 
-Run these checks in a browser **only** when a page adds custom layout mechanisms not covered by `brief.css` (calendars, custom CSS grids, dense multi-branch SVGs), when verifying a complex figure delegated to a subagent (see [figures.md](figures.md)), or when debugging a reported visual defect. Standard pages built from `brief.css` components need only `scripts/check-html.mjs`.
+Run these checks in a browser **only** when a page adds custom layout mechanisms not covered by `brief.css` (calendars, custom CSS grids, dense multi-branch SVGs), when verifying a complex figure (see [figure-delegation.md](figure-delegation.md)), or when debugging a reported visual defect. Standard pages built from `brief.css` components need only `scripts/check-html.mjs`.
 
 ## Contrast across the page
 
