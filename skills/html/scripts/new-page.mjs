@@ -203,7 +203,7 @@ ${inlineBriefCss(css)}
       </svg>
       <figcaption><span class="fig-no">FIG 1</span>図から読み取れる結論を一文で書く。</figcaption>
     </figure>
-    <p><span class="sent">図が何を示し、そこから何が言えるかを二、三文で書く。</span><span class="sent">たとえば三つの工程のうち、人が判断する最後の工程だけを強調色のひし形にして、そこが要点だと一目で分かるようにする。</span><span class="sent">ほかの工程は小さな印と文字だけで示し、箱で囲まない。</span></p>
+    <p>図が何を示し、そこから何が言えるかを二、三文で書く。たとえば三つの工程のうち、人が判断する最後の工程だけを強調色のひし形にして、そこが要点だと一目で分かるようにする。ほかの工程は小さな印と文字だけで示し、箱で囲まない。</p>
     <div class="table-wrap"><table>
       <thead><tr><th>項目</th><th>内容</th></tr></thead>
       <tbody><tr><td>案A</td><td>42</td></tr><tr><td>案B</td><td>24</td></tr></tbody>

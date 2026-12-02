@@ -53,11 +53,7 @@ body{
   font-feature-settings:"palt" 1;overflow-wrap:anywhere;line-break:strict;
 }
 .wrap{max-width:940px;margin:0 auto;padding:0 max(22px,env(safe-area-inset-left))}
-/* Sentences in a paragraph sit close together; paragraphs keep a clearly larger gap */
 .wrap p{margin:14px 0}
-.sent{display:block}
-.sent+.sent{margin-top:.2em}
-li .sent+.sent{margin-top:.1em}
 .wrap a{color:var(--ink);text-decoration-color:var(--faint);text-underline-offset:.2em}
 .wrap a:hover{text-decoration-color:var(--ink)}
 a:focus-visible{outline:2px solid var(--focal);outline-offset:3px}

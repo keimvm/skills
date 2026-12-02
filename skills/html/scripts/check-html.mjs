@@ -287,27 +287,57 @@ export function checkHtml(html, { baseDir } = {}) {
   const coined = prose.match(/[一-龠ぁ-んァ-ヶ]{1,6}の係|本番への?配置|未配置|配置(後|直後|待ち|しました|します|する)/g);
   if (coined) warn.push(`${coined.length} phrase(s) rename an established IT term ("${coined[0]}"); write "デプロイ", "Lambda" or the product name as engineers say it`);
   if (parenHeads.length) warn.push(`${parenHeads.length} heading(s) carry a parenthetical ("${parenHeads[0].slice(0, 30)}"); keep the title to one short phrase and move the detail into the text`);
-  // Japanese becomes hard to read as soon as two sentences run together in one block, so in Japanese text
-  // any two sentences joined without a break are flagged (paragraphs, list items, table cells).
-  // Full stops inside brackets do not end a sentence. English keeps the looser paragraph limit.
+  // Paragraphs hold one cohesive point (2–4 sentences) without per-sentence line breaks.
+  // Flag sentence-by-sentence breaks (<br> after 。 or legacy .sent spans), runs of three or more
+  // one-sentence <p> tags, and blocks that pack five or more sentences into one wall of text.
   const sentenceEnds = (s) => {
     let depth = 0, ends = 0;
     [...s].forEach((ch, i) => {
       if ('「（(『【'.includes(ch)) depth++;
       else if ('」）)』】'.includes(ch)) depth = Math.max(0, depth - 1);
-      else if (ch === '。' && depth === 0 && s.slice(i + 1).trim()) ends++;
+      else if ('。！？'.includes(ch) && depth === 0 && s.slice(i + 1).trim()) ends++;
     });
     return ends;
   };
-  const unbroken = [...body.replace(/<svg[\s\S]*?<\/svg>/gi, (m) => ' '.repeat(m.length))
-    .matchAll(/<(p|li|td|dd)\b[^>]*>((?:(?!<\/?(?:p|li|td|dd|ul|ol|div)\b)[\s\S])*)/gi)]
-    .flatMap((m) => m[2].replace(/<br\s*\/?>|<span class="sent">/gi, '\n').replace(/<[^>]+>/g, '').split('\n')
-      .map((text) => ({ index: m.index, text: text.trim() })))
-    .filter(({ text }) => {
-      if (/[\u3040-\u30ff\u4e00-\u9fff]/.test(text)) return text.length >= 60 && sentenceEnds(text) >= 1;
-      return text.length >= 600 && (text.match(/[.!?](?=\s|$)/g) ?? []).length >= 5;
+  const proseBody = body
+    .replace(/<svg\b[\s\S]*?<\/svg>/gi, (m) => ' '.repeat(m.length))
+    .replace(/<(blockquote|footer)\b[\s\S]*?<\/\1>/gi, (m) => ' '.repeat(m.length));
+  const blocks = [...proseBody
+    .matchAll(/<(p|li|td|dd)\b[^>]*>((?:(?!<\/?(?:p|li|td|th|tr|table|dd|dt|dl|ul|ol|div|section|figure)\b)[\s\S])*)/gi)]
+    .map((m) => ({ index: m.index, html: m[2], text: m[2].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim() }));
+  const hasSentenceBreak = (inner) => {
+    const afterBr = inner.match(/[。！？][」）)』】]*(?:<\/[a-z0-9]+>)*\s*<br\s*\/?>([\s\S]*)/i)?.[1];
+    if (afterBr && afterBr.replace(/<[^>]+>/g, '').trim()) return true;
+    const afterSent = inner.match(/<span\b[^>]*\bclass=["']sent["'][^>]*>[\s\S]*?<\/span>\s*<span\b[^>]*\bclass=["']sent["'][^>]*>([\s\S]*)/i)?.[1];
+    return Boolean(afterSent && afterSent.replace(/<[^>]+>/g, '').trim());
+  };
+  const lineBroken = blocks.filter(({ html }) => hasSentenceBreak(html));
+  if (lineBroken.length) {
+    warn.push(`${lineBroken.length} block(s) break lines after sentences (first one in "${sectionAt(body, lineBroken[0].index)}"); keep related sentences flowing together and break only between <p> paragraphs where the topic shifts`);
+  }
+  const isSingleJapaneseSentence = (fragment) => {
+    const t = fragment.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    return /[\u3040-\u30ff\u4e00-\u9fff]/.test(t) && /[。！？][」）)』】]*$/.test(t) && sentenceEnds(t) === 0;
+  };
+  const singleSentenceRuns = [...proseBody.matchAll(/<p\s*>(?:(?!<\/p>)[\s\S])*<\/p>(?:\s*(?:<!--[\s\S]*?-->\s*)*<p\s*>(?:(?!<\/p>)[\s\S])*<\/p>){2,}/gi)]
+    .filter((m) => {
+      let run = 0;
+      for (const p of m[0].matchAll(/<p\s*>((?:(?!<\/p>)[\s\S])*)<\/p>/gi)) {
+        run = isSingleJapaneseSentence(p[1]) ? run + 1 : 0;
+        if (run >= 3) return true;
+      }
+      return false;
     });
-  if (unbroken.length) warn.push(`${unbroken.length} block(s) run sentences together without a break (first one in "${sectionAt(body, unbroken[0].index)}"); in Japanese, break the line after each sentence or split the paragraph or item`);
+  if (singleSentenceRuns.length) {
+    warn.push(`${singleSentenceRuns.length} run(s) of three or more one-sentence <p> tags (first one in "${sectionAt(body, singleSentenceRuns[0].index)}"); merge sentences on the same point into cohesive 2–4 sentence paragraphs`);
+  }
+  const longBlocks = blocks.filter(({ text }) => {
+    if (/[\u3040-\u30ff\u4e00-\u9fff]/.test(text)) return text.length >= 300 && sentenceEnds(text) >= 4;
+    return text.length >= 600 && (text.match(/[.!?](?=\s|$)/g) ?? []).length >= 5;
+  });
+  if (longBlocks.length) {
+    warn.push(`${longBlocks.length} block(s) pack five or more sentences into one paragraph or item (first one in "${sectionAt(body, longBlocks[0].index)}"); group 2–4 related sentences per paragraph and start a new <p> where the topic shifts`);
+  }
   const tables = (source.match(/<table\b/gi) ?? []).length;
   if (tables > 5) warn.push(`${tables} tables; more than five usually means the structure, not the content, is heavy`);
   // Busy sections: a long table or list usually means rows were appended after each round of feedback.

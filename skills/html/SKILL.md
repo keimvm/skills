@@ -62,7 +62,7 @@ Set `lang` to the page's language, and start the `<title>` and the file name wit
 <div class="wrap">
   <div class="callout">
     <p><b>背景と結論</b></p>
-    <p><span class="sent">なぜこの資料があるかと、その結論を書く。</span><span class="sent">次に決めることや行動があれば添える。</span></p>
+    <p>なぜこの資料があるかと、その結論を書く。次に決めることや行動があれば添える。</p>
   </div>
 
   <nav class="toc">
@@ -79,7 +79,7 @@ Set `lang` to the page's language, and start the `<title>` and the file name wit
     <figure class="fig">
       <!-- title, lede, wide and phone SVG bodies, caption: see references/figures.md -->
     </figure>
-    <p><span class="sent">図が何を示しているかを書く。</span><span class="sent">そこから何が言えるかを続ける。</span></p>
+    <p>図が何を示しているかを書く。そこから何が言えるかを続ける。</p>
     <div class="grid">
       <div class="card"><h4>カードの題</h4><div class="card-body"><p>要点を1〜2文で書く。</p></div></div>
       <div class="card muted"><h4>従来案や補足</h4><div class="card-body"><p>脇役は muted に置く。</p></div></div>
@@ -115,7 +115,7 @@ The checker measures most of the limits below, so meeting them in the first draf
 
 - Explain the subject. Do not address the reader or narrate your own work ("let me", "I tried"). In Japanese, write です・ます and join related facts in one sentence (〜で、〜ので) rather than stacking one-fact sentences.
 - Make Japanese prose clear, natural, and graceful: keep each subject close to its verb, avoid stacked particles or monotonous endings, and use plain verbs instead of translated or padded phrasing (〜することが可能, 〜を行う).
-- In Japanese, give every sentence its own line: wrap each sentence of a `<p>`, `<li>`, `<td>`, or `<dd>` in `<span class="sent">…</span>`, or break with `<br>` in a tight cell. Two or three sentences make a paragraph.
+- Keep paragraphs cohesive: run the 2–4 sentences that develop one point together in a single `<p>`, and start a new `<p>` only where the meaning or topic shifts. Do not break lines after each sentence (`。`) with `<br>` or spans in `<p>`, `<li>`, `<td>`, or `<dd>`, and do not split connected sentences into one-sentence `<p>` tags.
 - Emphasize with `<b>`, never Markdown `**`.
 - Say what the reader actually does instead of promising that something stays 〜のまま, and keep IT terms as engineers say them (デプロイ, Lambda) instead of coining translations.
 - A heading is one short noun phrase: no parentheticals (a weekday mark such as （金） is fine) and no questions. A Japanese question anywhere else ends with ？.

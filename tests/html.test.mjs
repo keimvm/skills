@@ -85,3 +85,30 @@ test('a page without data-brief is rejected', () => {
   const { ng } = checkHtml(page({ body: figure }).replace(' data-brief="light"', ''));
   assert.ok(ng.some((line) => line.includes('no data-brief attribute')));
 });
+
+test('cohesive Japanese paragraphs pass while per-sentence breaks and walls of text warn', () => {
+  const jaPage = (prose) => injectBrief(page({
+    body: `<section id="s1"><h2>概要</h2>${prose}${figure}</section>`,
+  }).replace('lang="en"', 'lang="ja"'));
+
+  const cohesive = jaPage(`
+    <p>背景として「従来の手順では確認が漏れる。」という課題があり、作業の手戻りが発生していました。そこで自動検証を導入し、変更のたびに結果記録を残す構成へ切り替えました。これにより確認の手間を減らしながら品質を保てます。</p>
+    <p>次の段階では運用手順書を更新し、チーム全体へ展開します。</p>
+    <div class="table-wrap"><table><thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody><tr><td>費用</td><td>月額：8,000円<br>初期費用：0円</td></tr></tbody></table></div>
+    <blockquote><p>引用の一文目です。<br>引用の二文目です。</p></blockquote>`);
+  assert.deepEqual(checkHtml(cohesive), { ng: [], warn: [] });
+  assert.deepEqual(checkHtml(briefSkeleton({ title: 'Brief' })), { ng: [], warn: [] });
+
+  const brBroken = jaPage(`<p>${'あ'.repeat(80)}です。<br>${'い'.repeat(80)}ます。</p>`);
+  assert.ok(checkHtml(brBroken).warn.some((w) => w.includes('break lines after sentences')));
+
+  const sentBroken = jaPage(`<p><span class="sent">${'あ'.repeat(80)}です。</span><span class="sent">${'い'.repeat(80)}ます。</span></p>`);
+  assert.ok(checkHtml(sentBroken).warn.some((w) => w.includes('break lines after sentences')));
+
+  const choppy = jaPage('<p>一文目の説明です。</p><p>二文目の説明です。</p><p>三文目の説明です。</p>' + `<p>${'う'.repeat(130)}ます。</p>`);
+  assert.ok(checkHtml(choppy).warn.some((w) => w.includes('three or more one-sentence <p> tags')));
+
+  const wall = jaPage(`<p>${Array.from({ length: 5 }, (_, i) => `${'え'.repeat(65)}${i + 1}です。`).join('')}</p>`);
+  assert.ok(checkHtml(wall).warn.some((w) => w.includes('pack five or more sentences')));
+});
