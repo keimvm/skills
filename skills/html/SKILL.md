@@ -34,7 +34,8 @@ disable-model-invocation: true
     checker exception for rounded corners on those parts only.
   - Fixed visible defects: strict Japanese line breaking, phrase-based breaks in table headings and row
     labels, row headers (`th scope="row"`) styled like body cells, three-card grids that never leave
-    one card alone in a row, and a styled `details`/`summary` disclosure.
+    one card alone in a row, and a styled `details`/`summary` disclosure.  - Added `assets/toc.js`, which `new-page.mjs` inlines on pages with a `nav.toc` so the contents
+    highlight the section being read (`aria-current`), with a hairline marker on the wide-screen rail.
 -->
 
 # Create HTML
@@ -51,7 +52,7 @@ Turn the user's content into one complete, calm, readable `.html` file that open
    - **Comparison**: `.table-wrap > table` when 3+ options share criteria (criteria in column 1, options across columns; highlight one recommendation only if supported). For two versions, use Before/After.
    - **Timeline / workflow**: Ordered vertical steps (use `departure → arrival` ranges only for transit; write milestones/starts as single times).
    - **Specialized layouts**: Read **only** the matching section of [layout-patterns.md](references/layout-patterns.md) when building an action proposal for a decision meeting, paired source/commentary review, Before/After diff, inline `.decide` decision request, review checklist / multi-item answer collector, live screen-share agenda, single-screen interactive drill/quiz, monthly or time-axis calendar, or multi-stream schedule coordination.
-3. **Write the HTML draft without inlining CSS**: Write `<file.html>` directly from the v2 skeleton below using `/* {{BRIEF_CSS}} */` (no build step, JS framework, CDN, external font, or analytics). Read [figures.md](references/figures.md) before drawing the first figure. Do **not** read `assets/brief.css` or `scripts/new-page.mjs` unless extending them, and read [design-rules.md](references/design-rules.md) **only** when adding custom `<style>` rules beyond `brief.css`.
+3. **Write the HTML draft without inlining CSS**: Write `<file.html>` directly from the v2 skeleton below using `/* {{BRIEF_CSS}} */` (no hand-written scripts, build step, JS framework, CDN, external font, or analytics). Read [figures.md](references/figures.md) before drawing the first figure. Do **not** read `assets/brief.css` or `scripts/new-page.mjs` unless extending them, and read [design-rules.md](references/design-rules.md) **only** when adding custom `<style>` rules beyond `brief.css`.
 4. **Inject `brief.css` and run static checks in one step**:
    ```bash
    node <skill-dir>/scripts/new-page.mjs --inject <file.html> && node <skill-dir>/scripts/check-html.mjs <file.html>
@@ -156,7 +157,7 @@ Start `<title>` and the file name with the specific scope of the page. Keep page
 ```
 
 Built-in classes in `brief.css` (theme: `data-brief="light"`, which switches to dark colors automatically under `prefers-color-scheme: dark`):
-- **Layout & surfaces**: `.hero > .hero-in` (`.kicker`, `h1`, `.sub`, `.meta`), `.wrap` (`940px` max), `nav.toc` (a fixed left rail at `>= 1240px`; keep it a direct child of `.wrap`), `section` (`.eyebrow`, `h2`, `p.lead`, `h3`), `.grid > .card` (`> h4` + `.card-body`; `.card.muted` for secondary), `.callout` (pale wash), `.table-wrap > table` (`thead` + `tbody`), `p.note` (caption under table), `blockquote`, `details > summary` (hairline disclosure rows with a `+`/`−` marker), `footer`.
+- **Layout & surfaces**: `.hero > .hero-in` (`.kicker`, `h1`, `.sub`, `.meta`), `.wrap` (`940px` max), `nav.toc` (a fixed left rail at `>= 1240px`; keep it a direct child of `.wrap`; `new-page.mjs` inlines `assets/toc.js` before `</body>` so the link of the section being read is highlighted), `section` (`.eyebrow`, `h2`, `p.lead`, `h3`), `.grid > .card` (`> h4` + `.card-body`; `.card.muted` for secondary), `.callout` (pale wash), `.table-wrap > table` (`thead` + `tbody`), `p.note` (caption under table), `blockquote`, `details > summary` (hairline disclosure rows with a `+`/`−` marker), `footer`.
 - **Inline & prose**: `<span class="sent">` (block sentence with a small gap; paragraphs keep a larger gap), `.tag.t-new` (accent label, for the one new item), `.tag.t-fact` (gray label), `code`, `pre > code`.
 - **Figure frame**: `figure.fig` > `p.fig-title`, `p.fig-lede`, `svg.fig-wide` (body `862` wide) + `svg.fig-tall` (body `300` wide, shown at `<= 767px`), `figcaption` (`span.fig-no` + conclusion).
 - **SVG figure parts**: text `.label`, `.note`, `.sub`, `.eyebrow`, `.metric`, `.focal-text`, `.mono`; lines `.wire` (paths and chevrons), `.flow` (the emphasized path), `.spine`, `.rule`, `.level` (dashed reference); marks `.node`, `.node-focal`, `.halo`, `.ring`, `.tick`, `.gem`; objects `.wall`, `.water`, `.surface`, `.area`, `.bar-base`, `.bar-focal`. Tile figures: regions `.zone`, `.panel`; tiles `.tile`, `.tone-1` to `.tone-3`, `.fill-focal`, `.fill-ink` (pills) with `.on-fill` and `.pill-text`; lines `.pipe`, `.pipe-focal` with filled arrowheads `.head`, `.head-focal`. Details in [figures.md](references/figures.md).

@@ -3,7 +3,8 @@
 //   Starter: node skills/html/scripts/new-page.mjs <out.html> --title "Title" [--theme light] [--force]
 //   Inject:  node skills/html/scripts/new-page.mjs --inject <file.html> [...]
 // In --inject mode, replaces /* {{BRIEF_CSS}} */ (or injects <style> before </head>) idempotently
-// so the author can draft the HTML without reading or regenerating brief.css.
+// so the author can draft the HTML without reading or regenerating brief.css. Pages with a nav.toc
+// also get assets/toc.js (contents highlight that follows scrolling) inlined before </body>.
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +24,25 @@ export function compactBriefCss(css = briefCss()) {
 /** Theme names defined in brief.css, from its :root[data-brief="..."] blocks. */
 export function briefThemes(css = briefCss()) {
   return [...new Set([...css.matchAll(/:root\[data-brief="([a-z0-9-]+)"\]\s*\{/g)].map((m) => m[1]))];
+}
+
+export function tocJs() {
+  return readFileSync(path.join(here, '..', 'assets', 'toc.js'), 'utf8');
+}
+
+/** toc.js without comments or indentation. */
+export function compactTocJs(js = tocJs()) {
+  return js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
+}
+
+const TOC_SCRIPT = /<script data-brief-toc>[\s\S]*?<\/script>\n?/;
+
+/** Inline toc.js before </body> when the page has a .toc; replaces an earlier copy so updates apply. */
+export function injectToc(source, js = tocJs()) {
+  const stripped = source.replace(TOC_SCRIPT, '');
+  if (!/<nav\b[^>]*class="[^"]*\btoc\b/i.test(stripped)) return stripped;
+  if (!/<\/body>/i.test(stripped)) throw new Error('missing </body> tag for the contents script');
+  return stripped.replace(/<\/body>/i, () => `<script data-brief-toc>\n${compactTocJs(js)}\n</script>\n</body>`);
 }
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -49,7 +69,7 @@ export function injectBrief(source, css = briefCss()) {
       throw new Error('missing /* {{BRIEF_CSS}} */ placeholder or </head> tag');
     }
   }
-  return out;
+  return injectToc(out);
 }
 
 /** The starter page. The body is a sample to replace: context, contents, one section with cards, a figure and a table. */
@@ -57,7 +77,7 @@ export function briefSkeleton({ title, theme = DEFAULT_BRIEF_THEME }) {
   const css = briefCss();
   if (!briefThemes(css).includes(theme)) throw new Error(`unknown theme: ${theme} (available: ${briefThemes(css).join(', ')})`);
   const t = esc(title);
-  return `<!doctype html>
+  return injectToc(`<!doctype html>
 <html lang="ja" data-brief="${theme}">
 <head>
 <meta charset="utf-8">
@@ -145,7 +165,7 @@ ${compactBriefCss(css)}
 </div>
 </body>
 </html>
-`;
+`);
 }
 
 function main(argv) {
