@@ -15,7 +15,7 @@ README はスキルの利用者向けとし、用途・インストール・呼�
   - `description` は空にせず、用途と使用場面を 1024 文字以内で記述する。
 - スキル本文は簡潔にし、必要な手順と期待する出力を記述する。
 - 補足ファイルや依存ツールは、必要になった時点で追加する。補足資料や実行スクリプトはスキル配下の `references/`、`scripts/`、`assets/` などに置き、`SKILL.md` から参照する。
-- スキルの追加・変更・改名・削除時は、README の「スキル一覧」「インストール」「使い方」も更新する。インストール例の `--skill <name> -g` と呼び出し例も揃える。
+- スキルの追加・変更・改名・削除時は、README の「スキル一覧」「インストール」「使い方」も更新する。インストール例の `--skill <name> -g` と呼び出し例も揃える。`development` 配下のスキルは `skills/development/README.md` も更新する。
 
 新規スキルは、以下をひな形に `skills/<skill-name>/SKILL.md` を作成する。frontmatter の詳細は [Agent Skills仕様](https://agentskills.io/specification) を参照する。
 
@@ -34,7 +34,7 @@ description: このスキルで何を行い、どのような依頼で使うか�
 
 - `html`、`svg`、`change-brief` には `disable-model-invocation: true` を付け、ユーザーが明示的に呼んだときだけ起動する前提にする。`change-brief` は日常の修正依頼で起動しないようにするため。
 - `development` 配下の `requirements-design`、`system-design`、`decision-review` は自動呼び出しも許可する（`SKILL.md` に `disable-model-invocation: true` を付けない）。
-- `development` 配下の4スキルはそれぞれ独立して単体でも組み合わせて使え、他スキルの実行や厳密な工程順序を前提にしない。既存の文書構成・Issue・PR（新規の既定候補は `docs/requirements.md`・`docs/design.md`）を正本として扱い、判断・文書作成を支援する（実装・設定変更・外部投稿・承認・マージ・デプロイ自体は別途依頼された範囲で行う）。
+- `development` 配下の4スキルはそれぞれ独立して使え、他スキルの実行や工程順序を前提にしない。利用者向けの使い分け・呼び出し方・成果物の管理先・共通方針は `skills/development/README.md` だけに書き、ルートの README からはリンクで参照する。
 
 ## html スキルの保守
 
