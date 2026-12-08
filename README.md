@@ -9,7 +9,7 @@ AIエージェントとの会話で、考えの整理や説明資料の作成に
 | [html](skills/html/SKILL.md) | メモ・調査・比較・計画などを、図を添えた読みやすい単一HTMLのブリーフにまとめる |
 | [svg](skills/svg/SKILL.md) | 文章やデータから、仕組み・判断・違いを目で追えるSVG図解を作る |
 | [requirements-design](skills/development/requirements-design/SKILL.md) | 新規プロダクトやシステム全体について、目的・利用者・範囲・受け入れ条件を簡潔な要求文書に整理する |
-| [system-design](skills/development/system-design/SKILL.md) | 目的・要求・既存実装から、技術選定・インフラ・検証・リリース・運用方針を簡潔な設計書にまとめる |
+| [system-design](skills/development/system-design/SKILL.md) | 要求と既存構成をもとに、技術スタックと選定理由、検証・リリース・復旧の方針を簡潔な設計書にまとめる |
 | [change-brief](skills/development/change-brief/SKILL.md) | 既存システムへの機能追加・不具合修正・改善を、変更範囲と受け入れ条件が明確な作業依頼にまとめる |
 | [decision-review](skills/development/decision-review/SKILL.md) | 設計案・変更・PR・リリースの根拠と影響を確かめ、推奨・未確認事項・次の確認方法を整理する |
 
@@ -43,7 +43,7 @@ Codexでは、会話に `$スキル名` と依頼内容を入力して呼び出�
 | `html` | `$html この調査メモを見やすいHTMLにまとめて` |
 | `svg` | `$svg 雨水タンクで水がたまるときと外に流れ出すときの違いを、1枚の図にして` |
 | `requirements-design` | `$requirements-design このアイデアの目的・範囲・受け入れ条件を整理して` |
-| `system-design` | `$system-design この要求と既存構成を踏まえ、技術選定からインフラ・開発運用までの方針を設計書にまとめて` |
+| `system-design` | `$system-design この要求と既存構成を踏まえて技術スタックを選び、主要な処理の流れと検証・運用の方針を短い設計書にまとめて` |
 | `change-brief` | `$change-brief この機能追加を既存コードに照らして、変更範囲と受け入れ条件が明確な作業依頼にして` |
 | `decision-review` | `$decision-review このPRをマージしてよいか判断するための材料を整理して` |
 
