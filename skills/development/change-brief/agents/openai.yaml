@@ -1,0 +1,13 @@
+interface:
+  display_name: change-brief
+  short_description: 既存システムへの変更を、範囲・制約・受け入れ条件が明確な依頼にする
+  default_prompt: $change-brief を使い、今回の変更を既存の設計と実装に照らし、範囲・制約・受け入れ条件が明確な作業依頼にまとめてください。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

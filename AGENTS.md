@@ -9,7 +9,7 @@ README はスキルの利用者向けとし、用途・インストール・呼�
 ## スキルの作成・編集
 
 - 応答・ドキュメント・スキル本文は日本語を基本とする。識別子・ファイル名・コマンドは英語のまま扱う。
-- スキルは `skills/<skill-name>/SKILL.md` に配置する。開発プロジェクトの開始時に使うスキル（`project-plan`、`software-spec`、`repo-workflow`）は `skills/project-start/<skill-name>/SKILL.md` にまとめる。`skills` CLI は入れ子のディレクトリも検出するため、インストール時のスキル名は変わらない。
+- スキルは `skills/<skill-name>/SKILL.md` に配置する。ソフトウェア開発の要求整理・設計・変更・判断を支援するスキル（`requirements-design`、`system-design`、`change-brief`、`decision-review`）は `skills/development/<skill-name>/SKILL.md` にまとめる。`skills` CLI は入れ子のディレクトリも検出するため、インストール時のスキル名は変わらない。
 - YAML frontmatter に `name` と `description` を記述する。
   - `name` はディレクトリ名と一致させ、英小文字・数字・ハイフンで 64 文字以内にする。先頭・末尾・連続のハイフンは使わない。
   - `description` は空にせず、用途と使用場面を 1024 文字以内で記述する。
@@ -32,9 +32,9 @@ description: このスキルで何を行い、どのような依頼で使うか�
 
 ## 呼び出しとスキル間の連携
 
-- すべてのスキルに `disable-model-invocation: true` を付け、ユーザーが明示的に呼んだときだけ起動する前提にする。
-- `project-start` 配下の3スキル（`project-plan`、`software-spec`、`repo-workflow`）は単体でも順番に組み合わせても使え、ほかのスキルは直接呼び出さず `docs/` の文書（`requirements.md`、`software-requirements.md`、`software-stack.md`、`repo-workflow.md`）を介して連携する。下流のスキルは上流の文書を参照して重複を避け、対話で上流の内容が変わったら該当文書も更新する。
-- `project-plan` と `software-spec` は文書の保存までを担当し、`repo-workflow` は設計文書の保存後にユーザーの確認を経て作業の土台（`AGENTS.md`・スクリプト・自動化設定など）の実装とコミットまで担当する。
+- `html` と `svg` には `disable-model-invocation: true` を付け、ユーザーが明示的に呼んだときだけ起動する前提にする。
+- `development` 配下の4スキル（`requirements-design`、`system-design`、`change-brief`、`decision-review`）は自動呼び出しも許可する（`SKILL.md` に `disable-model-invocation: true` を付けず、`agents/openai.yaml` も `allow_implicit_invocation: true` とする）。
+- `development` 配下の4スキルはそれぞれ独立して単体でも組み合わせて使え、他スキルの実行や厳密な工程順序を前提にしない。既存の文書構成・Issue・PR（新規の既定候補は `docs/requirements.md`・`docs/design.md`）を正本として扱い、判断・文書作成を支援する（実装・設定変更・外部投稿・承認・マージ・デプロイ自体は別途依頼された範囲で行う）。
 
 ## html スキルの保守
 

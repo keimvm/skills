@@ -1,0 +1,13 @@
+interface:
+  display_name: system-design
+  short_description: 要求と現状から、技術・インフラ・検証・運用を一貫して設計する
+  default_prompt: $system-design を使い、このプロジェクトの要求と現状に合う技術・インフラ・検証・運用の方針を、簡潔な設計書にまとめてください。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

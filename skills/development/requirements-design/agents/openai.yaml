@@ -1,0 +1,13 @@
+interface:
+  display_name: requirements-design
+  short_description: 目的・利用者・制約から、受け入れ条件が明確な要求を簡潔に整理する
+  default_prompt: $requirements-design を使い、目的・利用者・制約から、範囲と受け入れ条件が明確な要求を簡潔に整理してください。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true
