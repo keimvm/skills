@@ -32,8 +32,8 @@ description: このスキルで何を行い、どのような依頼で使うか�
 
 ## 呼び出しとスキル間の連携
 
-- `html` と `svg` には `disable-model-invocation: true` を付け、ユーザーが明示的に呼んだときだけ起動する前提にする。
-- `development` 配下の4スキル（`requirements-design`、`system-design`、`change-brief`、`decision-review`）は自動呼び出しも許可する（`SKILL.md` に `disable-model-invocation: true` を付けない）。
+- `html`、`svg`、`change-brief` には `disable-model-invocation: true` を付け、ユーザーが明示的に呼んだときだけ起動する前提にする。`change-brief` は日常の修正依頼で起動しないようにするため。
+- `development` 配下の `requirements-design`、`system-design`、`decision-review` は自動呼び出しも許可する（`SKILL.md` に `disable-model-invocation: true` を付けない）。
 - `development` 配下の4スキルはそれぞれ独立して単体でも組み合わせて使え、他スキルの実行や厳密な工程順序を前提にしない。既存の文書構成・Issue・PR（新規の既定候補は `docs/requirements.md`・`docs/design.md`）を正本として扱い、判断・文書作成を支援する（実装・設定変更・外部投稿・承認・マージ・デプロイ自体は別途依頼された範囲で行う）。
 
 ## html スキルの保守
