@@ -1,78 +1,100 @@
-<!-- Cross-section and layers: the same object under different conditions (line figure).
-  Repeat: draw the shape once per state with <g transform="translate(…)"> and change only what differs (water level, path). Keep orientation, scale, and reference height identical.
-  Reference: one dashed .level line across the panels, named once just above it.
-  Parts: outline .wall (1.5px), contents .water with a .surface boundary, and .flow only for the path that makes the difference.
-  Text: each panel's state (.label) and condition (.sub, 18.5 below) at its top left. Name parts with .sub right beside them; no leader lines.
-  Stacked layers (not drawn here): parallelograms filled var(--line-soft) and outlined var(--line), stepped 50, depth shown by slant only.
-    Pass-through paths are dashed, stopping points are r=4.5 accent dots, and secondary paths take opacity=".55".
-  Phone body: stack the panels with a .rule between them, each with its own .level line. -->
+<!-- Cross-section: compare two states against the same datum.
+  Duplicate the cutaway at x + 450 (phone y + 270), keeping the rim, base and outlet fixed.
+  Align .level with the inner lip at y=141.5. The surface starts 50 below it.
+  Draw the water first, then the cut wall. A dimension shows the gap, .flow traces the exit.
+  On phones keep the heights and type sizes, narrow the tank and label each datum. -->
 <figure class="fig">
   <p class="fig-title">雨水が流れ出す高さ</p>
-  <p class="fig-lede">雨水を入れ続けたときのタンクの断面。2つは同じタンク</p>
-  <svg class="fig-wide" viewBox="0 0 862 238" role="img" aria-label="同じタンクの断面を並べて比較している。1つ目は水面が側面の越流口の下端より低く、雨水はタンクにたまる。2つ目は水面が越流口の下端に達しており、それ以上の雨水は管を通って外へ流れ出る。">
-    <!-- Shared reference level across both panels -->
-    <path class="level" d="M2 144.5 H451"/>
-    <text class="sub" x="316" y="137">越流口の下端</text>
+  <p class="fig-lede">同じタンクに雨水が入り続けるときの断面図</p>
+  <svg class="fig-wide" viewBox="0 0 862 254" role="img" aria-label="水面が側面の越流口の下端より低いうちは、雨水はタンクにたまる。水面が下端に届くと、さらに入った雨水は管を通って外へ流れ出る。">
+    <path class="level" d="M23 141.5 H474"/>
+    <text class="sub" x="403" y="131" text-anchor="middle">越流口の下端</text>
 
-    <!-- Left: collecting -->
-    <text class="label" x="0" y="14">水がたまるとき</text>
-    <text class="sub" x="0" y="32.5">水面は越流口の下端より低い</text>
-    <path class="water" d="M1.75 190 H220.25 V224 Q220.25 229.25 215 229.25 H7 Q1.75 229.25 1.75 224 Z"/>
-    <path class="surface" d="M2 190.5 H220"/>
-    <path class="wall" d="M1 76 V224 Q1 230 7 230 H215 Q221 230 221 224 V144 H268 M221 76 V132 H268"/>
-    <path class="wire" d="M75 52 V84 M147 52 V84"/>
-    <path class="wire" d="M71.5 80 L75 84 L78.5 80 M143.5 80 L147 84 L150.5 80"/>
-    <text class="sub" x="160" y="66">雨水</text>
-    <text class="note" x="111" y="215" text-anchor="middle">たまった雨水</text>
+    <g>
+      <text class="index" x="8" y="16">01</text>
+      <text class="label" x="36" y="16">水がたまる</text>
+      <text class="sub" x="145" y="50" text-anchor="middle">雨水</text>
+      <path class="wire" d="M109.5 63.5 V101.5 M145.5 63.5 V101.5 M181.5 63.5 V101.5"/>
+      <path class="wire" d="M106 97.5 l3.5 4 3.5 -4 M142 97.5 l3.5 4 3.5 -4 M178 97.5 l3.5 4 3.5 -4"/>
 
-    <!-- Right: overflowing (same tank shifted by translate(450)) -->
-    <text class="label" x="450" y="14">水が流れ出すとき</text>
-    <text class="sub" x="450" y="32.5">水面が越流口の下端に届いた</text>
+      <path class="water" d="M23.5 191.5 H267.5 V229.5 L261.5 235.5 H29.5 L23.5 229.5 Z"/>
+      <path class="surface" d="M23.5 191.5 H267.5"/>
+      <path class="area" stroke="var(--mark)" d="M7.5 77.5 H23.5 V229.5 L29.5 235.5 H261.5 L267.5 229.5 V141.5 H343.5 V145.5 H277.5 V233.5 L265.5 245.5 H25.5 L13.5 233.5 V83.5 H7.5 Z
+        M267.5 77.5 H283.5 V83.5 H277.5 V123.5 H343.5 V127.5 H267.5 Z"/>
+      <path class="spine" d="M13.5 99.5 l10 -10 m-10 22 l10 -10 m-10 22 l10 -10
+        M267.5 99.5 l10 -10 m-10 22 l10 -10 m-10 22 l10 -10 M128.5 245.5 l10 -10 m2 10 l10 -10 m2 10 l10 -10"/>
+
+      <path class="wire" d="M216.5 145.5 V187.5 M213 149.5 l3.5 -4 3.5 4 M213 183.5 l3.5 4 3.5 -4"/>
+      <text class="note" x="202" y="171" text-anchor="end">水面との差</text>
+      <text class="note" x="145" y="218" text-anchor="middle">たまった雨水</text>
+    </g>
+
     <g transform="translate(450)">
-      <path class="water" d="M1.75 144 H220.25 V224 Q220.25 229.25 215 229.25 H7 Q1.75 229.25 1.75 224 Z"/>
-      <path class="surface" d="M2 144.5 H220"/>
-      <path class="wall" d="M1 76 V224 Q1 230 7 230 H215 Q221 230 221 224 V144 H268 M221 76 V132 H268"/>
-      <path class="wire" d="M75 52 V84 M147 52 V84"/>
-      <path class="wire" d="M71.5 80 L75 84 L78.5 80 M143.5 80 L147 84 L150.5 80"/>
-      <text class="sub" x="160" y="66">雨水</text>
-      <text class="sub" x="229" y="124">越流口</text>
-      <text class="note" x="111" y="192" text-anchor="middle">たまった雨水</text>
-      <path class="flow" d="M206 138 H280 Q294 138 294 152 V180"/>
-      <path class="flow" d="M290 176 L294 180 L298 176"/>
-      <text class="note focal-text" x="306" y="172">外へ</text>
+      <text class="index" x="8" y="16">02</text>
+      <text class="label" x="36" y="16">水が流れ出す</text>
+      <text class="sub" x="145" y="50" text-anchor="middle">雨水</text>
+      <path class="wire" d="M109.5 63.5 V101.5 M145.5 63.5 V101.5 M181.5 63.5 V101.5"/>
+      <path class="wire" d="M106 97.5 l3.5 4 3.5 -4 M142 97.5 l3.5 4 3.5 -4 M178 97.5 l3.5 4 3.5 -4"/>
+
+      <path class="water" d="M23.5 141.5 H267.5 V229.5 L261.5 235.5 H29.5 L23.5 229.5 Z"/>
+      <path class="surface" d="M23.5 141.5 H267.5"/>
+      <path class="area" stroke="var(--mark)" d="M7.5 77.5 H23.5 V229.5 L29.5 235.5 H261.5 L267.5 229.5 V141.5 H343.5 V145.5 H277.5 V233.5 L265.5 245.5 H25.5 L13.5 233.5 V83.5 H7.5 Z
+        M267.5 77.5 H283.5 V83.5 H277.5 V123.5 H343.5 V127.5 H267.5 Z"/>
+      <path class="spine" d="M13.5 99.5 l10 -10 m-10 22 l10 -10 m-10 22 l10 -10
+        M267.5 99.5 l10 -10 m-10 22 l10 -10 m-10 22 l10 -10 M128.5 245.5 l10 -10 m2 10 l10 -10 m2 10 l10 -10"/>
+
+      <text class="note" x="145" y="193" text-anchor="middle">たまった雨水</text>
+      <text class="sub" x="311" y="112" text-anchor="middle">越流口</text>
+      <circle class="node-focal" cx="267.5" cy="141.5" r="5"/>
+      <path class="flow" d="M267.5 141.5 Q274.5 134.5 289.5 134.5 H343.5 Q386.5 134.5 386.5 196.5"/>
+      <path class="flow" d="M382 191.5 l4.5 5 4.5 -5"/>
+      <text class="note focal-text" x="386" y="218" text-anchor="middle">外へ</text>
     </g>
   </svg>
-  <svg class="fig-tall" viewBox="0 0 300 496" role="img" aria-label="同じタンクの断面を上下に並べて比較している。上は水面が側面の越流口の下端より低く、雨水はタンクにたまる。下は水面が越流口の下端に達しており、それ以上の雨水は管を通って外へ流れ出る。">
-    <!-- Top: collecting -->
-    <text class="label" x="0" y="14">水がたまるとき</text>
-    <text class="sub" x="0" y="32.5">水面は越流口の下端より低い</text>
-    <path class="level" d="M2 144.5 H221"/>
-    <text class="sub" x="12" y="137">越流口の下端</text>
-    <path class="water" d="M1.75 190 H180.25 V224 Q180.25 229.25 175 229.25 H7 Q1.75 229.25 1.75 224 Z"/>
-    <path class="surface" d="M2 190.5 H180"/>
-    <path class="wall" d="M1 76 V224 Q1 230 7 230 H175 Q181 230 181 224 V144 H221 M181 76 V132 H221"/>
-    <path class="wire" d="M61 52 V84 M121 52 V84"/>
-    <path class="wire" d="M57.5 80 L61 84 L64.5 80 M117.5 80 L121 84 L124.5 80"/>
-    <text class="sub" x="133" y="66">雨水</text>
-    <text class="note" x="91" y="215" text-anchor="middle">たまった雨水</text>
+  <svg class="fig-tall" viewBox="0 0 300 524" role="img" aria-label="水面が側面の越流口の下端より低いうちは、雨水はタンクにたまる。水面が下端に届くと、さらに入った雨水は管を通って外へ流れ出る。">
+    <g>
+      <text class="index" x="8" y="16">01</text>
+      <text class="label" x="36" y="16">水がたまる</text>
+      <text class="sub" x="105" y="50" text-anchor="middle">雨水</text>
+      <path class="wire" d="M69.5 63.5 V101.5 M105.5 63.5 V101.5 M141.5 63.5 V101.5"/>
+      <path class="wire" d="M66 97.5 l3.5 4 3.5 -4 M102 97.5 l3.5 4 3.5 -4 M138 97.5 l3.5 4 3.5 -4"/>
 
-    <path class="rule" d="M0 246.5 H300"/>
+      <path class="level" d="M23.5 141.5 H187.5"/>
+      <text class="sub" x="37" y="131">越流口の下端</text>
+      <path class="water" d="M23.5 191.5 H187.5 V229.5 L181.5 235.5 H29.5 L23.5 229.5 Z"/>
+      <path class="surface" d="M23.5 191.5 H187.5"/>
+      <path class="area" stroke="var(--mark)" d="M7.5 77.5 H23.5 V229.5 L29.5 235.5 H181.5 L187.5 229.5 V141.5 H243.5 V145.5 H197.5 V233.5 L185.5 245.5 H25.5 L13.5 233.5 V83.5 H7.5 Z
+        M187.5 77.5 H203.5 V83.5 H197.5 V123.5 H243.5 V127.5 H187.5 Z"/>
+      <path class="spine" d="M13.5 99.5 l10 -10 m-10 22 l10 -10 m-10 22 l10 -10
+        M187.5 99.5 l10 -10 m-10 22 l10 -10 m-10 22 l10 -10 M88.5 245.5 l10 -10 m2 10 l10 -10 m2 10 l10 -10"/>
 
-    <!-- Bottom: overflowing (same tank shifted by translate(0 262)) -->
-    <g transform="translate(0 262)">
-      <text class="label" x="0" y="14">水が流れ出すとき</text>
-      <text class="sub" x="0" y="32.5">水面が越流口の下端に届いた</text>
-      <path class="water" d="M1.75 144 H180.25 V224 Q180.25 229.25 175 229.25 H7 Q1.75 229.25 1.75 224 Z"/>
-      <path class="surface" d="M2 144.5 H180"/>
-      <path class="wall" d="M1 76 V224 Q1 230 7 230 H175 Q181 230 181 224 V144 H221 M181 76 V132 H221"/>
-      <path class="wire" d="M61 52 V84 M121 52 V84"/>
-      <path class="wire" d="M57.5 80 L61 84 L64.5 80 M117.5 80 L121 84 L124.5 80"/>
-      <text class="sub" x="133" y="66">雨水</text>
-      <text class="sub" x="189" y="124">越流口</text>
-      <text class="note" x="91" y="192" text-anchor="middle">たまった雨水</text>
-      <path class="flow" d="M168 138 H232 Q246 138 246 152 V180"/>
-      <path class="flow" d="M242 176 L246 180 L250 176"/>
-      <text class="note focal-text" x="257" y="172">外へ</text>
+      <path class="wire" d="M154.5 145.5 V187.5 M151 149.5 l3.5 -4 3.5 4 M151 183.5 l3.5 4 3.5 -4"/>
+      <text class="note" x="140" y="171" text-anchor="end">水面との差</text>
+      <text class="note" x="105" y="218" text-anchor="middle">たまった雨水</text>
+    </g>
+
+    <path class="rule" d="M0 261.5 H300"/>
+    <g transform="translate(0 270)">
+      <text class="index" x="8" y="16">02</text>
+      <text class="label" x="36" y="16">水が流れ出す</text>
+      <text class="sub" x="105" y="50" text-anchor="middle">雨水</text>
+      <path class="wire" d="M69.5 63.5 V101.5 M105.5 63.5 V101.5 M141.5 63.5 V101.5"/>
+      <path class="wire" d="M66 97.5 l3.5 4 3.5 -4 M102 97.5 l3.5 4 3.5 -4 M138 97.5 l3.5 4 3.5 -4"/>
+
+      <text class="sub" x="37" y="131">越流口の下端</text>
+      <path class="water" d="M23.5 141.5 H187.5 V229.5 L181.5 235.5 H29.5 L23.5 229.5 Z"/>
+      <path class="surface" d="M23.5 141.5 H187.5"/>
+      <path class="area" stroke="var(--mark)" d="M7.5 77.5 H23.5 V229.5 L29.5 235.5 H181.5 L187.5 229.5 V141.5 H243.5 V145.5 H197.5 V233.5 L185.5 245.5 H25.5 L13.5 233.5 V83.5 H7.5 Z
+        M187.5 77.5 H203.5 V83.5 H197.5 V123.5 H243.5 V127.5 H187.5 Z"/>
+      <path class="spine" d="M13.5 99.5 l10 -10 m-10 22 l10 -10 m-10 22 l10 -10
+        M187.5 99.5 l10 -10 m-10 22 l10 -10 m-10 22 l10 -10 M88.5 245.5 l10 -10 m2 10 l10 -10 m2 10 l10 -10"/>
+
+      <text class="note" x="105" y="193" text-anchor="middle">たまった雨水</text>
+      <text class="sub" x="221" y="112" text-anchor="middle">越流口</text>
+      <circle class="node-focal" cx="187.5" cy="141.5" r="5"/>
+      <path class="flow" d="M187.5 141.5 Q194.5 134.5 209.5 134.5 H243.5 Q277.5 134.5 277.5 196.5"/>
+      <path class="flow" d="M273 191.5 l4.5 5 4.5 -5"/>
+      <text class="note focal-text" x="277" y="218" text-anchor="middle">外へ</text>
     </g>
   </svg>
   <figcaption><span class="fig-no">FIG 3</span>水面が越流口の下端に届くと、それ以上の雨水は外へ流れ出る。</figcaption>

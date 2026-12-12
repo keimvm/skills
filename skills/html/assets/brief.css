@@ -214,35 +214,45 @@ footer{margin:0;padding:24px 0 40px;border-top:1px solid var(--line-soft);font-s
    The frame is a raised plate: it rebinds --bg and --wash to --raised and --raised-wash, so halos,
    .tile fills and .panel fills inside the SVG match the plate with no change to the figure. */
 svg{width:100%;height:auto;display:block}
-.fig{--bg:var(--raised);--wash:var(--raised-wash);margin:36px 0;border:1px solid var(--line);background:var(--bg)}
-.wrap .fig .fig-title{margin:0;padding:16px 16px 0;font-size:18px;font-weight:500;line-height:1.45;color:var(--ink)}
-.wrap .fig .fig-lede{margin:3px 0 0;padding:0 16px;font-size:12.5px;line-height:1.6;color:var(--faint)}
-.fig svg{width:calc(100% - 32px);margin:20px 16px 18px}
-.fig figcaption{display:flex;gap:16px;align-items:baseline;margin:0;padding:12px 16px 14px;
-  border-top:1px solid var(--line-soft);font-size:14px;line-height:1.6;color:var(--ink-2)}
-.fig .fig-no{flex:none;min-width:56px;font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.03em;color:var(--faint)}
-.fig .fig-tall{display:none;max-width:400px}
+.fig{--bg:var(--raised);--wash:var(--raised-wash);--inset:16px;margin:36px 0;border:1px solid var(--line);background:var(--bg)}
+.wrap .fig .fig-title{margin:0;padding:18px var(--inset) 0;font-size:18px;font-weight:600;line-height:1.45;color:var(--ink);text-wrap:balance}
+.wrap .fig .fig-lede{margin:4px 0 0;padding:0 var(--inset);font-size:13.5px;line-height:1.6;color:var(--muted)}
+.fig svg{width:calc(100% - 2 * var(--inset));margin:26px auto 24px}
+.fig figcaption{display:flex;gap:14px;align-items:baseline;margin:0;padding:13px var(--inset) 14px;
+  border-top:1px solid var(--line-soft);font-size:14px;line-height:1.65;color:var(--ink-2)}
+.fig .fig-lede,.fig figcaption{word-break:auto-phrase;text-wrap:pretty}
+.fig .fig-no{display:inline-flex;align-items:center;gap:14px;flex:none;font-family:var(--mono);
+  font-size:12px;font-weight:500;letter-spacing:.06em;color:var(--muted)}
+.fig .fig-no::after{content:"";width:24px;border-top:1px solid var(--line)}
+.fig .fig-tall{display:none;max-width:368px}
 @media (max-width:767px){.fig .fig-wide{display:none}.fig .fig-tall{display:block}}
+@media (max-width:480px){
+  .fig svg{margin-block:20px}
+  .fig .fig-no::after{display:none}
+}
+/* Keep the 300-wide drawing at natural size as the column narrows. Reclaim
+   up to 6px of inner padding, then up to 10px of the page gutter on each side. */
+@media (max-width:378px){
+  .fig{--inset:clamp(10px,50vw - 173px,16px)}
+  .wrap>.fig,.wrap>section>.fig{margin-inline:clamp(-10px,50vw - 183px,0px)}
+}
 
-/* ══ Figure parts ══
-   Text: .eyebrow (section label), .label (main label), .note (explanation, condition, value),
-   .sub (one line under a label), .metric (bar label), .focal-text (the emphasized value), .mono.
-   Lines and marks: .wire (arrow and path), .flow (the emphasized path), .spine (timeline axis),
-   .rule (divider), .level (dashed reference), .node / .node-focal (marks with a paper halo),
-   .halo, .ring, .tick, .gem, .wall (object outline), .water / .surface (second hue), .area (region),
-   .bar-base / .bar-focal (bars). Use --focal for one concept per figure only. */
-svg text{font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+/* ══ Figure parts. See references/figures.md for the class guide. ══ */
+svg text{font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
 svg .mono{font-family:var(--mono)}
 svg .eyebrow{font-size:11.5px;font-weight:500;letter-spacing:.08em;fill:var(--ink-2)}
-svg .label{font-size:14px;font-weight:500;fill:var(--ink)}
+svg .index{font:500 12px var(--mono);letter-spacing:.06em;fill:var(--muted)}
+svg .label{font-size:14px;font-weight:600;fill:var(--ink)}
 svg .note{font-size:13px;fill:var(--ink-2)}
 svg .sub{font-size:12.5px;fill:var(--muted)}
 svg .metric{font-size:13px;font-weight:500;fill:var(--ink)}
-svg .focal-text{font-weight:500;fill:var(--focal)}
+svg .value{font-size:21px;font-weight:600;fill:var(--ink)}
+svg .focal-text{font-weight:600;fill:var(--focal-fill)}
 svg .wire{fill:none;stroke:var(--muted);stroke-linejoin:round;stroke-linecap:round}
 svg .flow{fill:none;stroke:var(--focal);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
 svg .spine{fill:none;stroke:var(--line)}
 svg .rule{fill:none;stroke:var(--line-soft)}
+svg .guide{fill:none;stroke:var(--line);stroke-dasharray:3 4}
 svg .level{fill:none;stroke:var(--muted);stroke-dasharray:3 3}
 svg .node{fill:var(--mark);stroke:var(--bg);stroke-width:2}
 svg .node-focal{fill:var(--focal);stroke:var(--bg);stroke-width:2}
@@ -257,13 +267,7 @@ svg .area{fill:var(--wash)}
 svg .bar-base{fill:var(--base)}
 svg .bar-focal{fill:var(--focal)}
 
-/* ══ Tile-style figure parts ("面の図") ══
-   Items sit in rounded tiles; tone steps show progress or depth, dashed zones and washed panels
-   show grouping. Flat fills only: no gradients, shadows, or markers.
-   Regions: .zone (dashed boundary, rx 14), .panel (washed group, rx 14).
-   Tiles: .tile (paper with a hairline, rx 10), .tone-1 to .tone-3 (light to deep), .fill-focal (the one answer),
-   .fill-ink (name pills, rx 12). Text on .fill-ink / .fill-focal: .on-fill; pill text: .pill-text.
-   Lines: .pipe / .pipe-focal (1.5px) with filled arrowheads .head / .head-focal. */
+/* ══ Tile figures. Place tone rules after .tile so they can share its outline. ══ */
 svg .zone{fill:none;stroke:var(--base);stroke-dasharray:4 4}
 svg .panel{fill:var(--wash)}
 svg .tile{fill:var(--bg);stroke:var(--line)}

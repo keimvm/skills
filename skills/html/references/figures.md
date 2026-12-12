@@ -1,86 +1,74 @@
 # Figures
 
-Inline SVG figures in an editorial style: structure comes from type hierarchy, small marks, thin lines, and white space, in warm grays with one accent. `brief.css` defines every class below with light and dark values, so a figure carries no `<style>` and no literal colors.
+Use inline SVG in the page's editorial style. Build structure with type, small marks, fine lines and open space. Use the classes in `brief.css` and its color tokens so both themes work without a figure stylesheet.
 
-## Decide what the figure proves
+## Pick the relationship to show
 
-Write down, one sentence each, the question the reader should be able to answer from the figure, and its answer. For "when does water flow out?" the answer is "when the surface reaches the lower edge of the overflow", so the figure must let the reader compare those two heights. Settle the positions, lengths, boundaries, and paths that prove the answer before boxing every noun in the source.
+Write the reader's question and its answer in one sentence each. For "when does water flow out?", the answer is "when the surface reaches the lower edge of the overflow". The evidence is the distance between two heights. Put them on a shared reference before adding any words.
 
-| The reader wants to know | Composition |
-| --- | --- |
-| At which stage who decides | Steps along one axis, with the owner and the condition right at the decision point. Align events that happen at the same time. |
-| What passes where and where it stops | Draw the layers or boundaries and follow one representative item from the entrance. Show pass, stop, and detour by where the line ends. |
-| How a result feeds the next decision | Find where inputs merge and which step receives the result. End the return arrow at that step and say what it returns. |
-| What changes when a condition changes | Keep orientation, viewpoint, and reference position identical across states, so the difference sits in the same place. |
-| How much quantities differ | One unit and one scale, each value next to its mark. Bars start at zero. Different units get separate axes. |
+Open **one** example, chosen by the relationship. Each starts with its construction and dimensions, then shows the complete figure at both widths. Reuse the geometry with the source's facts, units and conditions. Never invent a scale, order or causal link.
 
-When there is too much to show, follow one representative path or split the question into separate figures. Add no numbers, causes, or order that the source lacks, and state any explanatory assumption briefly.
-
-## Pick a type and open its example
-
-| Type | Use it for | Example |
+| Question | Composition | Example |
 | --- | --- | --- |
-| Timeline | Steps, owners, and states along one spine | [timeline.html](../assets/examples/timeline.html) |
-| Node flow | Branches, merges, and loops | [node-flow.html](../assets/examples/node-flow.html) |
-| Cross-section and layers | The same object under different conditions, layered boundaries | [cross-section.html](../assets/examples/cross-section.html) |
-| Before/after bars | Quantities compared from zero | [before-after-bars.html](../assets/examples/before-after-bars.html) |
-| Zones and tiles, comparison panels | Who handles which part of a flow; two or three setups side by side | [zone-tiles.html](../assets/examples/zone-tiles.html) |
+| When does someone intervene? | Timeline. Place milestones on one spine. Use equal spans for order and proportional spans for elapsed time. | [timeline.html](../assets/examples/timeline.html) |
+| Which condition sends an item down another path? | Conditional flow. Show a direct route, a detour and where each outcome ends. | [node-flow.html](../assets/examples/node-flow.html) |
+| Which tasks run together, and what has to be done again? | Parallel branches, a join and a return to a specific step. | [parallel-review.html](../assets/examples/parallel-review.html) |
+| What changes at a threshold? | Matched cross-sections. Keep the viewpoint, scale and datum fixed across states. | [cross-section.html](../assets/examples/cross-section.html) |
+| How do parts fit together? | Exploded layers and their assembled view, both drawn from the same coordinates. | [map-layers.html](../assets/examples/map-layers.html) |
+| How much did a measure change? | Paired bars from zero. Use one scale per unit, label values directly and align the differences. | [before-after-bars.html](../assets/examples/before-after-bars.html) |
+| Who owns each step, and where does work change hands? | Zones and tiles. Group steps by owner. For a comparison, align equivalent steps across panels. | [zone-tiles.html](../assets/examples/zone-tiles.html) |
 
-Open only the example for the type you are drawing. Each one starts with that type's columns, pitch, and parts, followed by a complete figure in both widths. For a subject that fits no type, borrow how the nearest type fixes its columns and row pitch.
-
-The first four are **line figures**, the default: no boxes, for when the reader must follow exact order, branches, states, or quantities. The last is a **tile figure**: flat rounded tiles in tone steps inside dashed zones or washed panels, for overviews, responsibility or layer boundaries, and side-by-side setups, where what belongs to which group is the point, or when the user asks for that look. A page may use both, but one figure never mixes them.
+Use a **line figure** by default. A mark and a short label are enough for a step. Draw an enclosure when the container or boundary matters. Use a **tile figure** for membership, responsibility or side-by-side setups, with flat tiles in dashed zones or washed panels. Keep one visual language within a figure.
 
 ## Frame and sizes
 
-The HTML frame carries the title, lede, and caption; each SVG holds only the figure body.
+The HTML frame carries the title, lede and conclusion. Each SVG holds just the drawing.
 
 ```html
 <figure class="fig">
-  <p class="fig-title">請求書が支払われるまで</p>
-  <p class="fig-lede">自動照合で済む請求書と、担当者の確認に回る請求書の分かれ目</p>
-  <svg class="fig-wide" viewBox="0 0 862 186" role="img" aria-label="…">…</svg>
-  <svg class="fig-tall" viewBox="0 0 300 300" role="img" aria-label="…">…</svg>
-  <figcaption><span class="fig-no">FIG 2</span>照合で差異が出た請求書と高額の請求書だけが、担当者の確認に回る。</figcaption>
+  <p class="fig-title">請求書の照合と支払予約</p>
+  <p class="fig-lede">発注書と金額・品目を照らし合わせる例</p>
+  <svg class="fig-wide" viewBox="0 0 862 236" role="img" aria-label="…">…</svg>
+  <svg class="fig-tall" viewBox="0 0 300 339" role="img" aria-label="…">…</svg>
+  <figcaption><span class="fig-no">FIG 2</span>照合で差が出た請求書と10万円以上の請求書は、担当者が確認する。</figcaption>
 </figure>
 ```
 
-- **Words.** The title says what is drawn, the lede gives scope or premise, and the caption states the conclusion in one line of 40 characters or fewer. Number figures `FIG 1`, `FIG 2`, … in page order.
-- **Wide body.** `viewBox="0 0 862 Hb"`, shown at its own size in the page column. The height follows the content; use the full width.
-- **Phone body.** Scaled to a phone, a wide drawing shrinks 14px labels to about 5px, so every figure wider than 420 also gets a `.fig-tall` body 300 wide, shown at 767px and below. Keep the type sizes and recompose instead: notes move under their labels, horizontal flows become one vertical column, legends stack. Each example shows how. Both bodies must mean the same.
-- **Coordinates.** Everything stays inside the `viewBox`. Put 1px horizontal and vertical lines on `.5` coordinates and keep other coordinates integer or `.5`.
-- **Paper.** The frame is a raised plate: inside it `var(--bg)` and `var(--wash)` already resolve to the plate's colors, so use those two for paper fills and never `--raised` directly.
+- The title names the subject, the lede gives the premise and the caption states the conclusion in up to 40 characters. Number figures in page order. Give both SVGs the same meaningful `aria-label` describing the relationship, including the decisive values or conditions.
+- Draw the wide body at 862 units, with a height fitted to the content. Anything wider than 420 also gets a 300-wide `.fig-tall` body for screens up to 767px. Recompose at the same type sizes. Move notes under labels, rotate a spine or stack views. Preserve parallel work, shared scales and return destinations.
+- Keep marks, arrow tips, strokes and text inside the `viewBox`. Put 1px horizontal and vertical strokes on half units where practical. Preserve exact proportions for data.
+- Inside the frame `var(--bg)` and `var(--wash)` resolve to the plate colors. Use them for paper and fills.
 
-## Drawing rules
+## Compose the drawing
 
-- **Columns and rows.** Limit the body's x coordinates to two or three columns and step rows at a constant pitch. Left-align marks, labels, notes, and legends on those columns.
-- **Type, not boxes.** Show a step or item with an 11–14px mark and a `.label`. Draw an enclosure only when the layer, container, or region itself means something.
-- **One accent.** Build in warm grays and spend `--focal` on exactly one concept per figure, the answer: the human decision, the new value, the concluding path. Make the same distinction readable from the mark's shape or the label too.
-- **Lines mean one thing each.** Arrows show flow or transition; dashed lines show a reference, pass-through, or waiting. Line-figure arrows are a 1px path ending in an open chevron drawn as a second path. Marks get a paper halo (`.node` has one built in; put `.halo` behind custom marks), and lines stop short of them.
-- **Short words.** Labels are noun phrases or short verb phrases, notes one line (two at most), conditions and legends a few words. Prefer a word next to the object over a legend; add a legend only when mark types differ, in one row at the bottom left, built from the marks themselves.
-- **Flat.** No gradients, shadows, filters, `marker`, thick outlines, pictorial icons, or literal colors, and no rounded corners outside the tile-figure parts. The checker warns on these.
+1. **Place the evidence first.** Establish an axis or a pair of aligned views. Give repeated units a common pitch, align like labels on one baseline and leave extra space between groups. Size columns for the longest label. Use spare width for comparisons, parallel tracks or a detail that explains the result.
+2. **Control emphasis.** Keep the supporting structure pale, the primary marks and names dark, and the warm accent on one idea. A change of shape, line weight or wording must identify it even without color. Reserve the second hue for material such as water. Avoid decoration, gradients, shadows, filters, `marker`, literal colors and rounded boxes outside the tile parts.
+3. **Label locally.** Place names by their marks and conditions on the outgoing segment they govern. Use a fine leader for a distant part, ending short of the object. Keep notes to one line or two. Use a small key made from the actual marks only when direct labeling would repeat words.
+4. **Budget for type.** Allow 1em per full-width character, about 0.6em per half-width character and at least 10px clear of adjacent columns and paths. Use one `<text>` per line, stepping Japanese baselines by 19px. Shorten or reflow crowded lines. Never shrink text or force it with `textLength`.
+
+## Complex drawings
+
+- **Flows.** Trace one item from entry to every possible exit. Distinguish alternatives (conditions on the fork) from parallel work (a shared start and an explicit join condition). Reserve a clear outside lane for feedback and end its arrow at the step that repeats. A waiting line has no arrow.
+- **Routing.** Order branches to avoid crossings. Put a dot only at a real junction. If independent lines must cross, break the secondary line at the crossing. Use consistent bends, with a short straight run into each arrow. Draw wires first, then marks with paper halos and an open gap to each arrow tip. Keep dashed references distinct from any labeled uncertainty.
+- **Physical structure.** Draw in local coordinates. Repeat a section with `<g transform="translate(…)">` or project each layer with the same matrix and a different offset. Align corresponding points with faint guides. Paint back to front and keep text outside scaled or skewed groups. Repeat small paths directly to preserve their styles.
+- **Density.** Keep interacting parts together. If paths still compete with labels, pair an overview with a close-up, repeating the same landmarks and terms. Split independent questions into separate figures.
 
 ## Classes
 
-| Kind | Class | Use |
-| --- | --- | --- |
-| Text | `.label` | Main label of a step or item, 14px / 500 |
-| | `.note` | Note, condition, legend, value, 13px |
-| | `.sub` | One line under a label, 12.5px, lighter |
-| | `.eyebrow` | Group heading inside the figure, 11.5px, tracked. English-only: add `.mono`, uppercase, `font-size="11"` |
-| | `.metric` | Bar name and the emphasized bar value, 13px / 500 |
-| | `.focal-text` | Added to a size class for the one emphasized value or condition |
-| Lines | `.wire` | Paths and their chevrons, 1px |
-| | `.flow` | The one emphasized path, 1.5px accent |
-| | `.spine`, `.rule`, `.level` | Timeline axis, divider, dashed reference |
-| Marks | `.node`, `.node-focal` | Filled mark and its accent variant |
-| | `.halo`, `.ring`, `.tick`, `.gem` | Parts of composed marks: paper disc, outline circle, check or arc stroke, accent diamond |
-| Objects | `.wall`, `.water`, `.surface`, `.area` | Object outline (1.5px), second-hue contents and their boundary, washed region |
-| | `.bar-base`, `.bar-focal` | Bars |
-| Tile figures | `.zone`, `.panel`, `.tile`, `.tone-1` to `.tone-3`, `.fill-focal`, `.fill-ink`, `.on-fill`, `.pill-text`, `.pipe`, `.pipe-focal`, `.head`, `.head-focal` | Explained at the top of zone-tiles.html |
-
-- Estimate text width at 1em per Japanese character or full-width mark and 0.6em per half-width character: eight 14px Japanese characters take 112px. Keep 10px or more between text and a line or the next column. When the estimate overflows, cut words rather than shrink type.
-- Place one `<text>` per line and break lines by hand; Japanese lines step 19px. Never stretch text with `textLength`.
-- `<use>` copies can lose class styles, so redraw a repeated shape inside `<g transform>`.
+| Class | Use |
+| --- | --- |
+| `.label`, `.note`, `.sub` | Main name (14px, 600), explanation or condition (13px), secondary line (12.5px) |
+| `.index`, `.eyebrow`, `.mono` | Step number (12px mono), tracked group name (11.5px), monospaced text |
+| `.metric`, `.value`, `.focal-text` | Bar value (13px), key number or change (21px), accent added to a text class |
+| `.wire`, `.flow` | Path and separate open chevron (1px), emphasized route (1.5px) |
+| `.spine`, `.rule`, `.guide`, `.level` | Axis, divider, faint dashed alignment, stronger dashed reference |
+| `.node`, `.node-focal` | Filled mark with paper halo, neutral or accent |
+| `.halo`, `.ring`, `.tick`, `.gem` | Paper disc, outline circle, check or arc, accent diamond |
+| `.wall`, `.water`, `.surface`, `.area` | Object outline, translucent contents, surface, washed region |
+| `.bar-base`, `.bar-focal` | Baseline and emphasized bars |
+| `.zone`, `.panel`, `.tile`, `.tone-1` to `.tone-3` | Dashed boundary, washed group, outlined tile, increasing depth |
+| `.fill-focal`, `.fill-ink`, `.on-fill`, `.pill-text` | Accent or dark fill, contrasting text on either, group name pill text |
+| `.pipe`, `.head`, `.pipe-focal`, `.head-focal` | Tile connector and filled arrowhead, neutral or accent |
 
 ## Simple and complex figures
 
@@ -100,4 +88,4 @@ Ask for the finished `<figure class="fig">…</figure>` fragment only, without e
 ## Before handing over
 
 - Hide the caption and point at the evidence for the opening question on the figure itself: follow a branch to both ends, a comparison to both values or references. Where the reader would need the prose to understand it, fix the layout or the labels.
-- Check numbers, units, directions, and conditions against the source.
+- Trace each branch, join and return in both widths. Check the numbers, units, directions and conditions against the source and the accessible description.

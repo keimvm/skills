@@ -44,7 +44,7 @@
   };
   const quote = (el, max = 24) => `"${el.textContent.trim().replace(/\s+/g, ' ').slice(0, max)}"`;
 
-  // Figure labels: outside the viewBox, out of their box, overlapping, on a line, or low contrast on a fill.
+  // Figure geometry, label placement and contrast.
   const figures = () => {
     const out = new Set();
     document.querySelectorAll('svg').forEach((svg, i) => {
@@ -67,10 +67,11 @@
         .map((el) => ({ el, text: quote(el), box: boxOf(el) }));
       const rects = [...svg.querySelectorAll('rect')].map(boxOf);
       const vb = svg.viewBox.baseVal;
+      const outside = ({ x, y, r = x, b = y }) => vb.width && (
+        x < vb.x - 0.5 || y < vb.y - 0.5 || r > vb.x + vb.width + 0.5 || b > vb.y + vb.height + 0.5
+      );
       labels.forEach(({ text, box }, at) => {
-        if (vb.width && (box.x < vb.x - 0.5 || box.y < vb.y - 0.5 || box.r > vb.x + vb.width + 0.5 || box.b > vb.y + vb.height + 0.5)) {
-          add(`${text} runs outside the viewBox`);
-        }
+        if (outside(box)) add(`${text} runs outside the viewBox`);
         const cx = (box.x + box.r) / 2;
         const cy = (box.y + box.b) / 2;
         const around = rects.filter((r) => cx > r.x && cx < r.r && cy > r.y && cy < r.b)
@@ -100,16 +101,28 @@
           toEl: el.getScreenCTM().inverse(), box: el.getBoundingClientRect(),
         }))
         .filter((s) => s.stroke || s.fill);
-      // Lines are sampled along their length, so a 1px line through a label is not missed.
-      // Hairlines close to the paper color are dividers, not lines a label can collide with.
-      const lines = shapes.filter((s) => s.stroke && ratio(s.stroke, bg) >= 2).map((s) => {
-        const toScreen = s.el.getScreenCTM();
+      // A rotated bounding box can extend past the viewBox even when the path fits.
+      // Confirm clipping on the actual outline, including the last point of each arrow.
+      const lines = [];
+      for (const { el, stroke } of shapes) {
+        let checkEdge = outside(boxOf(el));
+        // Hairlines close to the paper color are dividers, not lines a label can collide with.
+        const checkLine = stroke && ratio(stroke, bg) >= 2;
+        if (!checkEdge && !checkLine) continue;
+        const toScreen = el.getScreenCTM();
         const points = [];
-        for (let d = 0, length = s.el.getTotalLength(); d <= length; d += 1) {
-          points.push(s.el.getPointAtLength(d).matrixTransform(toScreen));
+        const length = el.getTotalLength();
+        for (let d = 0; d <= Math.ceil(length); d += 1) {
+          const p = el.getPointAtLength(Math.min(d, length)).matrixTransform(toScreen);
+          if (checkLine) points.push(p);
+          if (checkEdge && outside(p.matrixTransform(toSvg))) {
+            add(`<${el.localName}> ${(el.getAttribute('d') || el.getAttribute('class') || '').slice(0, 32)} runs outside the viewBox`);
+            if (!checkLine) break;
+            checkEdge = false;
+          }
         }
-        return points;
-      });
+        if (checkLine) lines.push(points);
+      }
       for (const { el, text } of labels) {
         const cs = getComputedStyle(el);
         const color = paint(el, 'fill');

@@ -14,6 +14,7 @@ The static checker cannot see how a page renders: labels that overlap or leave t
 
 `briefChecks()` reports:
 
+- **Clipped geometry** such as a return path, arrowhead or endpoint beyond the `viewBox`. Suspect outlines are sampled after group transforms. Inspect fine strokes at the edges as well.
 - **Figure labels** that run outside the `viewBox`, stick out of their box, overlap another label, sit on a line, or have too little contrast against the fill under them. Cut words or move the label; never shrink the type.
 - **Page text** with too little contrast against its background.
 - **Horizontal overflow** at the current width, naming the first elements that cause it. Fix the cause (`nowrap`, a fixed width, a missing `min-width: 0`); never hide it with `overflow-x: hidden` on `html` or `body`.

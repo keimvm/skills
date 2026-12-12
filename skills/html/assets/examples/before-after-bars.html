@@ -1,68 +1,87 @@
-<!-- Before/after bars: quantities compared from zero (line figure).
-  Per metric: the .metric name, then the base bar (.bar-base) and the focal bar (.bar-focal) stacked. 12 from the name baseline to the bar top; bars 14 tall with square ends, 6 apart.
-  Metrics: 82 to the next one, with a full-width .rule between.
-  Scale: bars start at zero, one scale per unit; note each scale in a comment.
-  Values: 8 right of the bar end, .note on the base side and .metric on the focal side.
-  Legend: 15 below the last bar, 10px squares with text 6 to their right.
-  Phone body: the same rows with the scales reduced to fit 300. -->
+<!-- Paired bars. Both percentages use 5 units per point, days use 125 per day.
+  Wide: start all bars at x=220, separate the axes by unit, then reserve the last
+  column for the signed change. Keep values beside the bars, clear of guide lines.
+  Phone: move change up beside the name. Scales are 2.5 per point and 62.5 per day.
+  Keep a 12-unit bar height and an 8-unit gap in both drawings. -->
 <figure class="fig">
   <p class="fig-title">自動校正の導入前後</p>
-  <p class="fig-lede">編集部の3指標。数値は作例用の仮の値</p>
-  <svg class="fig-wide" viewBox="0 0 862 256" role="img" aria-label="自動校正の導入前後で3つの指標を比較。差し戻しなしで承認された原稿は41%から68%に増え、公開後に訂正した記事は6.2%から2.4%に減り、入稿から公開までの日数の中央値は3.5日から1.8日に縮んだ。">
-    <!-- Scale: percentage 1% = 6px, days 1日 = 120px; both zero-based -->
-    <text class="metric" x="0" y="14">差し戻しなしで承認された原稿</text>
-    <rect class="bar-base" x="0" y="26" width="246" height="14"/>
-    <text class="note" x="254" y="37">41%</text>
-    <rect class="bar-focal" x="0" y="46" width="408" height="14"/>
-    <text class="metric" x="416" y="57">68%</text>
-    <path class="rule" d="M0 76.5 H862"/>
+  <p class="fig-lede">編集部の3指標を比較した架空の例</p>
+  <svg class="fig-wide" viewBox="0 0 862 257" role="img" aria-label="導入前と導入後で、差し戻しなしの承認率は41%から68%、公開後の訂正率は6.2%から2.4%、入稿から公開までの日数の中央値は3.5日から1.8日になった。">
+    <rect class="bar-base" x="1" y="7" width="10" height="10"/>
+    <text class="note" x="20" y="17">導入前</text>
+    <rect class="bar-focal" x="84" y="7" width="10" height="10"/>
+    <text class="note" x="103" y="17">導入後</text>
+    <text class="sub" x="856" y="17" text-anchor="end">増減</text>
 
-    <text class="metric" x="0" y="96">公開後に訂正した記事</text>
-    <rect class="bar-base" x="0" y="108" width="37.2" height="14"/>
-    <text class="note" x="45.2" y="119">6.2%</text>
-    <rect class="bar-focal" x="0" y="128" width="14.4" height="14"/>
-    <text class="metric" x="22.4" y="139">2.4%</text>
-    <path class="rule" d="M0 158.5 H862"/>
+    <g text-anchor="middle">
+      <text class="sub" x="220" y="17">0%</text>
+      <text class="sub" x="345" y="17">25%</text>
+      <text class="sub" x="470" y="17">50%</text>
+      <text class="sub" x="595" y="17">75%</text>
+      <text class="sub" x="720" y="17">100%</text>
+    </g>
+    <path class="spine" d="M220.5 30 V150"/>
+    <path class="guide" d="M345.5 30 V150 M470.5 30 V150 M595.5 30 V54 M595.5 82 V150 M720.5 30 V150"/>
+    <text class="label" x="1" y="63">差し戻しなしの承認率</text>
+    <rect class="bar-base" x="220" y="42" width="205" height="12"/>
+    <text class="note" x="435" y="52">41%</text>
+    <rect class="bar-focal" x="220" y="62" width="340" height="12"/>
+    <text class="metric" x="570" y="72">68%</text>
+    <text class="value" x="856" y="65" text-anchor="end">+27<tspan class="note"> ポイント</tspan></text>
 
-    <text class="metric" x="0" y="178">入稿から公開までの日数（中央値）</text>
-    <rect class="bar-base" x="0" y="190" width="420" height="14"/>
-    <text class="note" x="428" y="201">3.5日</text>
-    <rect class="bar-focal" x="0" y="210" width="216" height="14"/>
-    <text class="metric" x="224" y="221">1.8日</text>
+    <text class="label" x="1" y="127">公開後の訂正率</text>
+    <rect class="bar-base" x="220" y="106" width="31" height="12"/>
+    <text class="note" x="261" y="116">6.2%</text>
+    <rect class="bar-focal" x="220" y="126" width="12" height="12"/>
+    <text class="metric" x="242" y="136">2.4%</text>
+    <text class="value" x="856" y="129" text-anchor="end">−3.8<tspan class="note"> ポイント</tspan></text>
+    <path class="rule" d="M0 164.5 H862"/>
 
-    <!-- Legend -->
-    <rect class="bar-base" x="0" y="239" width="10" height="10"/>
-    <text class="note" x="16" y="248">導入前</text>
-    <rect class="bar-focal" x="79" y="239" width="10" height="10"/>
-    <text class="note" x="95" y="248">自動校正の導入後</text>
+    <g text-anchor="middle">
+      <text class="sub" x="220" y="189">0日</text>
+      <text class="sub" x="345" y="189">1日</text>
+      <text class="sub" x="470" y="189">2日</text>
+      <text class="sub" x="595" y="189">3日</text>
+      <text class="sub" x="720" y="189">4日</text>
+    </g>
+    <path class="spine" d="M220.5 202 V254"/>
+    <path class="guide" d="M345.5 202 V254 M470.5 202 V224 M595.5 202 V254 M720.5 202 V254"/>
+    <text class="label" x="1" y="233">公開までの日数（中央値）</text>
+    <rect class="bar-base" x="220" y="212" width="437.5" height="12"/>
+    <text class="note" x="667.5" y="222">3.5日</text>
+    <rect class="bar-focal" x="220" y="232" width="225" height="12"/>
+    <text class="metric" x="455" y="242">1.8日</text>
+    <text class="value" x="856" y="235" text-anchor="end">−1.7<tspan class="note"> 日</tspan></text>
   </svg>
-  <svg class="fig-tall" viewBox="0 0 300 256" role="img" aria-label="自動校正の導入前後で3つの指標を比較。差し戻しなしで承認された原稿は41%から68%に増え、公開後に訂正した記事は6.2%から2.4%に減り、入稿から公開までの日数の中央値は3.5日から1.8日に縮んだ。">
-    <!-- Phone scale: percentage 1% = 2.5px, days 1日 = 60px; both zero-based -->
-    <text class="metric" x="0" y="14">差し戻しなしで承認された原稿</text>
-    <rect class="bar-base" x="0" y="26" width="102.5" height="14"/>
-    <text class="note" x="110.5" y="37">41%</text>
-    <rect class="bar-focal" x="0" y="46" width="170" height="14"/>
-    <text class="metric" x="178" y="57">68%</text>
-    <path class="rule" d="M0 76.5 H300"/>
+  <svg class="fig-tall" viewBox="0 0 300 324" role="img" aria-label="導入前と導入後で、差し戻しなしの承認率は41%から68%、公開後の訂正率は6.2%から2.4%、入稿から公開までの日数の中央値は3.5日から1.8日になった。">
+    <rect class="bar-base" x="1" y="7" width="10" height="10"/>
+    <text class="note" x="20" y="17">導入前</text>
+    <rect class="bar-focal" x="84" y="7" width="10" height="10"/>
+    <text class="note" x="103" y="17">導入後</text>
+    <text class="sub" x="299" y="17" text-anchor="end">増減</text>
 
-    <text class="metric" x="0" y="96">公開後に訂正した記事</text>
-    <rect class="bar-base" x="0" y="108" width="15.5" height="14"/>
-    <text class="note" x="23.5" y="119">6.2%</text>
-    <rect class="bar-focal" x="0" y="128" width="6" height="14"/>
-    <text class="metric" x="14" y="139">2.4%</text>
-    <path class="rule" d="M0 158.5 H300"/>
+    <text class="label" x="1" y="60">差し戻しなしの承認率</text>
+    <text class="value" x="299" y="60" text-anchor="end">+27<tspan class="note"> ポイント</tspan></text>
+    <rect class="bar-base" x="1" y="78" width="102.5" height="12"/>
+    <text class="note" x="113.5" y="88">41%</text>
+    <rect class="bar-focal" x="1" y="98" width="170" height="12"/>
+    <text class="metric" x="181" y="108">68%</text>
+    <path class="rule" d="M0 128.5 H300"/>
 
-    <text class="metric" x="0" y="178">入稿から公開までの日数（中央値）</text>
-    <rect class="bar-base" x="0" y="190" width="210" height="14"/>
-    <text class="note" x="218" y="201">3.5日</text>
-    <rect class="bar-focal" x="0" y="210" width="108" height="14"/>
-    <text class="metric" x="116" y="221">1.8日</text>
+    <text class="label" x="1" y="162">公開後の訂正率</text>
+    <text class="value" x="299" y="162" text-anchor="end">−3.8<tspan class="note"> ポイント</tspan></text>
+    <rect class="bar-base" x="1" y="180" width="15.5" height="12"/>
+    <text class="note" x="26.5" y="190">6.2%</text>
+    <rect class="bar-focal" x="1" y="200" width="6" height="12"/>
+    <text class="metric" x="17" y="210">2.4%</text>
+    <path class="rule" d="M0 230.5 H300"/>
 
-    <!-- Legend -->
-    <rect class="bar-base" x="0" y="239" width="10" height="10"/>
-    <text class="note" x="16" y="248">導入前</text>
-    <rect class="bar-focal" x="79" y="239" width="10" height="10"/>
-    <text class="note" x="95" y="248">自動校正の導入後</text>
+    <text class="label" x="1" y="264">公開までの日数（中央値）</text>
+    <text class="value" x="299" y="264" text-anchor="end">−1.7<tspan class="note"> 日</tspan></text>
+    <rect class="bar-base" x="1" y="282" width="218.75" height="12"/>
+    <text class="note" x="229.75" y="292">3.5日</text>
+    <rect class="bar-focal" x="1" y="302" width="112.5" height="12"/>
+    <text class="metric" x="123.5" y="312">1.8日</text>
   </svg>
-  <figcaption><span class="fig-no">FIG 4</span>差し戻しと訂正が減り、入稿から公開までが短くなった。</figcaption>
+  <figcaption><span class="fig-no">FIG 4</span>差し戻しなしの承認率が上がり、公開までの日数も短くなった。</figcaption>
 </figure>

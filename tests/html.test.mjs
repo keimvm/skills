@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { checkHtml } from '../skills/html/scripts/check-html.mjs';
+import { classNames, htmlTags, tagAttributes } from '../skills/html/scripts/html-tags.mjs';
 import { briefCss, briefSkeleton, injectBrief } from '../skills/html/scripts/new-page.mjs';
 
 const toc = "<nav title='1 > 0' CLASS = 'toc other'><a href='#s1'>Section</a></nav>";
@@ -79,6 +81,29 @@ test('render checks are inlined only while requested', () => {
   assert.equal(injectBrief(checked, briefCss(), { checks: true }), checked);
   assert.ok(checkHtml(checked).warn.some((warning) => warning.includes('render-check script is inlined')));
   assert.equal(injectBrief(checked), injectBrief(draft));
+});
+
+test('every documented figure ships with a checked wide and phone drawing', () => {
+  const examples = new URL('../skills/html/assets/examples/', import.meta.url);
+  const guide = readFileSync(new URL('../../references/figures.md', examples), 'utf8');
+  const files = readdirSync(examples).filter((file) => file.endsWith('.html'));
+  const links = [...guide.matchAll(/\(\.\.\/assets\/examples\/([^)]+\.html)\)/g)].map((m) => m[1]);
+  assert.deepEqual(new Set(links), new Set(files));
+  for (const file of files) {
+    const body = readFileSync(new URL(file, examples), 'utf8');
+    const draft = page({ body }).replace('lang="en"', 'lang="ja"');
+    assert.deepEqual(checkHtml(injectBrief(draft)), { ng: [], warn: [] }, file);
+    const drawings = [...htmlTags(body)].filter((tag) => tag.name === 'svg' && !tag.closing)
+      .map((tag) => tagAttributes(tag.attributes));
+    assert.equal(drawings.length, 2, file);
+    for (const [variant, width] of [['fig-wide', 862], ['fig-tall', 300]]) {
+      const attrs = drawings.find((svg) => classNames(svg).includes(variant));
+      assert.ok(attrs?.get('viewbox')?.startsWith(`0 0 ${width} `), `${file}: ${variant}`);
+      assert.equal(attrs.get('role'), 'img', file);
+      assert.ok(attrs.get('aria-label')?.trim(), file);
+    }
+    assert.equal(drawings[0].get('aria-label'), drawings[1].get('aria-label'), file);
+  }
 });
 
 test('a page without data-brief is rejected', () => {

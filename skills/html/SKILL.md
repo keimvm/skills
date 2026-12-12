@@ -1,6 +1,6 @@
 ---
 name: html
-description: Turn notes, research, comparisons, plans, or reports into one self-contained, responsive HTML briefing with inline SVG figures, built on the bundled stylesheet and checker. Use when the user asks for a readable HTML page, visual brief, comparison, timeline, or report, including Japanese requests such as 「見やすいHTMLにして」 or 「HTMLでまとめて」.
+description: Turn notes, research, comparisons, plans, or reports into one self-contained HTML briefing with responsive SVG diagrams, from timelines and charts to parallel workflows and exploded views. Use when the user asks for a readable HTML page, visual brief, comparison, timeline, or report, including Japanese requests such as 「図解付きのHTMLにして」 or 「HTMLでまとめて」.
 disable-model-invocation: true
 ---
 
@@ -141,12 +141,12 @@ The checker measures most of the limits below, so meeting them in the first draf
 
 ## Figures
 
-A page of only text and tables is hard to take in. Figures carry what prose cannot: order, branches, boundaries, and quantities. [figures.md](references/figures.md) covers deciding what to draw, the figure frame and classes, and the one example to open for each kind of figure.
+Use a figure to answer a question about order, dependencies, boundaries, structure or quantity. Choose the matching example in [figures.md](references/figures.md) and adapt both its wide and phone layouts to the source.
 
 - **Coverage.** Every page has at least one figure (`<svg>` or `<img>`). With three or more sections, more than half of them have one, usually 2–4 figures a page. A page that truly needs none, such as a verbatim message, declares `<meta name="brief-figures" content="none">`.
 - **Balance.** A section with a figure keeps at least 150 characters of prose that says what the figure shows and what follows from it.
-- **Fit.** Choose each figure's shape from its content, so no two figures on a page repeat the same shape, and do not redraw a plain list or table as SVG. Draw inferred or unconfirmed elements dashed, and label them as such. A multi-week schedule is a [monthly calendar](references/layout-patterns.md#monthly-calendar).
-- **Complex figures.** A figure with branches, loops, compared states, zones, or dense detail, or one the user wants verified visually, is drawn and render-checked on its own, in a subagent when one is available. figures.md has the brief.
+- **Fit.** Vary the composition with the subject. Repeat a layout when the reader needs to compare matching parts. Keep plain lists and tables in HTML. Draw inferred or unconfirmed elements dashed and label them as such. A multi-week schedule is a [monthly calendar](references/layout-patterns.md#monthly-calendar).
+- **Complex figures.** Draw and render-check each figure with branching or parallel paths, loops, compared states, layers, zones or dense detail on its own. Do the same when the user requests visual verification. Use a subagent when available, following the brief in figures.md.
 
 ## Before delivery
 

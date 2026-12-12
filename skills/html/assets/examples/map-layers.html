@@ -1,0 +1,121 @@
+<!-- Exploded layers and their composite (line figure).
+  Draw in one 288 × 208 plan. Keep the river banks, bridge at y=104.5 and route fixed in these coordinates.
+  Project each sheet with the same matrix, changing only its vertical offset (94 per layer).
+  Draw back to front. Join matching corners with dashed guides. Use non-scaling strokes for foreshortened streets.
+  Keep labels and circular endpoints outside the projection. Place the endpoints at the projected route coordinates.
+  Repeat the same paths in paint order for the plan view. On phones, scale the stack to .65 and place the plan below it. -->
+<figure class="fig">
+  <p class="fig-title">地図をつくる三つの層</p>
+  <p class="fig-lede">川に架かる橋を渡り、目的地へ向かう経路の模式図</p>
+  <svg class="fig-wide" viewBox="0 0 862 308" role="img" aria-label="地図の地形、道路、経路を別々に描き、同じ位置で重ねると、川に架かる橋を渡って目的地に至る道順が見える。経路だけを入れ替えられる。">
+    <path class="wire" d="M42 60.5 H124 M42 154.5 H124 M42 248.5 H124"/>
+    <text class="label focal-text" x="0" y="65">経路</text>
+    <text class="sub" x="0" y="84">橋を渡る道順</text>
+    <text class="label" x="0" y="159">道路</text>
+    <text class="sub" x="0" y="178">街区と橋</text>
+    <text class="label" x="0" y="253">地形</text>
+    <text class="sub" x="0" y="272">川と陸地</text>
+
+    <g transform="translate(130 60.5)">
+      <path class="level" opacity=".6" d="M0 0 V188 M320 -2 V186"/>
+      <g transform="matrix(.75 -.1875 .5 .25 0 188)">
+        <path fill="var(--wash)" d="M0 0 H288 V208 H0 Z"/>
+        <path class="water" d="M108 0 C110 34 143 43 143 73 S111 113 112 146 S142 186 139 208 H177 C174 177 149 176 148 146 S180 103 180 73 S146 27 146 0 Z"/>
+        <path class="surface" opacity=".6" d="M108 0 C110 34 143 43 143 73 S111 113 112 146 S142 186 139 208 M146 0 C146 27 180 43 180 73 S147 116 148 146 S174 177 177 208"/>
+        <path fill="none" stroke="var(--base)" vector-effect="non-scaling-stroke" d="M0 0 H288 V208 H0 Z"/>
+      </g>
+      <g transform="matrix(.75 -.1875 .5 .25 0 94)">
+        <path fill="var(--bg)" d="M0 0 H288 V208 H0 Z"/>
+        <path fill="var(--line-soft)" d="M40 53 H81 V72 H40 Z M5 110 H29 V134 H5 Z M40 162 H81 V181 H40 Z M202 110 H249 V135 H202 Z M234 52 H249 V80 H206 Z M260 6 H282 V41 H260 Z"/>
+        <path fill="none" vector-effect="non-scaling-stroke" stroke="var(--line)" d="M0 22.5 H86 M0 76.5 H120 M0 139.5 H86 M0 186.5 H114 M60.5 0 V48 M60.5 104 V156 M14.5 48 V76 M14.5 156 V208 M0 14.5 L34.5 48.5 M218.5 0 V46 M196 23.5 H288 M190 83.5 H288 M172 140.5 H288 M192 184.5 H288 M222.5 156 V208 M272.5 46 V104 M254.5 156.5 L288 190"/>
+        <path fill="none" vector-effect="non-scaling-stroke" stroke="var(--base)" d="M34.5 0 V208 M86.5 0 V208 M0 48.5 H114 M0 156.5 H102 M0 104.5 H109 M187 104.5 H288 M196.5 0 V208 M254.5 0 V208 M186 46.5 H288 M166 156.5 H288 M196.5 76.5 L226.5 46.5"/>
+        <path fill="var(--bg)" vector-effect="non-scaling-stroke" stroke="var(--muted)" d="M108 99.5 H188 V109.5 H108 Z M112.5 97 V112 M183.5 97 V112"/>
+        <path fill="none" stroke="var(--base)" vector-effect="non-scaling-stroke" d="M0 0 H288 V208 H0 Z"/>
+      </g>
+      <g transform="matrix(.75 -.1875 .5 .25 0 0)">
+        <path fill="var(--bg)" d="M0 0 H288 V208 H0 Z"/>
+        <path fill="none" vector-effect="non-scaling-stroke" stroke="var(--focal)" stroke-width="2" stroke-linejoin="round" d="M34.5 156.5 H86.5 V104.5 H196.5 V76.5 L226.5 46.5 H254.5"/>
+        <path fill="none" stroke="var(--base)" vector-effect="non-scaling-stroke" d="M0 0 H288 V208 H0 Z"/>
+      </g>
+      <circle cx="104" cy="32.5" r="5" fill="var(--bg)" stroke="var(--focal)" stroke-width="2"/>
+      <circle class="node-focal" cx="214" cy="-36" r="7"/>
+    </g>
+
+    <path class="wire" d="M470 157.5 H534"/>
+    <path class="wire" d="M530 154 L534 157.5 L530 161"/>
+    <text class="note" x="502" y="146" text-anchor="middle">重ねる</text>
+
+    <g transform="translate(560 50)">
+      <path class="area" d="M0 0 H288 V208 H0 Z"/>
+      <path class="water" d="M108 0 C110 34 143 43 143 73 S111 113 112 146 S142 186 139 208 H177 C174 177 149 176 148 146 S180 103 180 73 S146 27 146 0 Z"/>
+      <path class="surface" opacity=".6" d="M108 0 C110 34 143 43 143 73 S111 113 112 146 S142 186 139 208 M146 0 C146 27 180 43 180 73 S147 116 148 146 S174 177 177 208"/>
+      <path fill="var(--line-soft)" d="M40 53 H81 V72 H40 Z M5 110 H29 V134 H5 Z M40 162 H81 V181 H40 Z M202 110 H249 V135 H202 Z M234 52 H249 V80 H206 Z M260 6 H282 V41 H260 Z"/>
+      <path fill="none" stroke="var(--line)" d="M0 22.5 H86 M0 76.5 H120 M0 139.5 H86 M0 186.5 H114 M60.5 0 V48 M60.5 104 V156 M14.5 48 V76 M14.5 156 V208 M0 14.5 L34.5 48.5 M218.5 0 V46 M196 23.5 H288 M190 83.5 H288 M172 140.5 H288 M192 184.5 H288 M222.5 156 V208 M272.5 46 V104 M254.5 156.5 L288 190"/>
+      <path fill="none" stroke="var(--base)" d="M34.5 0 V208 M86.5 0 V208 M0 48.5 H114 M0 156.5 H102 M0 104.5 H109 M187 104.5 H288 M196.5 0 V208 M254.5 0 V208 M186 46.5 H288 M166 156.5 H288 M196.5 76.5 L226.5 46.5"/>
+      <path fill="var(--bg)" stroke="var(--muted)" d="M108 99.5 H188 V109.5 H108 Z M112.5 97 V112 M183.5 97 V112"/>
+      <path fill="none" stroke="var(--focal)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" d="M34.5 156.5 H86.5 V104.5 H196.5 V76.5 L226.5 46.5 H254.5"/>
+      <path fill="none" stroke="var(--base)" d="M.5 .5 H287.5 V207.5 H.5 Z"/>
+      <circle cx="34.5" cy="156.5" r="5" fill="var(--bg)" stroke="var(--focal)" stroke-width="2"/>
+      <circle class="node-focal" cx="254.5" cy="46.5" r="7"/>
+    </g>
+    <path class="wire" d="M599.5 216 L624.5 271.5 H638 M809.5 87 L784.5 35.5 H770"/>
+    <text class="note" x="650" y="276">出発地</text>
+    <text class="note" x="758" y="40" text-anchor="end">目的地</text>
+  </svg>
+  <svg class="fig-tall" viewBox="0 0 300 534" role="img" aria-label="地図の地形、道路、経路を別々に描き、同じ位置で重ねると、川に架かる橋を渡って目的地に至る道順が見える。経路だけを入れ替えられる。">
+    <path class="wire" d="M42 42.5 H82 M42 104.5 H82 M42 166.5 H82"/>
+    <text class="label focal-text" x="0" y="47">経路</text>
+    <text class="sub" x="0" y="66">橋を渡る道順</text>
+    <text class="label" x="0" y="109">道路</text>
+    <text class="sub" x="0" y="128">街区と橋</text>
+    <text class="label" x="0" y="171">地形</text>
+    <text class="sub" x="0" y="190">川と陸地</text>
+
+    <g transform="translate(88 42.5) scale(.65)">
+      <path class="level" opacity=".6" d="M0 0 V188 M320 -2 V186"/>
+      <g transform="matrix(.75 -.1875 .5 .25 0 188)">
+        <path fill="var(--wash)" d="M0 0 H288 V208 H0 Z"/>
+        <path class="water" d="M108 0 C110 34 143 43 143 73 S111 113 112 146 S142 186 139 208 H177 C174 177 149 176 148 146 S180 103 180 73 S146 27 146 0 Z"/>
+        <path class="surface" opacity=".6" d="M108 0 C110 34 143 43 143 73 S111 113 112 146 S142 186 139 208 M146 0 C146 27 180 43 180 73 S147 116 148 146 S174 177 177 208"/>
+        <path fill="none" stroke="var(--base)" vector-effect="non-scaling-stroke" d="M0 0 H288 V208 H0 Z"/>
+      </g>
+      <g transform="matrix(.75 -.1875 .5 .25 0 94)">
+        <path fill="var(--bg)" d="M0 0 H288 V208 H0 Z"/>
+        <path fill="var(--line-soft)" d="M40 53 H81 V72 H40 Z M5 110 H29 V134 H5 Z M40 162 H81 V181 H40 Z M202 110 H249 V135 H202 Z M234 52 H249 V80 H206 Z M260 6 H282 V41 H260 Z"/>
+        <path fill="none" vector-effect="non-scaling-stroke" stroke="var(--line)" d="M0 22.5 H86 M0 76.5 H120 M0 139.5 H86 M0 186.5 H114 M60.5 0 V48 M60.5 104 V156 M14.5 48 V76 M14.5 156 V208 M0 14.5 L34.5 48.5 M218.5 0 V46 M196 23.5 H288 M190 83.5 H288 M172 140.5 H288 M192 184.5 H288 M222.5 156 V208 M272.5 46 V104 M254.5 156.5 L288 190"/>
+        <path fill="none" vector-effect="non-scaling-stroke" stroke="var(--base)" d="M34.5 0 V208 M86.5 0 V208 M0 48.5 H114 M0 156.5 H102 M0 104.5 H109 M187 104.5 H288 M196.5 0 V208 M254.5 0 V208 M186 46.5 H288 M166 156.5 H288 M196.5 76.5 L226.5 46.5"/>
+        <path fill="var(--bg)" vector-effect="non-scaling-stroke" stroke="var(--muted)" d="M108 99.5 H188 V109.5 H108 Z M112.5 97 V112 M183.5 97 V112"/>
+        <path fill="none" stroke="var(--base)" vector-effect="non-scaling-stroke" d="M0 0 H288 V208 H0 Z"/>
+      </g>
+      <g transform="matrix(.75 -.1875 .5 .25 0 0)">
+        <path fill="var(--bg)" d="M0 0 H288 V208 H0 Z"/>
+        <path fill="none" vector-effect="non-scaling-stroke" stroke="var(--focal)" stroke-width="2" stroke-linejoin="round" d="M34.5 156.5 H86.5 V104.5 H196.5 V76.5 L226.5 46.5 H254.5"/>
+        <path fill="none" stroke="var(--base)" vector-effect="non-scaling-stroke" d="M0 0 H288 V208 H0 Z"/>
+      </g>
+      <circle cx="104" cy="32.5" r="5" fill="var(--bg)" stroke="var(--focal)" stroke-width="2"/>
+      <circle class="node-focal" cx="214" cy="-36" r="7"/>
+    </g>
+
+    <path class="wire" d="M150.5 211 V243"/>
+    <path class="wire" d="M147 239 L150.5 243 L154 239"/>
+    <text class="note" x="164" y="232">重ねる</text>
+
+    <g transform="translate(6 286)">
+      <path class="area" d="M0 0 H288 V208 H0 Z"/>
+      <path class="water" d="M108 0 C110 34 143 43 143 73 S111 113 112 146 S142 186 139 208 H177 C174 177 149 176 148 146 S180 103 180 73 S146 27 146 0 Z"/>
+      <path class="surface" opacity=".6" d="M108 0 C110 34 143 43 143 73 S111 113 112 146 S142 186 139 208 M146 0 C146 27 180 43 180 73 S147 116 148 146 S174 177 177 208"/>
+      <path fill="var(--line-soft)" d="M40 53 H81 V72 H40 Z M5 110 H29 V134 H5 Z M40 162 H81 V181 H40 Z M202 110 H249 V135 H202 Z M234 52 H249 V80 H206 Z M260 6 H282 V41 H260 Z"/>
+      <path fill="none" stroke="var(--line)" d="M0 22.5 H86 M0 76.5 H120 M0 139.5 H86 M0 186.5 H114 M60.5 0 V48 M60.5 104 V156 M14.5 48 V76 M14.5 156 V208 M0 14.5 L34.5 48.5 M218.5 0 V46 M196 23.5 H288 M190 83.5 H288 M172 140.5 H288 M192 184.5 H288 M222.5 156 V208 M272.5 46 V104 M254.5 156.5 L288 190"/>
+      <path fill="none" stroke="var(--base)" d="M34.5 0 V208 M86.5 0 V208 M0 48.5 H114 M0 156.5 H102 M0 104.5 H109 M187 104.5 H288 M196.5 0 V208 M254.5 0 V208 M186 46.5 H288 M166 156.5 H288 M196.5 76.5 L226.5 46.5"/>
+      <path fill="var(--bg)" stroke="var(--muted)" d="M108 99.5 H188 V109.5 H108 Z M112.5 97 V112 M183.5 97 V112"/>
+      <path fill="none" stroke="var(--focal)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" d="M34.5 156.5 H86.5 V104.5 H196.5 V76.5 L226.5 46.5 H254.5"/>
+      <path fill="none" stroke="var(--base)" d="M.5 .5 H287.5 V207.5 H.5 Z"/>
+      <circle cx="34.5" cy="156.5" r="5" fill="var(--bg)" stroke="var(--focal)" stroke-width="2"/>
+      <circle class="node-focal" cx="254.5" cy="46.5" r="7"/>
+    </g>
+    <path class="wire" d="M45.5 452 L70.5 507.5 H84 M255.5 323 L230.5 271.5 H216"/>
+    <text class="note" x="96" y="512">出発地</text>
+    <text class="note" x="204" y="276" text-anchor="end">目的地</text>
+  </svg>
+  <figcaption><span class="fig-no">FIG 7</span>地形や道路を描き直さずに、経路の層だけを差し替えられる。</figcaption>
+</figure>

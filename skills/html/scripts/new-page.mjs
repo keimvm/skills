@@ -168,42 +168,8 @@ ${inlineBriefCss(css)}
       <div class="card"><h4>カードの題</h4><div class="card-body"><p>カードの本文を一文で書く。</p></div></div>
       <div class="card"><h4>カードの題</h4><div class="card-body"><p>カードの本文を一文で書く。</p></div></div>
     </div>
-    <figure class="fig">
-      <p class="fig-title">図に描いたもの</p>
-      <p class="fig-lede">範囲や前提を補う一行</p>
-      <svg class="fig-wide" viewBox="0 0 862 54" role="img" aria-label="依頼を受け、下書きを作り、公開を判断する流れ">
-        <path class="wire" d="M120 24 H289"/>
-        <path class="wire" d="M285 20.5 L289 24 L285 27.5"/>
-        <path class="wire" d="M407 24 H575"/>
-        <path class="wire" d="M571 20.5 L575 24 L571 27.5"/>
-        <circle class="node" cx="12" cy="24" r="5.5"/>
-        <text class="label" x="26" y="28.5">依頼を受ける</text>
-        <text class="sub" x="26" y="47">目的と読み手を確かめる</text>
-        <circle class="node" cx="299" cy="24" r="5.5"/>
-        <text class="label" x="313" y="28.5">下書きを作る</text>
-        <text class="sub" x="313" y="47">図と本文を組む</text>
-        <path class="node-focal" d="M586 17 L593 24 L586 31 L579 24 Z"/>
-        <text class="label" x="600" y="28.5">公開を判断</text>
-        <text class="sub" x="600" y="47">読み手に出してよいか決める</text>
-      </svg>
-      <svg class="fig-tall" viewBox="0 0 300 142" role="img" aria-label="依頼を受け、下書きを作り、公開を判断する流れ">
-        <path class="wire" d="M30 19.5 V51.5"/>
-        <path class="wire" d="M26.5 47.5 L30 51.5 L33.5 47.5"/>
-        <path class="wire" d="M30 71.5 V102.5"/>
-        <path class="wire" d="M26.5 98.5 L30 102.5 L33.5 98.5"/>
-        <circle class="node" cx="30" cy="9.5" r="5.5"/>
-        <text class="label" x="46" y="14">依頼を受ける</text>
-        <text class="sub" x="46" y="32.5">目的と読み手を確かめる</text>
-        <circle class="node" cx="30" cy="61.5" r="5.5"/>
-        <text class="label" x="46" y="66">下書きを作る</text>
-        <text class="sub" x="46" y="84.5">図と本文を組む</text>
-        <path class="node-focal" d="M30 106.5 L37 113.5 L30 120.5 L23 113.5 Z"/>
-        <text class="label" x="46" y="118">公開を判断</text>
-        <text class="sub" x="46" y="136.5">読み手に出してよいか決める</text>
-      </svg>
-      <figcaption><span class="fig-no">FIG 1</span>図から読み取れる結論を一文で書く。</figcaption>
-    </figure>
-    <p>図が何を示し、そこから何が言えるかを二、三文で書く。たとえば三つの工程のうち、人が判断する最後の工程だけを強調色のひし形にして、そこが要点だと一目で分かるようにする。ほかの工程は小さな印と文字だけで示し、箱で囲まない。</p>
+    ${asset('examples/timeline.html').trimEnd().replaceAll('\n', '\n    ')}
+    <p>図が何を示し、そこから何が言えるかを二、三文で書く。たとえばこの工程では、編集者が出典との食い違いを確かめて公開の可否を判断する。承認した記事は予約時刻に自動で公開されるので、配信のたびに編集者が操作する必要はない。</p>
     <div class="table-wrap"><table>
       <thead><tr><th>評価軸</th><th class="num">標準プラン</th><th class="num">基本プラン</th></tr></thead>
       <tbody><tr><th scope="row">月額費用</th><td class="num">12,000円</td><td class="num">8,000円</td></tr></tbody>
