@@ -186,7 +186,7 @@ export function checkHtml(html, { baseDir } = {}) {
     for (const src of missingImages(source, baseDir)) ng.push(`image not found: ${src}`);
   }
 
-  // Figures follow the svg skill's styles: line figures (1px lines, small marks and type) or tile figures
+  // Figures come in two styles: line figures (1px lines, small marks and type) or tile figures
   // (flat rounded tiles in tone steps), both with colors from brief.css tokens.
   const marked = (name) => scripts.some((tag) => tagAttributes(tag.attributes).has(name));
   if (marked('data-brief-checks')) warn.push('render-check script is inlined; rerun new-page.mjs --inject without --checks before delivery');

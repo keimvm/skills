@@ -4,7 +4,7 @@
      node skills/html/scripts/new-page.mjs --inject <file.html>
    replaces the placeholder with this file (comments stripped).
 
-   The look follows the editorial figure style of the svg skill: warm grays on a flat paper
+   The look is an editorial figure style: warm grays on a flat paper
    background, 1px hairlines instead of boxes and shadows, square corners, and one accent
    color (--focal) reserved for the single thing a figure or page wants the reader to see.
    Figures sit one step above the paper on a raised plate (--raised) with a stronger hairline,
@@ -19,7 +19,7 @@
    To add a theme, copy the :root[data-brief="light"] block (and its dark block) under a new
    name and change the values. The checker accepts any data-brief value that has its own :root block. */
 
-/* ── Theme values. Token names match the svg skill's figure tokens ── */
+/* ── Theme values ── */
 :root[data-brief="light"]{
   --bg:#faf9f5; --wash:#f1efe8;
   --ink:#141413; --ink-2:#4c4b45; --faint:#73726b; --muted:#65645e;
@@ -189,7 +189,7 @@ svg{width:100%;height:auto;display:block}
 .fig .fig-tall{display:none;max-width:400px}
 @media (max-width:767px){.fig .fig-wide{display:none}.fig .fig-tall{display:block}}
 
-/* ══ Figure parts (same names and values as the svg skill's style.md) ══
+/* ══ Figure parts ══
    Text: .eyebrow (section label), .label (main label), .note (explanation, condition, value),
    .sub (one line under a label), .metric (bar label), .focal-text (the emphasized value), .mono.
    Lines and marks: .wire (arrow and path), .flow (the emphasized path), .spine (timeline axis),
@@ -222,7 +222,7 @@ svg .area{fill:var(--wash)}
 svg .bar-base{fill:var(--base)}
 svg .bar-focal{fill:var(--focal)}
 
-/* ══ Tile-style figure parts (the svg skill's "面の図") ══
+/* ══ Tile-style figure parts ("面の図") ══
    Items sit in rounded tiles; tone steps show progress or depth, dashed zones and washed panels
    show grouping. Flat fills only: no gradients, shadows, or markers.
    Regions: .zone (dashed boundary, rx 14), .panel (washed group, rx 14).
