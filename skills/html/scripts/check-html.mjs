@@ -12,8 +12,8 @@ import { classNames, htmlTags, tagAttributes } from './html-tags.mjs';
 
 const TILE_CLASSES = new Set(['zone', 'panel', 'tile', 'tone-1', 'tone-2', 'tone-3', 'fill-ink', 'fill-focal']);
 
-function hasFigureDecoration(svg) {
-  for (const tag of htmlTags(svg)) {
+function hasFigureDecoration({ tags }) {
+  for (const tag of tags) {
     if (tag.closing) continue;
     if (['lineargradient', 'radialgradient', 'filter'].includes(tag.name)) return true;
     const attrs = tagAttributes(tag.attributes);
@@ -22,6 +22,116 @@ function hasFigureDecoration(svg) {
       && !classNames(attrs).some((cls) => TILE_CLASSES.has(cls))) return true;
   }
   return false;
+}
+
+const SVG_DEFINITIONS = new Set(['defs', 'symbol', 'marker', 'clippath', 'mask', 'pattern']);
+const SVG_GROUPS = new Set(['svg', 'g', 'a', 'switch', ...SVG_DEFINITIONS]);
+
+// Only compare coordinates in the root viewBox. The browser measures transformed
+// geometry, text extents and paths. Definition coordinates can be entirely local.
+function checkBounds(svg, ng) {
+  const [left, top, width, height] = svg.box;
+  const over = [];
+  const local = [];
+  for (const { name, closing, attributes } of svg.tags.slice(1)) {
+    if (closing) {
+      if (SVG_GROUPS.has(name)) local.pop();
+      continue;
+    }
+    if (!SVG_GROUPS.has(name) && name !== 'rect' && name !== 'text') continue;
+    const attrs = tagAttributes(attributes);
+    const transformed = local.at(-1) || attrs.has('transform') || attrs.has('clip-path')
+      || /(?:transform|clip-path)\s*:/i.test(attrs.get('style') ?? '');
+    if (SVG_GROUPS.has(name)) {
+      if (!attributes.endsWith('/')) local.push(transformed || SVG_DEFINITIONS.has(name) || name === 'svg');
+      continue;
+    }
+    if (transformed || (name === 'text' && !attrs.has('x') && !attrs.has('y'))) continue;
+    const x = Number(attrs.get('x') ?? 0), y = Number(attrs.get('y') ?? 0);
+    const w = name === 'rect' ? Number(attrs.get('width')) : 0;
+    const h = name === 'rect' ? Number(attrs.get('height')) : 0;
+    if (x < left || y < top || x + w > left + width || y + h > top + height) {
+      over.push(name === 'rect' ? `rect(${x},${y},${w},${h})` : `text(${x},${y})`);
+    }
+  }
+  if (over.length) ng.push(`svg #${svg.index} (viewBox ${width}x${height}) has shapes outside: ${over.slice(0, 5).join(' ')}`);
+}
+
+function checkFrame({ drawings, index, styled }, ng, warn) {
+  const wide = drawings.filter((d) => d.wide);
+  const tall = drawings.filter((d) => d.tall);
+  if (wide.length || tall.length) {
+    if (!styled || wide.length !== 1 || tall.length !== 1 || wide[0] === tall[0]) {
+      ng.push(`figure #${index}: pair one .fig-wide with one .fig-tall inside .fig, or omit both classes for a single SVG`);
+    } else if (wide[0].label && tall[0].label && wide[0].label !== tall[0].label) {
+      warn.push(`figure #${index}: aria-label differs between layouts; check that the facts and conditions agree`);
+    }
+  }
+  for (const svg of drawings) {
+    if (styled && (svg.attrs.get('role') !== 'img' || !(svg.label || svg.attrs.get('aria-labelledby')?.trim()))) {
+      warn.push(`svg #${svg.index}: give the drawing role="img" and a meaningful aria-label or aria-labelledby`);
+    }
+    if (!svg.wide && svg.box[2] > 420 && svg.tags.some((tag) => tag.name === 'text')) {
+      warn.push(`svg #${svg.index}: labeled view wider than 420; check phone legibility and recompose as .fig-wide and .fig-tall if needed`);
+    }
+  }
+}
+
+// Group actual SVG roots by frame so a phone drawing elsewhere cannot complete a pair.
+// A nested SVG has its own coordinates but belongs to the same drawing.
+function checkDrawings(tags, source, ng, warn) {
+  const ids = new Set();
+  const frames = [];
+  const drawings = [];
+  let frame, start;
+  let depth = 0;
+  for (const [i, tag] of tags.entries()) {
+    const { name, closing, attributes } = tag;
+    if (!closing && /\bid\s*=/i.test(attributes)) {
+      const id = tagAttributes(attributes).get('id');
+      if (id && ids.has(id)) ng.push(`duplicate id "${id}"; use unique IDs across sections and SVG variants`);
+      if (id) ids.add(id);
+    }
+    if (name === 'figure' && !depth) {
+      if (closing) {
+        frame = null;
+      } else {
+        const styled = classNames(tagAttributes(attributes)).includes('fig');
+        frame = { index: frames.length + 1, drawings: [], styled };
+        frames.push(frame);
+      }
+    }
+    if (name !== 'svg') continue;
+    if (!closing) {
+      if (!depth) start = i;
+      if (!attributes.endsWith('/')) depth++;
+    } else if (depth) {
+      depth--;
+    } else {
+      ng.push('unexpected closing </svg>');
+      continue;
+    }
+    if (depth) continue;
+
+    const attrs = tagAttributes(tags[start].attributes);
+    const classes = classNames(attrs);
+    const box = (attrs.get('viewbox') ?? '').trim().split(/(?:\s*,\s*|\s+)/).map((v) => v ? Number(v) : NaN);
+    const svg = {
+      index: drawings.length + 1, attrs, box, label: attrs.get('aria-label')?.trim(),
+      wide: classes.includes('fig-wide'), tall: classes.includes('fig-tall'),
+      tags: tags.slice(start, i + 1), markup: source.slice(tags[start].start, tag.end),
+    };
+    drawings.push(svg);
+    frame?.drawings.push(svg);
+    if (box.length === 4 && box.every(Number.isFinite) && box[2] > 0 && box[3] > 0) {
+      checkBounds(svg, ng);
+    } else if (frame?.styled || attrs.has('viewbox')) {
+      ng.push(`svg #${svg.index}: supply a viewBox with four numbers and positive width and height`);
+    }
+  }
+  if (depth) ng.push(`svg #${drawings.length + 1}: missing closing </svg>`);
+  for (const item of frames) checkFrame(item, ng, warn);
+  return drawings;
 }
 
 // Heading text of the closest <h2> before `index`, so a warning names the section it belongs to.
@@ -164,50 +274,25 @@ export function checkHtml(html, { baseDir } = {}) {
     if (stray.length) ng.push(`unexpected Hangul/Cyrillic characters in Japanese text: ${stray.join(' ')}`);
   }
 
-  // SVG shapes outside the viewBox are clipped and disappear without an error.
-  let fig = 0;
-  for (const m of source.matchAll(/<svg\b[^>]*viewBox=["']\s*0\s+0\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)["'][^>]*>([\s\S]*?)<\/svg>/gi)) {
-    fig += 1;
-    const [w, h] = [Number(m[1]), Number(m[2])];
-    const over = [];
-    for (const r of m[3].matchAll(/<rect\b[^>]*?\bx=["'](-?[\d.]+)["'][^>]*?\by=["'](-?[\d.]+)["'][^>]*?\bwidth=["']([\d.]+)["'][^>]*?\bheight=["']([\d.]+)["']/gi)) {
-      const [x, y, rw, rh] = r.slice(1).map(Number);
-      if (x < 0 || y < 0 || x + rw > w || y + rh > h) over.push(`rect(${x},${y},${rw},${rh})`);
-    }
-    for (const t of m[3].matchAll(/<text\b[^>]*?\bx=["'](-?[\d.]+)["'][^>]*?\by=["'](-?[\d.]+)["']/gi)) {
-      const [x, y] = t.slice(1).map(Number);
-      if (x < 0 || y < 0 || x > w || y > h) over.push(`text(${x},${y})`);
-    }
-    if (over.length) ng.push(`svg #${fig} (viewBox ${w}x${h}) has shapes outside: ${over.slice(0, 5).join(' ')}`);
-  }
-
   // Images: checked only when the caller knows where the file lives.
   if (baseDir) {
     for (const src of missingImages(source, baseDir)) ng.push(`image not found: ${src}`);
   }
 
-  // Figures come in two styles: line figures (1px lines, small marks and type) or tile figures
-  // (flat rounded tiles in tone steps), both with colors from brief.css tokens.
   const marked = (name) => scripts.some((tag) => tagAttributes(tag.attributes).has(name));
   if (marked('data-brief-checks')) warn.push('render-check script is inlined; rerun new-page.mjs --inject without --checks before delivery');
   if (marked('data-brief-toc') && !/\.toc\s+a\[aria-current\]/.test(css)) {
     warn.push('contents script needs the current brief.css to highlight the active link; restore /* {{BRIEF_CSS}} */ in place of the old bundled CSS and run new-page.mjs --inject again');
   }
-  const figs = body.match(/<svg\b[\s\S]*?<\/svg>/gi) ?? [];
+  const figs = checkDrawings(tags, source, ng, warn);
   // The figure classes of the earlier slide-style template are no longer defined and render as black fills.
-  const old = figs.filter((svg) => /class=["'][^"']*\b(?:s-deep|s-ink|s-[1-4]|s-tile|s-line|s-arrow|on-deep|on-light)\b/.test(svg)).length;
+  const old = figs.filter(({ markup }) => /class=["'][^"']*\b(?:s-deep|s-ink|s-[1-4]|s-tile|s-line|s-arrow|on-deep|on-light)\b/.test(markup)).length;
   if (old) ng.push(`${old} figure(s) use removed classes (.s-deep, .s-1 to .s-4, .s-tile, .on-light, …); redraw them with .node, .wire, .label and the other figure classes in brief.css`);
   const decorated = figs.filter(hasFigureDecoration).length;
-  if (decorated) warn.push(`${decorated} figure(s) use gradients, shadows, markers, or rounded boxes; draw with 1px lines, small marks, and open chevron arrows, or round only the tile-style parts (.zone, .panel, .tile, .tone-1 to .tone-3, .fill-ink, .fill-focal) with flat fills`);
+  if (decorated) warn.push(`${decorated} figure(s) use gradients, shadows, markers, or rounded boxes; keep effects that encode information, check their rendering in both themes and remove incidental decoration`);
   // Literal colors skip the dark-mode switch of the tokens.
-  const literal = figs.filter((svg) => /\b(?:fill|stroke|stop-color)\s*[=:]\s*["']?\s*(?:#|rgb|hsl)/i.test(svg)).length;
+  const literal = figs.filter(({ markup }) => /\b(?:fill|stroke|stop-color)\s*[=:]\s*["']?\s*(?:#|rgb|hsl)/i.test(markup)).length;
   if (literal) warn.push(`${literal} figure(s) hardcode colors; use the figure classes or var(--…) tokens so dark mode works`);
-  // A wide drawing scaled to a phone shrinks 14px labels below about 7px.
-  const small = [...body.matchAll(/<figure\b[\s\S]*?<\/figure>/gi)].map((m) => m[0])
-    .filter((fig) => !/\bfig-tall\b/.test(fig))
-    .filter((fig) => (fig.match(/<svg\b[^>]*viewBox=["']\s*0\s+0\s+(\d+(?:\.\d+)?)/gi) ?? [])
-      .some((tag) => Number(tag.match(/viewBox=["']\s*0\s+0\s+(\d+(?:\.\d+)?)/i)[1]) > 420) && /<text\b/i.test(fig)).length;
-  if (small) warn.push(`${small} figure(s) wider than 420 have no .fig-tall version; labels fall below 11px on phones, so add a 300-wide .fig-tall drawing`);
 
   // Page-specific CSS (everything but the inlined brief.css) keeps the same look: flat paper, hairlines, token colors.
   const pageRules = [...css.split(compactBriefCss()).join('\n').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
@@ -218,10 +303,13 @@ export function checkHtml(html, { baseDir } = {}) {
   const literalCss = [...new Set(pageRules.filter((r) => !/^:root\b/.test(r.sel) && /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(/i.test(r.decl)).map((r) => `\`${r.sel}\``))].slice(0, 4).join(', ');
   if (literalCss) warn.push(`page CSS hardcodes colors (${literalCss}); use brief.css tokens, or add a token to both the light and dark :root blocks`);
 
-  // A page made only of text and tables is hard to take in, so no figure is a defect.
-  // Pages that truly need none (a reproduced message, for example) opt out explicitly.
-  const optOut = /<meta\s+name=["']brief-figures["']\s+content=["']none["']/i.test(source);
-  if (!optOut && !/<svg\b/i.test(body) && !has(/<img\b/i)) ng.push('no figure on the page; draw the comparisons, flows, breakdowns, or structure (pages that need none: <meta name="brief-figures" content="none">)');
+  // Pages with no visual relationship to explain can opt out explicitly.
+  const optOut = tags.some((tag) => {
+    if (tag.closing || tag.name !== 'meta') return false;
+    const attrs = tagAttributes(tag.attributes);
+    return attrs.get('name')?.toLowerCase() === 'brief-figures' && attrs.get('content')?.toLowerCase() === 'none';
+  });
+  if (!optOut && !figs.length && !tags.some((tag) => tag.name === 'img' && !tag.closing)) ng.push('no figure on the page; draw the comparisons, flows, breakdowns, or structure (pages that need none: <meta name="brief-figures" content="none">)');
 
   // Review items, not defects.
   // A handful of figures with the rest in text cards still reads as text-heavy, so name the sections without one.
@@ -230,26 +318,7 @@ export function checkHtml(html, { baseDir } = {}) {
     .filter((sec) => !/<svg\b|<img\b/i.test(sec))
     .map((sec, i) => (sec.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i)?.[1] ?? `section ${i + 1}`).replace(/<[^>]+>/g, '').trim().slice(0, 30));
   if (!optOut && sections.length >= 3 && bare.length * 2 >= sections.length) {
-    warn.push(`${bare.length} of ${sections.length} sections have no figure (${bare.join(', ')}); redraw their cards or lists as a flow, contrast, or breakdown`);
-  }
-  // Enough figures can still read as monotonous when every one is the same shape (two boxes side by side, three times).
-  // Compare the order of drawn elements, ignoring coordinates, text, and colors.
-  // SVGs inside one <figure> are variants of the same figure (a desktop and a phone drawing), so they count once.
-  const shapeCount = new Map();
-  const sigOf = (svg) => (svg.slice(4).match(/<(rect|path|polygon|circle|ellipse|line|polyline|text)\b/gi) ?? []).map((x) => x.toLowerCase()).join(',');
-  const figureGroups = [];
-  const outside = body
-    .replace(/<figure\b[\s\S]*?<\/figure>/gi, (fig) => {
-      figureGroups.push(new Set((fig.match(/<svg\b[\s\S]*?<\/svg>/gi) ?? []).map(sigOf)));
-      return '';
-    });
-  for (const svg of outside.match(/<svg\b[\s\S]*?<\/svg>/gi) ?? []) figureGroups.push(new Set([sigOf(svg)]));
-  for (const sigs of figureGroups) {
-    for (const sig of sigs) if (sig.split(',').length >= 3) shapeCount.set(sig, (shapeCount.get(sig) ?? 0) + 1);
-  }
-  const sameShape = Math.max(0, ...[...shapeCount.values()].filter((n) => n >= 2));
-  if (sameShape) {
-    warn.push(`${sameShape} figures share the same shape; pick each shape from its content (bars from zero for sizes, boxes and arrows for flows, a fork for decisions, side-by-side boxes only for contrasts). A deliberate pattern comparison that highlights only what changes is fine`);
+    warn.push(`${bare.length} of ${sections.length} sections have no figure (${bare.join(', ')}); consider a figure only where it would clarify the evidence`);
   }
   // The opposite imbalance: a section with figures but almost no prose leaves the reader to guess what each figure means.
   const thin = sections
@@ -259,7 +328,7 @@ export function checkHtml(html, { baseDir } = {}) {
       .replace(/<[^>]+>/g, '')
       .replace(/\s+/g, '').length < 150)
     .map((sec, i) => (sec.match(/<h2[^>]*>([\s\S]*?)<\/h2>/i)?.[1] ?? `section ${i + 1}`).replace(/<[^>]+>/g, '').trim().slice(0, 30));
-  if (thin.length) warn.push(`sections with figures but under 150 characters of prose (${thin.join(', ')}); add a two-to-four-sentence paragraph saying what each figure shows and what follows from it`);
+  if (thin.length) warn.push(`sections with figures but under 150 characters of prose (${thin.join(', ')}); check that the text explains the finding and its significance`);
   // The upper bound: two or more paragraphs after one figure turn the page back into a wall of text.
   const heavy = [...body.matchAll(/<\/figure>((?:\s*(?:<!--[\s\S]*?-->\s*)*<p\b(?![^>]*class="(?:note|lead)")[^>]*>[\s\S]*?<\/p>)+)/gi)]
     .filter((m) => (m[1].match(/<p\b/gi) ?? []).length >= 2)

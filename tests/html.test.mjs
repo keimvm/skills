@@ -106,6 +106,74 @@ test('every documented figure ships with a checked wide and phone drawing', () =
   }
 });
 
+const drawing = (attrs = '', marks = '<circle class="ring" cx="45" cy="50" r="32"/>') =>
+  `<svg viewBox="0 0 300 100" role="img" aria-label="A night service interval" ${attrs}>${marks}</svg>`;
+const checkFigures = (...frames) => checkHtml(injectBrief(page({
+  body: frames.map((frame) => `<figure class="fig">${frame}</figure>`).join(''),
+})));
+
+test('a compact original drawing or matching responsive drawings work without an example', () => {
+  const compact = drawing('style="max-width:368px"', `
+    <g transform="translate(150 50)">
+      <path class="flow" d="M-20 -34.64 A40 40 0 0 1 20 -34.64"/>
+      <text class="label" x="-6" y="-10">0</text>
+      <text class="note" x="-12" y="12">4 h</text>
+    </g>`);
+  const wide = drawing("class='other fig-wide'").replace('0 0 300', '0 0 862');
+  const tall = drawing('CLASS = "fig-tall"');
+  assert.deepEqual(checkFigures(compact, wide + tall), { ng: [], warn: [] });
+  for (const frame of [wide, tall, wide + wide, wide + drawing(), drawing('class="fig-wide fig-tall"')]) {
+    assert.ok(checkFigures(frame).ng.some((line) => line.includes('fig-wide') && line.includes('fig-tall')), frame);
+  }
+  assert.equal(checkFigures(wide, tall).ng.length, 2);
+  assert.ok(checkFigures(wide + '<!-- ' + tall + ' -->').ng.length);
+  assert.ok(checkFigures(wide + tall.replace('night', 'day')).warn.some((line) => line.includes('aria-label')));
+});
+
+test('the checker distinguishes local SVG coordinates from real clipping, including after a group', () => {
+  const rect = '<rect width="20" height="10" y="-5" x="-10" class="area"/>';
+  const local = `<defs><g id="stop">${rect}</g></defs>
+    <g transform="translate(40 20)"><g>${rect}</g></g>
+    <use href="#stop" x="120" y="50"/>
+    <text transform="translate(100 70)" x="-15" y="-10">Open</text>`;
+  assert.deepEqual(checkFigures(drawing('', local)), { ng: [], warn: [] });
+  const outside = checkFigures(drawing('', local + rect + '<text y="120" x="50">End</text>'));
+  assert.ok(outside.ng.some((line) => line.includes('rect(-10,-5,20,10)') && line.includes('text(50,120)')));
+  const shifted = drawing('', rect).replace('0 0 300 100', '-20,-20,300,100');
+  assert.deepEqual(checkFigures(shifted), { ng: [], warn: [] });
+  assert.ok(checkFigures(shifted.replace('-20,-20', '0,0')).ng.length);
+  assert.ok(checkFigures(drawing('', local), drawing('', local)).ng.some((line) => line.includes('stop')));
+});
+
+test('figure checks catch invalid viewBoxes, missing alternatives and tiny single-view labels', () => {
+  for (const attrs of ['', 'viewBox="0 0 0 80"', 'viewBox="0 0 300"', 'viewBox="0 0 80 -1"']) {
+    const report = checkFigures(drawing().replace('viewBox="0 0 300 100"', attrs));
+    assert.ok(report.ng.some((line) => line.includes('viewBox')), attrs);
+  }
+  const unlabeled = drawing().replace('role="img" aria-label="A night service interval"', '');
+  assert.ok(checkFigures(unlabeled).warn.some((line) => line.includes('aria-label')));
+  const large = drawing('', '<text class="label" x="100" y="50">Midnight</text>').replace('0 0 300', '-5 0 750');
+  assert.ok(checkFigures(large).warn.some((line) => line.includes('420')));
+  assert.deepEqual(checkFigures(drawing().replace('0 0 300', '0 0 750')), { ng: [], warn: [] });
+});
+
+test('matching compositions can compare different values without a warning about element order', () => {
+  const interval = (hours) => drawing('', `
+    <path class="spine" d="M10 50 H290"/>
+    <path class="flow" d="M10 50 h${hours * 20}"/>
+    <text class="label" x="10" y="30">${hours} h</text>`).replace('A night service interval', `${hours} h`);
+  assert.deepEqual(checkFigures(interval(3), interval(5)), { ng: [], warn: [] });
+});
+
+test('a text-only brief needs an explicit opt-out and comments cannot supply a drawing', () => {
+  const body = `<!-- ${drawing()} --><template>${drawing()}</template><p>Short notice.</p>`;
+  const head = '<meta name="brief-figures" content="none">';
+  assert.ok(checkHtml(injectBrief(page({ head: `<!-- ${head} -->`, body }))).ng.some((line) => line.includes('no figure')));
+  for (const meta of [head, "<meta content='none' name='brief-figures'>"]) {
+    assert.deepEqual(checkHtml(injectBrief(page({ head: meta, body }))), { ng: [], warn: [] });
+  }
+});
+
 test('a page without data-brief is rejected', () => {
   const { ng } = checkHtml(page({ body: figure }).replace(' data-brief="light"', ''));
   assert.ok(ng.some((line) => line.includes('no data-brief attribute')));

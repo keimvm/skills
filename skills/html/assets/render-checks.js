@@ -63,9 +63,12 @@
         const ys = pts.map((p) => p.y);
         return { x: Math.min(...xs), y: Math.min(...ys), r: Math.max(...xs), b: Math.max(...ys) };
       };
-      const labels = [...svg.querySelectorAll('text')].filter((el) => el.textContent.trim())
+      // Definitions and hidden groups have local geometry but no visible marks here.
+      const visible = (el) => !el.closest('defs,marker,clipPath,mask,pattern,symbol')
+        && el.getClientRects().length && getComputedStyle(el).visibility === 'visible' && el.getScreenCTM();
+      const labels = [...svg.querySelectorAll('text')].filter((el) => el.textContent.trim() && visible(el))
         .map((el) => ({ el, text: quote(el), box: boxOf(el) }));
-      const rects = [...svg.querySelectorAll('rect')].map(boxOf);
+      const rects = [...svg.querySelectorAll('rect')].filter(visible).map(boxOf);
       const vb = svg.viewBox.baseVal;
       const outside = ({ x, y, r = x, b = y }) => vb.width && (
         x < vb.x - 0.5 || y < vb.y - 0.5 || r > vb.x + vb.width + 0.5 || b > vb.y + vb.height + 0.5
@@ -95,7 +98,7 @@
         return a > 0.05 ? over(c, a, bg) : null;
       };
       const shapes = [...svg.querySelectorAll('rect,circle,ellipse,line,polyline,polygon,path')]
-        .filter((el) => !el.closest('defs,marker,clipPath,mask,pattern,symbol') && el.getScreenCTM())
+        .filter(visible)
         .map((el) => ({
           el, stroke: paint(el, 'stroke'), fill: paint(el, 'fill'),
           toEl: el.getScreenCTM().inverse(), box: el.getBoundingClientRect(),
@@ -104,10 +107,10 @@
       // A rotated bounding box can extend past the viewBox even when the path fits.
       // Confirm clipping on the actual outline, including the last point of each arrow.
       const lines = [];
-      for (const { el, stroke } of shapes) {
+      for (const { el, stroke, box } of shapes) {
         let checkEdge = outside(boxOf(el));
         // Hairlines close to the paper color are dividers, not lines a label can collide with.
-        const checkLine = stroke && ratio(stroke, bg) >= 2;
+        const checkLine = labels.length && stroke && ratio(stroke, bg) >= 2;
         if (!checkEdge && !checkLine) continue;
         const toScreen = el.getScreenCTM();
         const points = [];
@@ -121,7 +124,7 @@
             checkEdge = false;
           }
         }
-        if (checkLine) lines.push(points);
+        if (checkLine) lines.push({ box, points });
       }
       for (const { el, text } of labels) {
         const cs = getComputedStyle(el);
@@ -130,13 +133,24 @@
         if (!color || R.width < 2 || R.height < 2) continue;
         const [x0, x1, y0, y1] = [R.left + 1, R.right - 1, R.top + R.height * 0.2, R.bottom - R.height * 0.2];
         const haloed = cs.stroke !== 'none' && parseFloat(cs.strokeWidth) >= 2 && cs.paintOrder.startsWith('stroke');
-        if (!haloed && lines.some((points) => points.filter((p) => p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1).length >= 3)) {
+        if (!haloed && lines.some(({ box, points }) => {
+          if (box.right <= x0 || box.left >= x1 || box.bottom <= y0 || box.top >= y1) return false;
+          let hits = 0;
+          for (const p of points) {
+            if (p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1 && ++hits === 3) return true;
+          }
+          return false;
+        })) {
           add(`${text} sits on a line`);
         }
         // Fills painted before the label, topmost first. Washes close to the paper color count as paper;
         // deeper fills need readable text on them.
         const fills = shapes.filter((s) => s.fill && (el.compareDocumentPosition(s.el) & Node.DOCUMENT_POSITION_PRECEDING)
           && s.box.left < x1 && s.box.right > x0 && s.box.top < y1 && s.box.bottom > y0).reverse();
+        if (!fills.length) {
+          if (!haloed && ratio(color, bg) < 3) add(`${text} has contrast ${ratio(color, bg).toFixed(1)} against the background`);
+          continue;
+        }
         const hits = new Map();
         for (let y = y0; y <= y1 + 0.01; y += (y1 - y0) / 4) {
           for (let x = x0; x <= x1; x += 2) {
@@ -196,12 +210,15 @@
 
   const run = () => [...figures(), ...contrast(), ...overflow(), ...chips()];
   window.briefChecks = () => {
-    scheme('light');
-    const light = run();
-    scheme('dark');
-    const dark = run().filter((issue) => !light.includes(issue)).map((issue) => `dark: ${issue}`);
-    scheme('auto');
-    return [...light, ...dark];
+    try {
+      scheme('light');
+      const light = run();
+      scheme('dark');
+      const dark = run().filter((issue) => !light.includes(issue)).map((issue) => `dark: ${issue}`);
+      return [...light, ...dark];
+    } finally {
+      scheme('auto');
+    }
   };
   window.briefChecks.scheme = scheme;
 })();

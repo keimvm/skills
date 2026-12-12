@@ -1,6 +1,6 @@
 # Specialized layout patterns
 
-`SKILL.md` covers narrative briefs, comparison tables, and timelines. Read only the section below that matches the page you are building. Classes that the skeleton does not show (`.decide`, `.ba`, `.cal-grid`, `.chip`, `.gc-col`) are page CSS you write, so read [design-rules.md](design-rules.md) as well.
+Read only the relevant pattern. For custom components such as `.decide`, `.ba`, `.cal-grid`, `.chip` or `.gc-col`, write scoped page CSS following [design-rules.md](design-rules.md).
 
 ## Proposal (asking others to act)
 
@@ -8,11 +8,11 @@ Do not organize a proposal in research order (current state → options → conc
 
 1. **Problem**: who is stuck on what today.
 2. **Obstacle**: why the current way fails.
-3. **Proposal**: one decided course of action (omit rejected alternatives and "unapproved" labels).
+3. **Proposal**: the suggested course of action and any conditions that affect approval.
 4. **Plan**: who does what, by when, and how far.
 5. **What to agree on**: only decisions the meeting itself must make (owner assignment, direction); routine execution steps stay in Plan.
 
-Give each section its own figure (~5 total). For engineering readers, name the exact feature, setting, permission, or command alongside a short plain-language gloss.
+Illustrate the constraint or trade-off the decision turns on. For engineering readers, name the exact feature, setting, permission, or command alongside a short plain-language gloss.
 
 ## Paired commentary
 
