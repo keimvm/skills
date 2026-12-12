@@ -149,8 +149,8 @@ ${inlineBriefCss(css)}
 
 <div class="wrap">
   <div class="callout">
-    <p><b>このページの経緯</b></p>
-    <p>いつ何を頼まれ、なぜこの形にしたかを書く。結論と次にすることもここに置く。</p>
+    <p class="callout-title">背景と結論</p>
+    <p>なぜこの資料があるかと、その結論を書く。次に決めることや行動があれば添える。</p>
   </div>
 
   <nav class="toc">
@@ -205,8 +205,8 @@ ${inlineBriefCss(css)}
     </figure>
     <p>図が何を示し、そこから何が言えるかを二、三文で書く。たとえば三つの工程のうち、人が判断する最後の工程だけを強調色のひし形にして、そこが要点だと一目で分かるようにする。ほかの工程は小さな印と文字だけで示し、箱で囲まない。</p>
     <div class="table-wrap"><table>
-      <thead><tr><th>項目</th><th>内容</th></tr></thead>
-      <tbody><tr><td>案A</td><td>42</td></tr><tr><td>案B</td><td>24</td></tr></tbody>
+      <thead><tr><th>評価軸</th><th class="num">標準プラン</th><th class="num">基本プラン</th></tr></thead>
+      <tbody><tr><th scope="row">月額費用</th><td class="num">12,000円</td><td class="num">8,000円</td></tr></tbody>
     </table></div>
   </section>
 

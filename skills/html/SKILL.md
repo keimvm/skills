@@ -61,7 +61,7 @@ Set `lang` to the page's language, and start the `<title>` and the file name wit
 
 <div class="wrap">
   <div class="callout">
-    <p><b>背景と結論</b></p>
+    <p class="callout-title">背景と結論</p>
     <p>なぜこの資料があるかと、その結論を書く。次に決めることや行動があれば添える。</p>
   </div>
 
@@ -85,8 +85,8 @@ Set `lang` to the page's language, and start the `<title>` and the file name wit
       <div class="card muted"><h4>従来案や補足</h4><div class="card-body"><p>脇役は muted に置く。</p></div></div>
     </div>
     <div class="table-wrap"><table>
-      <thead><tr><th>評価軸</th><th>案A</th><th>案B</th></tr></thead>
-      <tbody><tr><td>月額費用</td><td>12,000円</td><td>8,000円</td></tr></tbody>
+      <thead><tr><th>評価軸</th><th class="num">標準プラン</th><th class="num">基本プラン</th></tr></thead>
+      <tbody><tr><th scope="row">月額費用</th><td class="num">12,000円</td><td class="num">8,000円</td></tr></tbody>
     </table></div>
     <p class="note">表の下に置く注記。</p>
   </section>
@@ -105,7 +105,7 @@ The look is warm grays on flat paper, 1px hairlines, square corners, and one acc
 
 When a page does need its own rules, read [design-rules.md](references/design-rules.md) first and put them after the placeholder in the same `<style>`. Take every color from the tokens (`var(--ink)`, `var(--ink-2)`, `var(--faint)`, `var(--line)`, `var(--wash)`, `var(--focal)`) so both modes stay readable. Add no gradients, shadows, blur, rounded boxes, hero background, card header bands, per-section colors, or thick colored borders.
 
-Tables keep a `thead`, few columns, and no vertical rules, `min-width`, or `nowrap` on long text; never shrink text to make something fit. Headings descend in order from `h1` to `h4`, link text says where the link leads, and emoji are not decoration.
+Keep the callout title short and its summary in one paragraph. Let headings wrap naturally. In tables, put `class="num"` on the header and cells of each numeric column to line up the digits. Keep a `thead`, few columns, and no vertical rules, `min-width`, or `nowrap` on long text. Never shrink text to make something fit. Headings descend in order from `h1` to `h4`, link text says where the link leads, and emoji are not decoration.
 
 ## Writing
 
