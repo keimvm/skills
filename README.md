@@ -7,9 +7,9 @@ AIエージェントとの会話で、考えの整理や説明資料の作成に
 | スキル | 用途 |
 | --- | --- |
 | [html](skills/html/SKILL.md) | メモ・調査・計画などを、内容に合う図解や表を使ってPC・スマホで読める単一のHTMLにまとめる |
-| [discovery](skills/development/discovery/SKILL.md) | ぼんやりしたアイデアや使いづらさから、解くべき問題と試す価値のある方向性を探る |
-| [software-design](skills/development/software-design/SKILL.md) | 新規開発や既存の変更について、要求・仕様・技術構成を必要なところから決め、文書や作業依頼にまとめる |
-| [decision-review](skills/development/decision-review/SKILL.md) | 構想・設計・プロジェクトの現状・PR・リリースを評価し、進めてよいかを根拠とともに示す |
+| [discovery](skills/development/discovery/SKILL.md) | 興味や使いづらさを手がかりに、作ってみたいものや新しい体験、解決の方向を探る |
+| [software-design](skills/development/software-design/SKILL.md) | 要求や技術構成を少しずつ決め、変更することと維持することを具体例で確かめる |
+| [decision-review](skills/development/decision-review/SKILL.md) | 構想・設計・プロジェクトの現状・PR・リリースを評価し、先に対処することと進めてよい範囲を示す |
 
 ## インストール
 
@@ -19,7 +19,7 @@ Node.jsとnpmが利用できる環境で、次のコマンドを実行し、使�
 npx skills@latest add keimvm/skills
 ```
 
-スキルを指定してインストールする場合は、使いたいスキルのコマンドを実行します。`html` には、ページのスタイル、参考用のSVG作例、HTMLの仕上げと表示確認に使うスクリプトが含まれます。
+個別にインストールする場合は、使いたいスキルのコマンドだけを実行します。開発支援の3つはそれぞれ単独で使え、作例も付いています。`html` には、ページのスタイル、参考用のSVG作例、HTMLの仕上げと表示確認に使うスクリプトが含まれます。
 
 ```bash
 npx skills@latest add keimvm/skills --skill html -g
@@ -37,9 +37,9 @@ Codexでは、会話に `$スキル名` と依頼内容を入力して呼び出�
 | スキル | 呼び出し例 |
 | --- | --- |
 | `html` | `$html この運行案内をHTMLにまとめて。日付をまたぐ運休時間がひと目で分かるように図解して。構図はおまかせします` |
-| `discovery` | `$discovery 読書の記録が続かない。どんな工夫ができそう？` |
-| `software-design` | `$software-design 読んだ本を後から探せるようにしたい。まず初期版の範囲だけ決めよう` |
-| `decision-review` | `$decision-review この設計、個人で運用するには過剰かな？` |
+| `discovery` | `$discovery 週末に何か面白いものを作りたい。撮りためた写真で何ができそう？` |
+| `software-design` | `$software-design 毎週のタスクの予定日を月曜固定にしたい。まず要求書だけ更新して、設計への影響も教えて` |
+| `decision-review` | `$decision-review この設計で進めて大丈夫？ 今決めることと、後回しにできることを教えて` |
 
 対象の文章・資料は、依頼と一緒に貼り付けるか、ファイルを指定してください。`html` の成果物は、ブラウザで直接開ける単一のHTMLファイルです。画面が広いときは本文の行を短めに保ち、図表には横幅を広く使います。目次は広い画面では左側、狭い画面では本文の前に置き、読んでいる節を強調します。
 
