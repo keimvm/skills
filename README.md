@@ -7,10 +7,9 @@ AIエージェントとの会話で、考えの整理や説明資料の作成に
 | スキル | 用途 |
 | --- | --- |
 | [html](skills/html/SKILL.md) | メモ・調査・計画などを、内容に合う図解や表を使ってPC・スマホで読める単一のHTMLにまとめる |
-| [requirements-design](skills/development/requirements-design/SKILL.md) | 新規プロダクトやシステム全体について、目的・利用者・範囲・受け入れ条件を簡潔な要求文書に整理する |
-| [system-design](skills/development/system-design/SKILL.md) | 要求と既存構成をもとに、技術スタックと選定理由、検証・リリース・復旧の方針を簡潔な設計書にまとめる |
-| [change-brief](skills/development/change-brief/SKILL.md) | 既存システムへの機能追加・不具合修正・改善を、変更範囲と受け入れ条件が明確な作業依頼にまとめる |
-| [decision-review](skills/development/decision-review/SKILL.md) | 設計案・変更・PR・リリースの根拠と影響を確かめ、推奨・未確認事項・次の確認方法を整理する |
+| [discovery](skills/development/discovery/SKILL.md) | ぼんやりしたアイデアや使いづらさから、解くべき問題と試す価値のある方向性を探る |
+| [software-design](skills/development/software-design/SKILL.md) | 新規開発や既存の変更について、要求・仕様・技術構成を必要なところから決め、文書や作業依頼にまとめる |
+| [decision-review](skills/development/decision-review/SKILL.md) | 構想・設計・プロジェクトの現状・PR・リリースを評価し、進めてよいかを根拠とともに示す |
 
 ## インストール
 
@@ -24,9 +23,8 @@ npx skills@latest add keimvm/skills
 
 ```bash
 npx skills@latest add keimvm/skills --skill html -g
-npx skills@latest add keimvm/skills --skill requirements-design -g
-npx skills@latest add keimvm/skills --skill system-design -g
-npx skills@latest add keimvm/skills --skill change-brief -g
+npx skills@latest add keimvm/skills --skill discovery -g
+npx skills@latest add keimvm/skills --skill software-design -g
 npx skills@latest add keimvm/skills --skill decision-review -g
 ```
 
@@ -39,10 +37,9 @@ Codexでは、会話に `$スキル名` と依頼内容を入力して呼び出�
 | スキル | 呼び出し例 |
 | --- | --- |
 | `html` | `$html この運行案内をHTMLにまとめて。日付をまたぐ運休時間がひと目で分かるように図解して。構図はおまかせします` |
-| `requirements-design` | `$requirements-design このアイデアの目的・範囲・受け入れ条件を整理して` |
-| `system-design` | `$system-design この要求と既存構成を踏まえて技術スタックを選び、主要な処理の流れと検証・運用の方針を短い設計書にまとめて` |
-| `change-brief` | `$change-brief この機能追加を既存コードに照らして、変更範囲と受け入れ条件が明確な作業依頼にして` |
-| `decision-review` | `$decision-review このPRをマージしてよいか判断するための材料を整理して` |
+| `discovery` | `$discovery 読書の記録が続かない。どんな工夫ができそう？` |
+| `software-design` | `$software-design 読んだ本を後から探せるようにしたい。まず初期版の範囲だけ決めよう` |
+| `decision-review` | `$decision-review この設計、個人で運用するには過剰かな？` |
 
 対象の文章・資料は、依頼と一緒に貼り付けるか、ファイルを指定してください。`html` の成果物は、ブラウザで直接開ける単一のHTMLファイルです。画面が広いときは本文の行を短めに保ち、図表には横幅を広く使います。目次は広い画面では左側、狭い画面では本文の前に置き、読んでいる節を強調します。
 
@@ -52,9 +49,9 @@ Codexでは、会話に `$スキル名` と依頼内容を入力して呼び出�
 
 既存のHTMLには、`--inject` で同梱のCSSと目次スクリプトを再適用できます。本文の構造やSVGの座標は変わりません。図の構図も変えたい場合は、対象のHTMLを指定して `$html このページの図を描き直して` と依頼してください。要約の横並びや数値列の右揃えには、[html スキルのひな形](skills/html/SKILL.md#skeleton) に合わせてクラスを付けます。
 
-### ソフトウェア開発の要求整理・設計・変更・判断
+### ソフトウェア開発の相談
 
-`requirements-design`、`system-design`、`change-brief`、`decision-review` は、要求整理・設計・個別変更の具体化・意思決定を支援する独立した4つのスキルです。使い分け、自動で起動するかどうか、成果物の管理先は [development/README.md](skills/development/README.md) を参照してください。
+3つのスキルの使い分け、設計を少しずつ更新する方法、旧版からの移行は [開発支援スキルの使い方](skills/development/README.md) を参照してください。
 
 ## 更新・削除
 

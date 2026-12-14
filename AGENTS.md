@@ -9,7 +9,7 @@ README はスキルの利用者向けとし、用途・インストール・呼�
 ## スキルの作成・編集
 
 - 応答・ドキュメント・スキル本文は日本語を基本とする。識別子・ファイル名・コマンドは英語のまま扱う。
-- スキルは `skills/<skill-name>/SKILL.md` に配置する。ソフトウェア開発の要求整理・設計・変更・判断を支援するスキル（`requirements-design`、`system-design`、`change-brief`、`decision-review`）は `skills/development/<skill-name>/SKILL.md` にまとめる。`skills` CLI は入れ子のディレクトリも検出するため、インストール時のスキル名は変わらない。
+- スキルは `skills/<skill-name>/SKILL.md` に配置する。ソフトウェア開発の探索・設計・評価を支援するスキル（`discovery`、`software-design`、`decision-review`）は `skills/development/<skill-name>/SKILL.md` にまとめる。`skills` CLI は入れ子のディレクトリも検出するため、インストール時のスキル名は変わらない。
 - YAML frontmatter に `name` と `description` を記述する。
   - `name` はディレクトリ名と一致させ、英小文字・数字・ハイフンで 64 文字以内にする。先頭・末尾・連続のハイフンは使わない。
   - `description` は空にせず、用途と使用場面を 1024 文字以内で記述する。
@@ -32,9 +32,9 @@ description: このスキルで何を行い、どのような依頼で使うか�
 
 ## 呼び出しとスキル間の連携
 
-- `html`、`change-brief` には `disable-model-invocation: true` を付け、ユーザーが明示的に呼んだときだけ起動する前提にする。`change-brief` は日常の修正依頼で起動しないようにするため。
-- `development` 配下の `requirements-design`、`system-design`、`decision-review` は自動呼び出しも許可する（`SKILL.md` に `disable-model-invocation: true` を付けない）。
-- `development` 配下の4スキルはそれぞれ独立して使え、他スキルの実行や工程順序を前提にしない。利用者向けの使い分け・呼び出し方・成果物の管理先・共通方針は `skills/development/README.md` だけに書き、ルートの README からはリンクで参照する。
+- `html` には `disable-model-invocation: true` を付け、ユーザーが明示的に呼んだときだけ起動する前提にする。
+- `development` 配下の3スキルは自動呼び出しも許可する。`description` では相談の目的を区別し、通常の実装・修正・テスト・コードレビューだけの依頼を対象にしない。`software-design` で作業依頼文を作るのは、ユーザーが依頼文の作成を明示したときに限る。
+- 各スキルは単体でインストールでき、他スキルの実行や工程順序を前提にしない。開発支援スキルの使い分け・詳しい呼び出し方・成果物の管理先・共通方針は `skills/development/README.md` にまとめ、ルートの README からリンクする。
 
 ## html スキルの保守
 
