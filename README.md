@@ -7,10 +7,8 @@ Codex などの AI エージェントで、図解資料を作ったり、ソフ�
 | やりたいこと | スキル | 得られるもの |
 | --- | --- | --- |
 | メモや調査結果を図解したい | [`html`](skills/html/SKILL.md) | PC やスマホで読める 1 つの HTML ファイル |
-| 作りたいものや別の解決策を探したい | [`discovery`](skills/development/discovery/SKILL.md) | 具体的な案と、手軽に試す方法 |
-| 仕様や使う技術を決めたい | [`software-design`](skills/development/software-design/SKILL.md) | 設計案とその理由、動作の確認方法 |
-| 今の案で進めてよいか知りたい | [`decision-review`](skills/development/decision-review/SKILL.md) | 推奨と根拠、懸念がある場合は進められる条件 |
-| 調査や実装をサブエージェントに分担させたい | [`swarm`](skills/swarm/SKILL.md) | メイン会話で各担当の成果を確認し、統合した結果 |
+| 実装前に複数の案を比べて方針を絞りたい | [`shape`](skills/development/shape/SKILL.md) | 各案の得失、推奨案とその理由、推奨が変わる条件 |
+| 調査や実装をサブエージェントに分担させたい | [`swarm`](skills/development/swarm/SKILL.md) | メイン会話で各担当の成果を確認し、統合した結果 |
 
 ## インストール
 
@@ -29,22 +27,14 @@ npx skills@latest add keimvm/skills -g
 <details>
 <summary>スキル名を指定して 1 つだけインストールする</summary>
 
-使いたいスキルのコマンドだけを実行してください。例えば、今の案を評価するなら `decision-review` だけで始められます。
+使いたいスキルのコマンドだけを実行してください。
 
 ```bash
 npx skills@latest add keimvm/skills --skill html -g
 ```
 
 ```bash
-npx skills@latest add keimvm/skills --skill discovery -g
-```
-
-```bash
-npx skills@latest add keimvm/skills --skill software-design -g
-```
-
-```bash
-npx skills@latest add keimvm/skills --skill decision-review -g
+npx skills@latest add keimvm/skills --skill shape -g
 ```
 
 ```bash
@@ -75,27 +65,14 @@ $html 「Google でログイン」を押すと、裏側で何が起きてるの�
 画面の動きとデータの流れを、初心者向けに図解付きの HTML にまとめて。
 ```
 
-**たまった記事を読み返す方法を探す**
+**本棚で読みかけの記事に戻る方法を比べる**
 
 ```text
-$discovery AI に作ってもらった解説記事、一度読んで終わりだともったいない。
-つい読み返したくなるような仕組み、何か作れないかな？
+$shape PC で読みかけた記事の続きを、スマホですぐに読みたい。
+今の本棚のコードを見て、どんな仕組みが考えられるか比べて、おすすめを教えて。
 ```
 
-**自分用の本棚に記事を追加する手順を決める**
-
-```text
-$software-design PC とスマホで使える、自分用の本棚を作りたい。
-まずは AI が作った HTML の記事を本棚に追加する流れから、一つずつ決めよう。
-```
-
-**機能を盛り込みすぎていないか確かめる**
-
-```text
-$decision-review 自分用の本棚に記事が 50 本くらいある。
-内容は覚えていてもタイトルが出てこないことが多いんだけど、
-フォルダ、タグ、全文検索を一度に入れる案、どう思う？
-```
+`shape` は方針の提案までで、実装には着手しません。
 
 **本棚の検索機能の実装とテストを分担する**
 
@@ -108,9 +85,9 @@ PC とスマホの両方で、検索結果から記事を開けることも確�
 
 `html` と `swarm` はスキル名を明示して使います。`swarm` にはサブエージェントを呼び出せる環境が必要です。
 
-開発支援の 3 つは、自動選択に対応したエージェントなら相談内容だけでも使えます。通常の実装・修正・テスト・コードレビューは、スキル名を付けずにそのまま依頼できます。
+`shape` は自動選択に対応したエージェントなら相談内容だけでも使えます。通常の実装・修正・テスト・コードレビューは、スキル名を付けずにそのまま依頼できます。
 
-[開発支援スキルの使い方と返答例を見る →](skills/development/README.md)
+[開発支援スキルの使い方と依頼例を見る →](skills/development/README.md)
 
 ## 更新・削除
 
