@@ -1,4 +1,5 @@
 import "@fontsource-variable/noto-sans-jp";
+import "@fontsource-variable/jetbrains-mono";
 import { useEffect, useState } from "react";
 import { Composition, useDelayRender } from "remotion";
 import { timeline } from "./timeline";

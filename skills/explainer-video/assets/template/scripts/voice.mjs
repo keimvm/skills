@@ -74,7 +74,11 @@ await mkdir(voiceDir, { recursive: true });
 
 const scenes = [];
 let from = 0;
+let chapter = null; // title のないシーンは前の章の続き
+let number = 0;
 for (const scene of script.scenes) {
+  if (scene.title) chapter = { title: scene.title, number: scene.numbered === false ? null : ++number };
+  if (!chapter) throw new Error("最初のシーンには title が必要です");
   let cursor = frames(LEAD);
   const cues = { start: 0 };
   const lines = [];
@@ -92,11 +96,11 @@ for (const scene of script.scenes) {
   }
   const duration = cursor - frames(GAP) + frames(TAIL);
   cues.end = duration;
-  scenes.push({ id: scene.id, title: scene.title, from, duration, lines, cues });
+  scenes.push({ id: scene.id, ...chapter, from, duration, lines, cues });
   from += duration;
 }
 
-const timeline = { title: script.title, fps: FPS, duration: from, credit, silent, bgm: script.bgm ?? null, scenes };
+const timeline = { title: script.title, fps: FPS, duration: from, credit, silent, captions: script.captions ?? false, bgm: script.bgm ?? null, scenes };
 await writeFile(path.join(root, "src/timeline.json"), `${JSON.stringify(timeline, null, 2)}\n`);
 
 if (!silent) {
@@ -110,11 +114,17 @@ const clock = (frame) => {
   const s = Math.floor(frame / FPS);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
-const chapters = scenes.map((scene) => `${clock(scene.from)} ${scene.title}`);
+const chapters = scenes.flatMap((scene, i) => (script.scenes[i].title ? [`${clock(scene.from)} ${scene.title}`] : []));
 await mkdir(path.join(root, "out"), { recursive: true });
 await writeFile(
   path.join(root, "out/description.txt"),
   [script.title, "", ...chapters, "", "音声", credit, ...(script.bgm ? ["", "BGM", script.bgm.credit] : [])].join("\n") + "\n",
+);
+const stamp = (frame) => new Date((frame / FPS) * 1000).toISOString().slice(11, 23).replace(".", ",");
+const lines = scenes.flatMap((scene) => scene.lines.map((line) => ({ ...line, from: scene.from + line.from })));
+await writeFile(
+  path.join(root, "out/captions.srt"),
+  lines.map((line, i) => `${i + 1}\n${stamp(line.from)} --> ${stamp(line.from + line.duration)}\n${line.text}\n`).join("\n"),
 );
 console.log(`${silent ? "音声なしの見積もり" : "音声つき"}: ${clock(from)}、${scenes.length} シーン`);
 for (const line of chapters) console.log(`  ${line}`);

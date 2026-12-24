@@ -1,8 +1,9 @@
 import { AbsoluteFill, Audio, Sequence, staticFile } from "remotion";
 import { Caption } from "./components/Caption";
 import { SceneProvider } from "./components/cues";
+import { Heading } from "./components/Heading";
 import { scenes } from "./scenes";
-import { theme } from "./theme";
+import { chapterColors, theme } from "./theme";
 import { timeline } from "./timeline";
 
 export const Video: React.FC = () => (
@@ -14,12 +15,12 @@ export const Video: React.FC = () => (
       return (
         <Sequence key={scene.id} name={scene.title} from={scene.from} durationInFrames={scene.duration}>
           <SceneProvider scene={scene}>
-            <div style={{ position: "absolute", left: 120, top: 64, fontSize: 48, fontWeight: 800 }}>{scene.title}</div>
+            <Heading number={scene.number} title={scene.title} color={chapterColors[((scene.number ?? 1) - 1) % chapterColors.length]!} />
             <Scene />
           </SceneProvider>
           {scene.lines.map((line, i) => (
             <Sequence key={i} name={line.text} from={line.from} durationInFrames={line.duration}>
-              <Caption text={line.text} />
+              {timeline.captions ? <Caption text={line.text} /> : null}
               {line.file ? <Audio src={staticFile(line.file)} /> : null}
             </Sequence>
           ))}

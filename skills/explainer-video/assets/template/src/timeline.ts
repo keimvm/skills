@@ -4,6 +4,8 @@ export type Line = { text: string; file: string | null; from: number; duration: 
 export type SceneTiming = {
   id: string;
   title: string;
+  /** 章の番号。導入やまとめなど番号を付けない章は null。 */
+  number: number | null;
   from: number;
   duration: number;
   lines: Line[];
@@ -15,6 +17,7 @@ export type Timeline = {
   duration: number;
   credit: string;
   silent: boolean;
+  captions: boolean;
   bgm: { file: string; volume?: number; credit: string } | null;
   scenes: SceneTiming[];
 };

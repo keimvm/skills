@@ -1,35 +1,42 @@
-import { Network, Server, User } from "lucide-react";
+import { PhoneArt, RouterArt, ServerArt } from "../components/art";
 import { useCue } from "../components/cues";
-import { Arrow, Flow, Node, type Box } from "../components/diagram";
+import { Flow, Link, Node, Tag, type Box } from "../components/diagram";
 import { theme } from "../theme";
 
-const user: Box = { x: 300, y: 510, w: 300, h: 160 };
-const lb: Box = { x: 860, y: 510, w: 400, h: 260 };
-const servers: Box[] = [280, 510, 740].map((y) => ({ x: 1520, y, w: 380, h: 180 }));
+const phone: Box = { x: 260, y: 525, w: 100, h: 188 };
+const lb: Box = { x: 820, y: 525, w: 200, h: 200 };
+const load: Box = { x: 540, y: 440, w: 240, h: 76 };
+const servers: Box[] = [260, 430, 600, 770].map((y) => ({ x: 1330, y, w: 110, h: 132 }));
+const shares: Box[] = servers.map(({ y }) => ({ x: 1590, y, w: 300, h: 76 }));
 const BROKEN = 1;
+const SPARE = 3;
 
 export const Balance: React.FC = () => {
   const failed = useCue("fail") > 0.5;
+  const rerouted = useCue("reroute") > 0.5;
+  const spare = useCue("spare") > 0.5;
   return (
     <>
-      <Node box={user} label="利用者" icon={<User size={48} color={theme.muted} />} />
-      <Arrow from={user} to={lb} at="lb" />
-      <Flow from={user} to={lb} at="spread" every={0.4} />
-      <Node box={lb} label="ロードバランサー" note="順番に振り分ける" icon={<Network size={72} color={theme.accent} />} at="lb" tone="accent" />
+      <Node box={phone} art={PhoneArt} label="利用者" />
+      <Tag box={load} text="300件/秒" color={theme.blue} />
+      <Link from={phone} to={lb} at="lb" />
+      <Flow from={phone} to={lb} at="lb" every={0.2} offset={0.4} />
+      <Node box={lb} art={RouterArt} label="ロードバランサー" at="lb" color={theme.green} />
       {servers.map((server, i) => {
         const dead = failed && i === BROKEN;
+        const overloaded = rerouted && !spare && !dead;
+        const at = i === SPARE ? "spare" : "spread";
+        const text = dead ? "故障" : overloaded ? "150件/秒" : "100件/秒";
         return (
           <div key={i}>
-            <Arrow from={lb} to={server} at="spread" delay={i * 5} color={dead ? theme.line : undefined} />
-            <Flow from={lb} to={server} at="spread" until={i === BROKEN ? "fail" : undefined} every={1.2} offset={0.5 + i * 0.4} />
-            {i !== BROKEN ? <Flow from={lb} to={server} at="reroute" every={1.2} offset={i * 0.3} /> : null}
-            <Node
-              box={server}
-              label={dead ? "故障" : `サーバー ${i + 1}`}
-              icon={<Server size={48} color={dead ? theme.danger : theme.muted} />}
-              at="spread"
-              delay={i * 5}
-              tone={dead ? "danger" : "normal"}
+            <Link from={lb} to={server} at={at} delay={i * 4} dashed={dead} color={dead ? theme.red : undefined} />
+            <Flow from={lb} to={server} at={at} until={i === BROKEN ? "fail" : "end"} every={0.6} offset={0.5 + (i % 3) * 0.2} />
+            <Node box={server} art={ServerArt} at={at} delay={i === SPARE ? 0 : i * 4} color={dead ? theme.red : undefined} />
+            <Tag
+              box={shares[i]!}
+              text={text}
+              at={i === SPARE ? "spare" : "share"}
+              color={dead || overloaded ? theme.red : theme.green}
             />
           </div>
         );
