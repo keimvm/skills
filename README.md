@@ -7,6 +7,7 @@ Codex などの AI エージェントで、図解資料を作ったり、ソフ�
 | やりたいこと | スキル | 得られるもの |
 | --- | --- | --- |
 | メモや調査結果を図解したい | [`html`](skills/html/SKILL.md) | PC やスマホで読める 1 つの HTML ファイル |
+| 技術や仕組みの解説動画を作りたい | [`explainer-video`](skills/explainer-video/SKILL.md) | ナレーション・字幕付きの図解動画（mp4）と概要欄の下書き |
 | 実装前に複数の案を比べて方針を絞りたい | [`shape`](skills/development/shape/SKILL.md) | 各案の得失、推奨案とその理由、推奨が変わる条件 |
 | 調査や実装をサブエージェントに分担させたい | [`swarm`](skills/development/swarm/SKILL.md) | メイン会話で各担当の成果を確認し、統合した結果 |
 
@@ -31,6 +32,10 @@ npx skills@latest add keimvm/skills -g
 
 ```bash
 npx skills@latest add keimvm/skills --skill html -g
+```
+
+```bash
+npx skills@latest add keimvm/skills --skill explainer-video -g
 ```
 
 ```bash
@@ -65,6 +70,15 @@ $html 「Google でログイン」を押すと、裏側で何が起きてるの�
 画面の動きとデータの流れを、初心者向けに図解付きの HTML にまとめて。
 ```
 
+**仕組みの解説動画を作る**
+
+```text
+$explainer-video ロードバランサーがなぜ必要なのかを、
+初心者向けの 3 分の解説動画にして。
+```
+
+声の合成に [VOICEVOX](https://voicevox.hiroshiba.jp/)（無料）を使うので、先に起動しておいてください。映像を作る Remotion は個人や 3 人以下の会社なら無料です。[道具と利用条件の詳細](skills/explainer-video/references/tools.md)
+
 **本棚で読みかけの記事に戻る方法を比べる**
 
 ```text
@@ -85,7 +99,7 @@ PC とスマホの両方で、検索結果から記事を開けることも確�
 
 `html` と `swarm` はスキル名を明示して使います。`swarm` にはサブエージェントを呼び出せる環境が必要です。
 
-`shape` は自動選択に対応したエージェントなら相談内容だけでも使えます。通常の実装・修正・テスト・コードレビューは、スキル名を付けずにそのまま依頼できます。
+`explainer-video` と `shape` は自動選択に対応したエージェントなら依頼内容だけでも使えます。通常の実装・修正・テスト・コードレビューは、スキル名を付けずにそのまま依頼できます。
 
 [開発支援スキルの使い方と依頼例を見る →](skills/development/README.md)
 
