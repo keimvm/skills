@@ -48,7 +48,15 @@ description: このスキルで何を行い、どのような依頼で使うか�
 - `SKILL.md` 先頭の Apache License 2.0 の表記と改変した旨のコメント（minorun365/html-share 由来）は削除しない。詳細な変更履歴は Git に任せ、コメントは簡潔に保つ。
 - 読み込む量を抑えるため、`SKILL.md` にはページの骨組みと文章・構成の決まりだけを置く。図の共通の決まりは `references/figures.md`、構図の型ごとの寸法は各作例（`assets/examples/*.html`）の冒頭コメントに置き、同じ内容を複数のファイルに書かない。
 - ブラウザでの表示確認は `assets/render-checks.js` にまとめる。`new-page.mjs --inject --checks` でページに一時的に埋め込み、`--checks` なしの `--inject` で取り除く。
-- `scripts/` や `assets/` のスクリプトを変えたら、ルートで `node --test tests/` を実行する。
+- `scripts/` や `assets/` のスクリプトを変えたら、ルートで `node --test tests/*.test.mjs` を実行する。
+
+## explainer-video スキルの保守
+
+- ナレーションを時間軸にし、台本の合図から図の時刻を決める方針を保つ。シーンにフレーム番号や秒数を直接書かせない。
+- `assets/template/` はそのまま動く見本を兼ねる。変えたら `new-video.mjs` で別フォルダに作り、`npm run voice`、`npm run typecheck`、`npm run stills`、`npm run render` を通して静止画を見る。
+- Remotion の各パッケージは同じ版に固定し、まとめて上げる。
+- 道具の料金と規約は `references/tools.md` だけに書き、確認した年月を添える。
+- `scripts/timing.mjs` を変えたら、ルートで `node --test tests/*.test.mjs` を実行する。
 
 ## 変更後の確認
 
