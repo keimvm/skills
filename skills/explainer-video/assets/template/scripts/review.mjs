@@ -4,11 +4,11 @@ const SAFE = { left: 48, top: 36, right: 1872, bottom: 1050 };
 const SMALLEST = 24; // スマホで見ても読める、1080p での文字の大きさ
 
 /** 文字のはみ出し、重なり、小ささを文にして返す。 */
-export const reviewText = (items) => {
+export const reviewText = (items, smallest = SMALLEST) => {
   const problems = [];
   for (const [i, a] of items.entries()) {
     if (a.left < SAFE.left || a.right > SAFE.right || a.top < SAFE.top || a.bottom > SAFE.bottom) problems.push(`画面の端に近すぎる: 「${a.text}」`);
-    if (a.size < SMALLEST) problems.push(`文字が小さい（${a.size.toFixed(0)}px）: 「${a.text}」`);
+    if (a.size < smallest) problems.push(`文字が小さい（${a.size.toFixed(0)}px）: 「${a.text}」`);
     for (const b of items.slice(i + 1)) {
       const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
       const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
@@ -17,6 +17,15 @@ export const reviewText = (items) => {
   }
   return problems;
 };
+
+const THUMBNAIL_SMALLEST = 100; // 関連動画の欄（幅 168px 前後）まで縮んでも読める大きさ
+const BADGE = { left: 1480, top: 800 }; // 右下は、YouTube が再生時間を重ねる
+
+/** サムネイルの文字を調べる。動画よりずっと小さく表示されるので、大きさの基準が違う。 */
+export const reviewThumbnail = (items) => [
+  ...reviewText(items, THUMBNAIL_SMALLEST),
+  ...items.filter((item) => item.right > BADGE.left && item.bottom > BADGE.top).map((item) => `再生時間の表示に隠れる: 「${item.text}」`),
+];
 
 const BLOCK = 6;
 

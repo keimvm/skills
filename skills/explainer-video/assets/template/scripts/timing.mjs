@@ -54,6 +54,9 @@ export const wavSeconds = (buffer) => {
   throw new Error("WAV に音声データがありません");
 };
 
+/** 秒を「1:05」の形にする。 */
+export const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+
 export const LEAD = 0.5; // 最初の文までの間（秒）
 export const GAP = 0.35; // 文と文の間
 export const TAIL = 0.7; // 最後の文のあとの間

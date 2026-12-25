@@ -7,7 +7,7 @@ Codex などの AI エージェントで、図解資料を作ったり、ソフ�
 | やりたいこと | スキル | 得られるもの |
 | --- | --- | --- |
 | メモや調査結果を図解したい | [`html`](skills/html/SKILL.md) | PC やスマホで読める 1 つの HTML ファイル |
-| 技術や仕組みの解説動画を作りたい | [`explainer-video`](skills/explainer-video/SKILL.md) | ナレーション・効果音付きの図解動画（4K・60fps の mp4）、字幕ファイル、概要欄の下書き |
+| 技術や仕組みの解説動画を作りたい | [`explainer-video`](skills/explainer-video/SKILL.md) | ナレーション・効果音付きの図解動画（4K・60fps の mp4）と字幕ファイル、YouTube に載せるタイトル・概要欄・サムネイル |
 | 実装前に複数の案を比べて方針を絞りたい | [`shape`](skills/development/shape/SKILL.md) | 各案の得失、推奨案とその理由、推奨が変わる条件 |
 | 調査や実装をサブエージェントに分担させたい | [`swarm`](skills/development/swarm/SKILL.md) | メイン会話で各担当の成果を確認し、統合した結果 |
 
@@ -76,6 +76,8 @@ $html 「Google でログイン」を押すと、裏側で何が起きてるの�
 $explainer-video ロードバランサーがなぜ必要なのかを、
 初心者向けの 3 分の解説動画にして。
 ```
+
+できあがった動画について「サムネイルの言葉を変えて」「タイトルの別案を出して」のように、続けて頼むこともできます。YouTube への投稿は自分で行います。
 
 声の合成に [VOICEVOX](https://voicevox.hiroshiba.jp/)（無料）を使うので、先に起動しておいてください。映像を作る Remotion は個人や 3 人以下の会社なら無料です。同梱の見本は、ロードバランサーの役割をチケット購入の例でたどる約 1 分 40 秒の動画です。[道具と利用条件の詳細](skills/explainer-video/references/tools.md)
 

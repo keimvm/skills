@@ -4,7 +4,7 @@ import { Chapters } from "./components/Chapters";
 import { StageProvider } from "./components/cues";
 import { progress } from "./motion";
 import { stages } from "./stages";
-import { theme } from "./theme";
+import { canvas } from "./theme";
 import { timeline } from "./timeline";
 
 const EXIT = 0.35; // 次の図に替わる前に、いまの図が消える時間（秒）
@@ -23,10 +23,7 @@ export const Video: React.FC = () => {
   const { fps } = useVideoConfig();
   const frames = (seconds: number) => Math.round(seconds * fps);
   return (
-    <AbsoluteFill
-      lang="ja"
-      style={{ background: theme.bg, color: theme.ink, fontFamily: theme.font, textRendering: "geometricPrecision", fontFeatureSettings: "'palt', 'tnum'" }}
-    >
+    <AbsoluteFill lang="ja" style={canvas}>
       {timeline.bgm ? <Audio loop src={staticFile(timeline.bgm.file)} volume={timeline.bgm.volume ?? 0.06} /> : null}
       {timeline.stages.map((stage, i) => {
         const Stage = stages[stage.id];

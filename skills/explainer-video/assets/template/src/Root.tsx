@@ -2,8 +2,9 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/noto-sans-jp";
 import "@fontsource-variable/jetbrains-mono";
 import { useEffect, useState } from "react";
-import { Composition, useDelayRender } from "remotion";
-import { Inspect, Sheet } from "./review";
+import { Composition, Still, useDelayRender } from "remotion";
+import { Inspect, Listing, Sheet } from "./review";
+import { Thumbnail } from "./Thumbnail";
 import { timeline } from "./timeline";
 import { Video } from "./Video";
 
@@ -32,6 +33,19 @@ const Review: React.FC<{ fps: number; times: number[]; labels: string[]; columns
   </WithFonts>
 );
 
+const Cover: React.FC<{ inspect: boolean }> = ({ inspect }) => (
+  <WithFonts>
+    <Thumbnail />
+    {inspect ? <Inspect /> : null}
+  </WithFonts>
+);
+
+const Listed: React.FC<{ title: string; length: string }> = (props) => (
+  <WithFonts>
+    <Listing {...props} />
+  </WithFonts>
+);
+
 export const Root: React.FC = () => (
   <>
     <Composition
@@ -53,5 +67,7 @@ export const Root: React.FC = () => (
         return { fps: props.fps, durationInFrames: Math.ceil(timeline.duration * props.fps), height: Math.max(2, Math.round((1920 / props.columns) * (9 / 16) * rows)) };
       }}
     />
+    <Still id="Thumbnail" component={Cover} width={1920} height={1080} defaultProps={{ inspect: false }} />
+    <Still id="Listing" component={Listed} width={920} height={500} defaultProps={{ title: timeline.title, length: "0:00" }} />
   </>
 );

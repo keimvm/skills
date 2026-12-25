@@ -8,6 +8,7 @@
     "stills": "node scripts/render.mjs stills",
     "motion": "node scripts/render.mjs motion",
     "draft": "node scripts/render.mjs draft",
+    "youtube": "node scripts/render.mjs youtube",
     "render": "node scripts/render.mjs video",
     "typecheck": "tsc --noEmit"
   },

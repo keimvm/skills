@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { amplify, readWav, writeWav } from "../skills/explainer-video/assets/template/scripts/audio.mjs";
-import { findJumps, reviewText } from "../skills/explainer-video/assets/template/scripts/review.mjs";
-import { buildTimeline, cueSeconds, GAP, LEAD, parseLine, TAIL, wavSeconds, withReadings } from "../skills/explainer-video/assets/template/scripts/timing.mjs";
+import { findJumps, reviewText, reviewThumbnail } from "../skills/explainer-video/assets/template/scripts/review.mjs";
+import { buildTimeline, clock, cueSeconds, GAP, LEAD, parseLine, TAIL, wavSeconds, withReadings } from "../skills/explainer-video/assets/template/scripts/timing.mjs";
+import { buildDescription, reviewListing } from "../skills/explainer-video/assets/template/scripts/youtube.mjs";
 import { simulate } from "../skills/explainer-video/assets/template/src/components/traffic.ts";
 
 const query = (phrases, length = 0.1) => ({
@@ -79,6 +80,39 @@ test("文字の重なり、はみ出し、小ささを知らせる", () => {
   assert.match(reviewText([text("甲", 400, 400), text("乙", 500, 410)])[0], /重なって/);
   assert.match(reviewText([text("甲", 1800, 400)])[0], /端/);
   assert.match(reviewText([text("甲", 400, 400, 18)])[0], /18px/);
+});
+
+test("サムネイルでは、小さい文字と、再生時間に隠れる文字を知らせる", () => {
+  const text = (left, top, size) => ({ text: "甲", left, top, right: left + 400, bottom: top + size, size });
+  assert.deepEqual(reviewThumbnail([text(80, 400, 190)]), []);
+  assert.match(reviewThumbnail([text(80, 400, 60)])[0], /60px/);
+  assert.match(reviewThumbnail([text(1400, 780, 190)])[0], /再生時間/);
+});
+
+const chapter = (title, from, opens = true) => ({ title, from, opens });
+const published = { duration: 60, credit: "声の表記", bgm: null, silent: false, scenes: [chapter("導入", 0), chapter("本題", 15), chapter("本題", 30, false), chapter("まとめ", 45)] };
+
+test("概要欄は、説明、目次、参考、権利表記、ハッシュタグの順に並ぶ", () => {
+  const youtube = { description: ["問い", "", "答え"], sources: ["資料 https://example.com"], hashtags: ["甲", "乙"] };
+  assert.equal(
+    buildDescription(youtube, { ...published, bgm: { credit: "曲の表記" } }),
+    "問い\n\n答え\n\n▼ 目次\n0:00 導入\n0:15 本題\n0:45 まとめ\n\n▼ 参考\n資料 https://example.com\n\n▼ 音声\n声の表記\n\n▼ BGM\n曲の表記\n\n#甲 #乙\n",
+  );
+  assert.equal(buildDescription(undefined, published), "▼ 目次\n0:00 導入\n0:15 本題\n0:45 まとめ\n\n▼ 音声\n声の表記\n");
+  assert.equal(clock(65.9), "1:05");
+});
+
+test("投稿できないタイトルと、章として扱われない目次を知らせる", () => {
+  const script = { title: "題", youtube: { description: ["説明"], hashtags: ["甲"] } };
+  assert.deepEqual(reviewListing(script, published), []);
+  assert.deepEqual(reviewListing({ ...script, title: "あ".repeat(100) }, published), []);
+  assert.match(reviewListing({ ...script, title: "あ".repeat(101) }, published)[0], /101 文字/);
+  assert.match(reviewListing({ ...script, title: "a < b" }, published)[0], /タイトルに/);
+  assert.match(reviewListing({ title: "題" }, published)[0], /説明がない/);
+  assert.match(reviewListing({ ...script, youtube: { description: ["説明"], hashtags: ["甲 乙"] } }, published)[0], /空白/);
+  assert.match(reviewListing(script, { ...published, scenes: published.scenes.slice(0, 2) })[0], /2 つしかない/);
+  assert.match(reviewListing(script, { ...published, duration: 50 })[0], /5\.0 秒/);
+  assert.match(reviewListing(script, { ...published, silent: true })[0], /npm run voice/);
 });
 
 test("1 コマだけの急な変化を見つけ、なめらかな動きは見逃す", () => {

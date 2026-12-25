@@ -2,6 +2,7 @@
 // npm run motion -- <合図> [秒数]      合図からの連続したコマを 1 枚に並べる（out/motion/）。
 //                                      --zoom=x,y,倍率 を付けると、その点の周りを拡大する
 // npm run draft                        半分の大きさ・30fps で下書きを書き出し、コマの飛びを調べる
+// npm run youtube                      タイトル、概要欄、サムネイルと、一覧に並んだときの見え方を out/ に出す
 // npm run render [-- --1080]           4K・60fps で out/video.mp4 に書き出し、音量をそろえる
 import { bundle } from "@remotion/bundler";
 import { openBrowser, renderMedia, renderStill, selectComposition } from "@remotion/renderer";
@@ -10,7 +11,9 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { amplify, readWav, writeWav } from "./audio.mjs";
-import { findJumps, reviewText } from "./review.mjs";
+import { findJumps, reviewText, reviewThumbnail } from "./review.mjs";
+import { clock as shortClock } from "./timing.mjs";
+import { reviewListing, writeListing } from "./youtube.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const [mode, ...args] = process.argv.slice(2);
@@ -24,6 +27,12 @@ const serveUrl = await bundle({ entryPoint: path.join(root, "src/index.ts"), pub
 const puppeteerInstance = await openBrowser("chrome", { browserExecutable });
 const common = { serveUrl, puppeteerInstance, browserExecutable };
 const compose = async (id, inputProps) => ({ inputProps, composition: await selectComposition({ ...common, id, inputProps }) });
+
+/** 画面が伝えてくる文字の位置を review で調べ、見つかった問題を表示する。 */
+const inspect = (name, review) => ({ text }) => {
+  if (!text.startsWith("INSPECT ")) return;
+  for (const problem of review(JSON.parse(text.slice(8)))) console.warn(`  ! ${name} ${problem}`);
+};
 
 const sheet = async (times, labels, columns, output, zoom = null) => {
   const still = await compose("Sheet", { fps: 60, times, labels, columns, zoom });
@@ -45,10 +54,7 @@ const stills = async (only) => {
       .map(([name, at], i) => ({ name: `${String(i + 1).padStart(2, "0")}-${name}`, time: stage.from + Math.min(at + 0.9, stage.duration - 0.4) }));
     for (const { name, time } of shots) {
       const output = path.join(dir, `${stage.id}-${name}.jpg`);
-      const onBrowserLog = ({ text }) => {
-        if (!text.startsWith("INSPECT ")) return;
-        for (const problem of reviewText(JSON.parse(text.slice(8)))) console.warn(`  ! ${name} ${problem}`);
-      };
+      const onBrowserLog = inspect(name, reviewText);
       await renderStill({ ...common, ...main, frame: Math.round(time * 60), output, imageFormat: "jpeg", jpegQuality: 90, onBrowserLog });
     }
     console.log(`out/stills/${stage.id}-*.jpg (${shots.length} 枚)`);
@@ -69,6 +75,17 @@ const motion = async (...options) => {
   await mkdir(path.join(out, "motion"), { recursive: true });
   const times = Array.from({ length: 24 }, (_, i) => Math.max(0, start + (i * Number(seconds)) / 24));
   await sheet(times, times.map(clock), 4, path.join(out, "motion", `${cue}${x === undefined ? "" : "-zoom"}.jpg`), x === undefined ? null : { x, y, scale: scale ?? 4 });
+};
+
+const youtube = async () => {
+  const script = JSON.parse(await readFile(path.join(root, "script.json"), "utf8"));
+  await writeListing(root, script, timeline);
+  for (const problem of reviewListing(script, timeline)) console.warn(`  ! ${problem}`);
+  const thumbnail = await compose("Thumbnail", { inspect: true });
+  await renderStill({ ...common, ...thumbnail, output: path.join(out, "thumbnail.png"), scale: 2, onBrowserLog: inspect("サムネイル", reviewThumbnail) });
+  const listing = await compose("Listing", { title: script.title, length: shortClock(timeline.duration) });
+  await renderStill({ ...common, ...listing, output: path.join(out, "listing.png"), scale: 2 });
+  for (const name of ["title.txt", "description.txt", "thumbnail.png", "listing.png"]) console.log(`out/${name}`);
 };
 
 const video = async ({ fps, scale, crf, output }) => {
@@ -135,6 +152,7 @@ const jumps = (input) => {
 try {
   if (mode === "stills") await stills(args[0]);
   else if (mode === "motion") await motion(...args);
+  else if (mode === "youtube") await youtube();
   else if (mode === "draft") {
     const output = path.join(out, "draft.mp4");
     await video({ fps: 30, scale: 0.5, crf: 23, output });
@@ -152,7 +170,7 @@ try {
     const after = loudness(path.join(out, "video.mp4"));
     console.log(`音量 ${before} → ${after.input_i} LUFS、最大 ${after.input_tp} dBTP`);
     console.log("out/video.mp4");
-  } else throw new Error("stills、motion、draft、video のどれかを指定してください");
+  } else throw new Error("stills、motion、draft、youtube、video のどれかを指定してください");
 } finally {
   await puppeteerInstance.close({ silent: true });
 }
