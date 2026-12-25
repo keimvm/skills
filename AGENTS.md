@@ -53,11 +53,11 @@ description: このスキルで何を行い、どのような依頼で使うか�
 ## explainer-video スキルの保守
 
 - ナレーションを時間軸にし、台本の合図から図の時刻を決める方針を保つ。図には動画の先頭からの時刻やフレーム番号を直接書かせない。`timeline.json` の時刻は秒で持ち、コマ数は書き出すときに決める。
-- 作り方の手順は `SKILL.md`、絵・色・動き・音の決まりは `references/craft.md` に書き、同じ内容を両方に書かない。
-- `assets/template/` はそのまま動く見本を兼ねる。変えたら `new-video.mjs` で別フォルダに作り、`npm run voice`、`npm run typecheck`、`npm run stills`、`npm run draft`、`npm run render` を通す。静止画と、動きのある合図の `npm run motion` を開いて見る。
+- 作り方の手順は `SKILL.md`、絵・色・動き・音の決まりは `references/craft.md`、タイトル・概要欄・サムネイルの決まりは `references/youtube.md` に書き、同じ内容を複数のファイルに書かない。
+- `assets/template/` はそのまま動く見本を兼ねる。変えたら `new-video.mjs` で別フォルダに作り、`npm run voice`、`npm run typecheck`、`npm run stills`、`npm run draft`、`npm run youtube`、`npm run render` を通す。静止画と、動きのある合図の `npm run motion`、`out/thumbnail.png`、`out/listing.png` を開いて見る。
 - 見本の `src/stages/ticket/world.ts` の `ACTS` は、場面ごとに誰が買えるかを決めている。成功と失敗の人数は実際に届く割合に近づけ、台本や流れの時刻を変えたら、画面の成否が話と合っているかを見直す。
 - Remotion の各パッケージは同じ版に固定し、まとめて上げる。
-- 道具の料金と規約は `references/tools.md` だけに書き、確認した年月を添える。
+- 道具の料金と規約は `references/tools.md`、YouTube の仕様は `references/youtube.md` だけに書き、確認した年月を添える。YouTube の上限を見直したら、`scripts/youtube.mjs` の定数もそろえる。
 - テンプレートの `scripts/` か `src/components/traffic.ts` を変えたら、ルートで `node --test tests/*.test.mjs` を実行する（Node.js 22.18 以降）。
 
 ## 変更後の確認

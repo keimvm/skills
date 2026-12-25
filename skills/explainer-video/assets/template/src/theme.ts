@@ -24,6 +24,9 @@ export const theme = {
   mono: "'JetBrains Mono Variable', 'Noto Sans JP Variable', monospace",
 };
 
+/** 動画とサムネイルに共通する、画面の地と文字の設定。 */
+export const canvas: React.CSSProperties = { background: theme.bg, color: theme.ink, fontFamily: theme.font, textRendering: "geometricPrecision", fontFeatureSettings: "'palt', 'tnum'" };
+
 /** 色を薄めた塗り。線と文字に使う色を渡す。 */
 export const tint = (color: string, amount = 16, base: string = theme.bg) => `color-mix(in srgb, ${color} ${amount}%, ${base})`;
 

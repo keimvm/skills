@@ -7,7 +7,8 @@ import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { writeSfx } from "./sfx.mjs";
-import { buildTimeline, cueSeconds, parseLine, wavSeconds, withReadings } from "./timing.mjs";
+import { buildTimeline, clock, cueSeconds, parseLine, wavSeconds, withReadings } from "./timing.mjs";
+import { chapterLines, writeListing } from "./youtube.mjs";
 
 const MAX_CAPTION = 64; // 字幕 2 行に収まる文字数の目安
 
@@ -96,13 +97,7 @@ if (!silent) {
   }
 }
 
-const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
-const chapters = scenes.flatMap((scene) => (scene.opens ? [`${clock(scene.from)} ${scene.title}`] : []));
-await mkdir(path.join(root, "out"), { recursive: true });
-await writeFile(
-  path.join(root, "out/description.txt"),
-  [script.title, "", ...chapters, "", "音声", credit, ...(script.bgm ? ["", "BGM", script.bgm.credit] : [])].join("\n") + "\n",
-);
+await writeListing(root, script, timeline);
 const stamp = (seconds) => new Date(seconds * 1000).toISOString().slice(11, 23).replace(".", ",");
 const lines = scenes.flatMap((scene) => scene.lines);
 await writeFile(
@@ -110,4 +105,4 @@ await writeFile(
   lines.map((line, i) => `${i + 1}\n${stamp(line.from)} --> ${stamp(line.from + line.duration)}\n${line.text}\n`).join("\n"),
 );
 console.log(`${silent ? "音声なしの見積もり" : "音声つき"}: ${clock(duration)}、${scenes.length} シーン`);
-for (const line of chapters) console.log(`  ${line}`);
+for (const line of chapterLines(timeline)) console.log(`  ${line}`);

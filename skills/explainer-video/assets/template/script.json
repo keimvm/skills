@@ -1,5 +1,15 @@
 {
-  "title": "ロードバランサーはなぜ必要？",
+  "title": "ロードバランサーはなぜ必要？ チケット発売の混雑で学ぶ仕組み",
+  "youtube": {
+    "description": [
+      "発売時刻ちょうどに購入ボタンを押したのに、つながらない。そのとき裏側で何が起きているのかを、1件のリクエストを追いながら図解します。",
+      "見終わると、サーバーを増やすだけでは足りず、入口にロードバランサーを置く理由を説明できるようになります。",
+      "",
+      "「1秒に100件まで」などの数は、説明のために仮に置いた値です。"
+    ],
+    "sources": ["Elastic Load Balancing とは？（AWS） https://docs.aws.amazon.com/ja_jp/elasticloadbalancing/latest/userguide/what-is-load-balancing.html"],
+    "hashtags": ["ロードバランサー", "サーバー", "インフラ"]
+  },
   "voice": { "engine": "http://127.0.0.1:50021", "style": 2, "speed": 1.1, "credit": "VOICEVOX:四国めたん" },
   "captions": false,
   "readings": { "1台": "いちだい", "3台": "さんだい", "4台": "よんだい", "10時": "じゅうじ" },
