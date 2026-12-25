@@ -7,8 +7,8 @@ export const Caption: React.FC<{ text: string }> = ({ text }) => (
       position: "absolute",
       left: 160,
       right: 160,
-      bottom: 48,
-      height: 144,
+      bottom: 22,
+      height: 116,
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
@@ -17,9 +17,9 @@ export const Caption: React.FC<{ text: string }> = ({ text }) => (
       // 文節の途中や「ー」の前で改行させない
       wordBreak: "auto-phrase" as never,
       lineBreak: "strict",
-      fontSize: 46,
+      fontSize: 42,
       fontWeight: 700,
-      lineHeight: 1.45,
+      lineHeight: 1.36,
       color: theme.ink,
     }}
   >

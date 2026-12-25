@@ -6,12 +6,9 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cueSeconds, parseLine, wavSeconds, withReadings } from "./timing.mjs";
+import { writeSfx } from "./sfx.mjs";
+import { buildTimeline, cueSeconds, parseLine, wavSeconds, withReadings } from "./timing.mjs";
 
-const FPS = 30;
-const LEAD = 0.5; // シーンの頭の間（秒）
-const GAP = 0.3; // 文と文の間
-const TAIL = 0.8; // シーンの終わりの間
 const MAX_CAPTION = 64; // 字幕 2 行に収まる文字数の目安
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -69,38 +66,27 @@ const speak = async (segments) => {
   return { file: `voice/${name}`, seconds, cues };
 };
 
-const frames = (seconds) => Math.round(seconds * FPS);
 await mkdir(voiceDir, { recursive: true });
+await writeSfx(path.join(root, "public/sfx"));
 
-const scenes = [];
-let from = 0;
-let chapter = null; // title のないシーンは前の章の続き
-let number = 0;
+const spoken = [];
 for (const scene of script.scenes) {
-  if (scene.title) chapter = { title: scene.title, number: scene.numbered === false ? null : ++number };
-  if (!chapter) throw new Error("最初のシーンには title が必要です");
-  let cursor = frames(LEAD);
-  const cues = { start: 0 };
   const lines = [];
   for (const raw of scene.lines) {
-    const segments = parseLine(raw);
-    const caption = segments.map((segment) => segment.text).join("");
-    if (caption.length > MAX_CAPTION) console.warn(`字幕が長すぎます（${caption.length} 文字）: ${caption}`);
-    const { file, seconds, cues: found } = await speak(segments);
-    for (const [name, at] of Object.entries(found)) {
-      if (name in cues || name === "end") throw new Error(`シーン "${scene.id}" で合図 [${name}] が重複しています`);
-      cues[name] = cursor + frames(at);
+    if (typeof raw === "number") {
+      lines.push(raw);
+      continue;
     }
-    lines.push({ text: caption, file, from: cursor, duration: Math.ceil(seconds * FPS) });
-    cursor += Math.ceil(seconds * FPS) + frames(GAP);
+    const segments = parseLine(raw);
+    const text = segments.map((segment) => segment.text).join("");
+    if (text.length > MAX_CAPTION) console.warn(`字幕が長すぎます（${text.length} 文字）: ${text}`);
+    lines.push({ text, ...(await speak(segments)) });
   }
-  const duration = cursor - frames(GAP) + frames(TAIL);
-  cues.end = duration;
-  scenes.push({ id: scene.id, ...chapter, from, duration, lines, cues });
-  from += duration;
+  spoken.push(lines);
 }
 
-const timeline = { title: script.title, fps: FPS, duration: from, credit, silent, captions: script.captions ?? false, bgm: script.bgm ?? null, scenes };
+const { duration, scenes, stages } = buildTimeline(script.scenes, spoken);
+const timeline = { title: script.title, duration, credit, silent, captions: script.captions ?? false, sfx: script.sfx ?? true, bgm: script.bgm ?? null, scenes, stages };
 await writeFile(path.join(root, "src/timeline.json"), `${JSON.stringify(timeline, null, 2)}\n`);
 
 if (!silent) {
@@ -110,21 +96,18 @@ if (!silent) {
   }
 }
 
-const clock = (frame) => {
-  const s = Math.floor(frame / FPS);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-};
-const chapters = scenes.flatMap((scene, i) => (script.scenes[i].title ? [`${clock(scene.from)} ${scene.title}`] : []));
+const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+const chapters = scenes.flatMap((scene) => (scene.opens ? [`${clock(scene.from)} ${scene.title}`] : []));
 await mkdir(path.join(root, "out"), { recursive: true });
 await writeFile(
   path.join(root, "out/description.txt"),
   [script.title, "", ...chapters, "", "音声", credit, ...(script.bgm ? ["", "BGM", script.bgm.credit] : [])].join("\n") + "\n",
 );
-const stamp = (frame) => new Date((frame / FPS) * 1000).toISOString().slice(11, 23).replace(".", ",");
-const lines = scenes.flatMap((scene) => scene.lines.map((line) => ({ ...line, from: scene.from + line.from })));
+const stamp = (seconds) => new Date(seconds * 1000).toISOString().slice(11, 23).replace(".", ",");
+const lines = scenes.flatMap((scene) => scene.lines);
 await writeFile(
   path.join(root, "out/captions.srt"),
   lines.map((line, i) => `${i + 1}\n${stamp(line.from)} --> ${stamp(line.from + line.duration)}\n${line.text}\n`).join("\n"),
 );
-console.log(`${silent ? "音声なしの見積もり" : "音声つき"}: ${clock(from)}、${scenes.length} シーン`);
+console.log(`${silent ? "音声なしの見積もり" : "音声つき"}: ${clock(duration)}、${scenes.length} シーン`);
 for (const line of chapters) console.log(`  ${line}`);
