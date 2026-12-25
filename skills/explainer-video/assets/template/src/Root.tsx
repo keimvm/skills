@@ -1,29 +1,57 @@
+import "@fontsource-variable/inter";
 import "@fontsource-variable/noto-sans-jp";
 import "@fontsource-variable/jetbrains-mono";
 import { useEffect, useState } from "react";
 import { Composition, useDelayRender } from "remotion";
+import { Inspect, Sheet } from "./review";
 import { timeline } from "./timeline";
 import { Video } from "./Video";
 
 // 日本語フォントは文字の範囲ごとに分割されている。全部読み終えるまで撮影を待ち、別の書体が写るのを防ぐ。
-const WithFonts: React.FC = () => {
+const WithFonts: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { delayRender, continueRender, cancelRender } = useDelayRender();
-  const [handle] = useState(() => delayRender("日本語フォントの読み込み"));
+  const [handle] = useState(() => delayRender("フォントの読み込み"));
   useEffect(() => {
     Promise.all([...document.fonts].map((face) => face.load()))
       .then(() => continueRender(handle))
       .catch((error) => cancelRender(error));
   }, [handle, continueRender, cancelRender]);
-  return <Video />;
+  return <>{children}</>;
 };
 
+const Main: React.FC<{ fps: number; inspect: boolean }> = ({ inspect }) => (
+  <WithFonts>
+    <Video />
+    {inspect ? <Inspect /> : null}
+  </WithFonts>
+);
+
+const Review: React.FC<{ fps: number; times: number[]; labels: string[]; columns: number }> = (props) => (
+  <WithFonts>
+    <Sheet {...props} />
+  </WithFonts>
+);
+
 export const Root: React.FC = () => (
-  <Composition
-    id="Main"
-    component={WithFonts}
-    width={1920}
-    height={1080}
-    fps={timeline.fps}
-    durationInFrames={timeline.duration}
-  />
+  <>
+    <Composition
+      id="Main"
+      component={Main}
+      width={1920}
+      height={1080}
+      defaultProps={{ fps: 60, inspect: false }}
+      calculateMetadata={({ props }) => ({ fps: props.fps, durationInFrames: Math.ceil(timeline.duration * props.fps) })}
+    />
+    <Composition
+      id="Sheet"
+      component={Review}
+      width={1920}
+      height={1080}
+      defaultProps={{ fps: 60, times: [0], labels: [""], columns: 4 }}
+      calculateMetadata={({ props }) => {
+        const rows = Math.ceil(props.times.length / props.columns);
+        return { fps: props.fps, durationInFrames: Math.ceil(timeline.duration * props.fps), height: Math.max(2, Math.round((1920 / props.columns) * (9 / 16) * rows)) };
+      }}
+    />
+  </>
 );

@@ -1,0 +1,56 @@
+// 書き出した画面から、目で見落としやすい問題を探す計算。
+
+const SAFE = { left: 48, top: 36, right: 1872, bottom: 1050 };
+const SMALLEST = 24; // スマホで見ても読める、1080p での文字の大きさ
+
+/** 文字のはみ出し、重なり、小ささを文にして返す。 */
+export const reviewText = (items) => {
+  const problems = [];
+  for (const [i, a] of items.entries()) {
+    if (a.left < SAFE.left || a.right > SAFE.right || a.top < SAFE.top || a.bottom > SAFE.bottom) problems.push(`画面の端に近すぎる: 「${a.text}」`);
+    if (a.size < SMALLEST) problems.push(`文字が小さい（${a.size.toFixed(0)}px）: 「${a.text}」`);
+    for (const b of items.slice(i + 1)) {
+      const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (width > 4 && height > 6) problems.push(`文字が重なっている: 「${a.text}」と「${b.text}」`);
+    }
+  }
+  return problems;
+};
+
+const BLOCK = 6;
+
+/**
+ * 白黒の画面の列から、前後のコマは静かなのに 1 コマだけ大きく変わった場所を探す。
+ * なめらかな動きは何コマも続けて変わるので、ここには出ない。
+ */
+export const findJumps = (pixels, { width, height, fps }) => {
+  const size = width * height;
+  const count = Math.floor(pixels.length / size);
+  const [columns, rows] = [Math.floor(width / BLOCK), Math.floor(height / BLOCK)];
+  const change = (n) => {
+    const blocks = new Float32Array(columns * rows);
+    if (n < 1 || n >= count) return blocks;
+    for (let y = 0; y < rows * BLOCK; y++) {
+      for (let x = 0; x < columns * BLOCK; x++) {
+        const at = y * width + x;
+        blocks[Math.floor(y / BLOCK) * columns + Math.floor(x / BLOCK)] += Math.abs(pixels[n * size + at] - pixels[(n - 1) * size + at]);
+      }
+    }
+    return blocks.map((sum) => sum / (BLOCK * BLOCK));
+  };
+  const found = [];
+  let [before, now] = [change(0), change(1)];
+  for (let n = 1; n < count; n++) {
+    const after = change(n + 1);
+    const hits = [];
+    for (let i = 0; i < now.length; i++) if (now[i] > 14 && before[i] < now[i] * 0.2 && after[i] < now[i] * 0.2) hits.push(i);
+    if (hits.length >= 4) {
+      const x = hits.reduce((sum, i) => sum + (i % columns), 0) / hits.length;
+      const y = hits.reduce((sum, i) => sum + Math.floor(i / columns), 0) / hits.length;
+      found.push({ time: n / fps, x: Math.round((x + 0.5) * BLOCK), y: Math.round((y + 0.5) * BLOCK), size: hits.length });
+    }
+    [before, now] = [now, after];
+  }
+  return found;
+};

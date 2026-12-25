@@ -10,6 +10,15 @@
 | 声 | [VOICEVOX](https://voicevox.hiroshiba.jp/) | 無料。商用でも使えるが、権利表記と声ごとの規約の確認が必要 |
 | 実行環境 | Node.js 22 以降 | ffmpeg と書体は `npm install` で入り、書き出し用の Chrome は初回に自動で入る |
 
+## 書き出しの時間と設定
+
+| コマンド | 出力 | 約 100 秒の動画での所要時間（Apple M4 Pro での実測） |
+| --- | --- | --- |
+| `npm run draft` | 960×540、30fps | 30 秒 |
+| `npm run render` | 3840×2160、60fps | 3 分半 |
+
+`render` は画面を可逆の画像で受け渡し、全体の音量を YouTube の基準に合わせて -14 LUFS に上げる。上限を超える山だけを抑えるので、文ごとに声の大きさが揺れない。
+
 書き出し用の Chrome を取得できない環境では、手元の Chrome Headless Shell のパスを環境変数 `REMOTION_BROWSER` に指定する。
 
 ## 声
@@ -46,8 +55,11 @@ docker run --rm -p 127.0.0.1:50021:50021 voicevox/voicevox_engine:cpu-latest
 
 配布元の規約で、動画での利用、収益化、表記の要否を確かめる。YouTube に出すなら、YouTube Studio の「オーディオ ライブラリ」が選びやすい。
 
-## 絵とロゴ
+音が重なって声が聞き取りにくくなる場合は、`volume` を下げる。効果音は `npm run voice` のときに計算で作るので、権利表記は要らない。
 
+## 書体、絵、ロゴ
+
+- 書体は Inter、Noto Sans JP、JetBrains Mono（いずれも SIL Open Font License）。`npm install` で入る。
 - 小さな記号は同梱の `lucide-react` を使う（`strokeWidth={1.25}` 前後で線画にそろえる）。
 - 製品ロゴは各社の商標規定に従う。必要がなければ名前の文字で示す。
 - 他の動画の画面、図、キャラクターは写さない。参考動画からは、テンポや説明の順序などの考え方だけを取り入れる。

@@ -1,25 +1,32 @@
 import { createContext, useContext } from "react";
-import { spring, useCurrentFrame, useVideoConfig } from "remotion";
-import type { SceneTiming } from "../timeline";
+import { useCurrentFrame, useVideoConfig } from "remotion";
+import { progress, type Ease } from "../motion";
+import type { Stage } from "../timeline";
 
-const SceneContext = createContext<SceneTiming | null>(null);
+const StageContext = createContext<Stage | null>(null);
 
-export const SceneProvider: React.FC<{ scene: SceneTiming; children: React.ReactNode }> = ({ scene, children }) => (
-  <SceneContext.Provider value={scene}>{children}</SceneContext.Provider>
+export const StageProvider: React.FC<{ stage: Stage; children: React.ReactNode }> = ({ stage, children }) => (
+  <StageContext.Provider value={stage}>{children}</StageContext.Provider>
 );
 
-/** 台本の [name] が読まれるフレーム（シーン先頭から）。 */
-export const useCueFrame = (name: string): number => {
-  const scene = useContext(SceneContext);
-  const frame = scene?.cues[name];
-  if (frame === undefined) throw new Error(`シーン "${scene?.id}" の台本に [${name}] がありません`);
-  return frame;
-};
+type Move = { delay?: number; seconds?: number; ease?: Ease };
 
-/** [name] が読まれた瞬間に 0 から 1 へ動く値。"start" はシーンの先頭。 */
-export const useCue = (name: string, delay = 0): number => {
+/**
+ * 図の時計。単位は秒で、コマ数は扱わない。
+ * - t: 図の先頭からの時刻
+ * - at("lb"): 台本の [lb] が読まれる時刻。シーンの id、"start"、"end" も使える
+ * - on("lb"): [lb] で 0 から 1 へ動く値
+ */
+export const useCues = () => {
+  const stage = useContext(StageContext);
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const at = useCueFrame(name);
-  return spring({ frame: frame - at - delay, fps, config: { damping: 200 }, durationInFrames: Math.round(fps * 0.5) });
+  const t = frame / fps;
+  const at = (name: string): number => {
+    const time = stage?.cues[name];
+    if (time === undefined) throw new Error(`図 "${stage?.id}" の台本に [${name}] がありません`);
+    return time;
+  };
+  const on = (name: string, { delay = 0, seconds = 0.6, ease = "enter" }: Move = {}) => progress(t - at(name) - delay, seconds, ease);
+  return { t, at, on };
 };
