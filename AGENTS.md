@@ -32,7 +32,7 @@ description: このスキルで何を行い、どのような依頼で使うか�
 
 ## 呼び出しとスキル間の連携
 
-- `html` と `swarm` には `disable-model-invocation: true` を付け、ユーザーが明示的に呼んだときだけ起動する前提にする。`swarm` は `agents/openai.yaml` の `allow_implicit_invocation: false` も維持する。
+- `html` には `disable-model-invocation: true` を付け、ユーザーが明示的に呼んだときだけ起動する前提にする。
 - `shape` は実装前の構想や設計案を比較する相談で自動呼び出しも許可する。通常の実装・修正・テスト・コードレビューだけの依頼を対象にせず、実装には着手しない。
 - 各スキルは単体でインストールでき、他スキルの実行や工程順序を前提にしない。開発支援スキルの使い方と依頼例は `skills/development/README.md` にまとめ、ルートの README からリンクする。
 
