@@ -1,24 +1,38 @@
-import { useEffect } from "react";
-import { AbsoluteFill, Freeze, useDelayRender, useVideoConfig } from "remotion";
+import { useEffect, useState } from "react";
+import { AbsoluteFill, Freeze, useCurrentFrame, useDelayRender, useVideoConfig } from "remotion";
+import { CueLog } from "./components/cues";
+import { theme } from "./theme";
 import { Thumbnail } from "./Thumbnail";
 import { Video } from "./Video";
 
 // 出来を確かめるための道具。動画そのものには写らない。
 
-/** 複数の時刻の画面を 1 枚に並べる。zoom を渡すと、その点の周りを拡大する。 */
-export const Sheet: React.FC<{ times: number[]; labels: string[]; columns: number; zoom?: { x: number; y: number; scale: number } | null }> = ({ times, labels, columns, zoom }) => {
+export type SheetProps = { times: number[]; labels: string[]; columns: number; zoom?: { x: number; y: number; scale: number } | null; narration: string[] };
+export const rowHeight = ({ columns, narration }: SheetProps) => 1080 / columns + (narration.length ? 146 : 0);
+
+/** 絵コンテでは、比較したい絵と台詞を同じ枠に収める。zoom を渡すと、その点の周りを拡大する。 */
+export const Sheet: React.FC<SheetProps> = (props) => {
+  const { times, labels, columns, zoom, narration } = props;
   const { fps, durationInFrames } = useVideoConfig();
   const width = 1920 / columns;
+  const height = rowHeight(props);
   return (
     <AbsoluteFill style={{ background: "#000" }}>
       {times.map((time, i) => (
-        <div key={i} style={{ position: "absolute", left: (i % columns) * width, top: Math.floor(i / columns) * width * (9 / 16), width: width - 3, height: width * (9 / 16) - 3, overflow: "hidden" }}>
+        <div key={i} style={{ position: "absolute", left: (i % columns) * width, top: Math.floor(i / columns) * height, width: width - 3, height: height - 3, overflow: "hidden" }}>
           <div style={{ position: "absolute", width: 1920, height: 1080, transformOrigin: "0 0", transform: `scale(${width / 1920})${zoom ? ` translate(960px, 540px) scale(${zoom.scale}) translate(${-zoom.x}px, ${-zoom.y}px)` : ""}` }}>
             <Freeze frame={Math.min(durationInFrames - 1, Math.round(time * fps))}>
               <Video />
             </Freeze>
           </div>
-          <div style={{ position: "absolute", left: 4, bottom: 3, padding: "1px 6px", background: "#000a", color: "#ff5ad8", fontSize: 15, fontFamily: "monospace" }}>{labels[i]}</div>
+          {narration.length ? (
+            <div lang="ja" style={{ position: "absolute", inset: `${1080 / columns}px 0 0`, padding: "14px 26px", background: theme.raised, fontFamily: theme.font, color: theme.ink, fontSize: 26, lineHeight: 1.4 }}>
+              <div style={{ color: theme.amber, fontSize: 22, fontWeight: 650, marginBottom: 6, whiteSpace: "pre", overflow: "hidden", textOverflow: "ellipsis" }}>{labels[i]}</div>
+              {narration[i]}
+            </div>
+          ) : (
+            <div style={{ position: "absolute", left: 4, bottom: 3, padding: "1px 6px", background: "#000a", color: "#ff5ad8", fontSize: 15, fontFamily: "monospace" }}>{labels[i]}</div>
+          )}
         </div>
       ))}
     </AbsoluteFill>
@@ -67,10 +81,23 @@ export const Listing: React.FC<{ title: string; length: string }> = ({ title, le
 
 export type Found = { text: string; left: number; top: number; right: number; bottom: number; size: number };
 
+/** 静止画は全コマ、下書きは一定間隔で動きの途中も見る。 */
+export const InspectedVideo: React.FC<{ every: number }> = ({ every }) => {
+  const [used] = useState(() => every === 1 ? new Set<string>() : null);
+  return (
+    <CueLog.Provider value={used}>
+      <Video />
+      <Inspect every={every} used={used ?? undefined} />
+    </CueLog.Provider>
+  );
+};
+
 /** data-text の付いた文字の位置と大きさを調べ、書き出し側へ伝える。 */
-export const Inspect: React.FC = () => {
-  const { delayRender, continueRender } = useDelayRender();
+export const Inspect: React.FC<{ every?: number; used?: Set<string> }> = ({ every = 1, used }) => {
+  const frame = useCurrentFrame();
+  const { delayRender, continueRender, cancelRender } = useDelayRender();
   useEffect(() => {
+    if (frame % every !== 0) return;
     const handle = delayRender("文字の位置を調べる");
     document.fonts.ready.then(() => {
       const found: Found[] = [];
@@ -85,9 +112,11 @@ export const Inspect: React.FC = () => {
         const slack = Math.max(0, ((parseFloat(style.lineHeight) || 0) * scale - size) / 2); // 行間の余白は、重なりに数えない
         found.push({ text: element.innerText.replace(/\n/g, " ").slice(0, 40), left: rect.left, top: rect.top + slack, right: rect.right, bottom: rect.bottom - slack, size });
       }
-      console.log(`INSPECT ${JSON.stringify(found)}`);
+      const sounds = every === 1 ? Array.from(document.querySelectorAll<HTMLElement>("[data-sfx]"), (el) => JSON.parse(el.dataset.sfx!)) : [];
+      console.log(`INSPECT ${JSON.stringify({ frame, found, cues: used ? [...used] : [], sounds })}`);
+      used?.clear();
       continueRender(handle);
-    });
-  }, [delayRender, continueRender]);
+    }).catch(cancelRender);
+  }, [frame, every, used, delayRender, continueRender, cancelRender]);
   return null;
 };

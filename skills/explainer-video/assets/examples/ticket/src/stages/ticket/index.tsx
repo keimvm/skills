@@ -11,10 +11,12 @@ import { Entrance } from "./Entrance";
 import { Requests } from "./Requests";
 import { Queues, Servers } from "./Servers";
 import { TicketScreen, type Screen } from "./TicketScreen";
-import { doorway, FAILS, fullSpeed, homewardFromHub, inbound, inboundSeconds, LANE, lastPress, lb, LOAD, me, others, OUTBOUND, outbound, rowOf, serverBox, SPARE, verdictsOf, waves, type Verdict } from "./world";
+import { doorway, FAILS, fullSpeed, homewardFromHub, inbound, inboundSeconds, LANE, lb, LOAD, me, others, OUTBOUND, outbound, rowOf, serverBox, SPARE, verdictsOf, waves, type Verdict } from "./world";
 
 const CLOSE = { x: me.x + 138, y: me.y, zoom: 2.9 }; // 主役のスマホに寄り、右に文字を置く
 const PAIR = { x: 827, y: 540, zoom: 1.36 }; // スマホからサーバーまで
+const WIDE = { x: 960, y: 540, zoom: 1 };
+const ROUTE = { x: 1055, y: 540, zoom: 1.42 }; // 入口と 3 台の送り先
 const ROAD = { width: 21, color: theme.road };
 
 export const Ticket: React.FC = () => {
@@ -23,7 +25,7 @@ export const Ticket: React.FC = () => {
   const verdicts = useMemo(() => [me, ...others].map((_, source) => verdictsOf(at, traffic, source)), []);
   const wave = traffic.findLast((item) => t >= item.from)!;
   const previous = traffic[traffic.indexOf(wave) - 1];
-  const presses = [at("press"), at("limit") + 1.6, lastPress(at)];
+  const presses = [at("press"), at("limit") + 1.6, at("retry")];
 
   const added = on("add", { seconds: 0.9, ease: "move" });
   const spared = on("spare", { seconds: 0.9, ease: "move" });
@@ -32,12 +34,18 @@ export const Ticket: React.FC = () => {
   const row = (server: number) => rowOf(server, added, spared);
   const calm = 1 - on("summary", { seconds: 0.5 }); // まとめでは、数値の表示を引っ込める
   const focus = on("close", { delay: -0.5, seconds: 0.7, ease: "move" }); // 最後は、主役の 1 件だけを追う
-  const alone = on("close", { delay: 3.6, seconds: 0.9, ease: "move" });
+  const alone = on("buy", { seconds: 0.9, ease: "move" });
 
   // 止まっているか。いったん直して 1 台足し、もう一度止める。
   const down = Math.max(on("down", { seconds: 0.2 }) - on("fix", { delay: 0.4, seconds: 0.5 }), on("again", { seconds: 0.2 }));
   const removed = Math.max(on("remove") - on("fix", { delay: 0.4, seconds: 0.5 }), on("again", { delay: 0.3 }));
   const checking = on("check", { delay: -0.3 }) * (1 - on("remove", { delay: 0.2 }));
+  // 寄る前に画面から外れる数字を消し、引き終えてから戻す。
+  const detail = (start: string, end: string) => on(start, { delay: -0.5, seconds: 0.4 }) * (1 - on(end, { delay: 0.9, seconds: 0.4 }));
+  const wide = 1 - Math.max(detail("pause", "split"), detail("check", "remove"));
+  const predict = on("predict") * (1 - on("bias", { delay: -0.6 }));
+  const bias = on("bias") * (1 - on("who", { delay: -0.5 }));
+  const fit = on("fit") * (1 - on("failure", { delay: -0.5 }));
 
   /** 利用者の画面。届いた結果が、下からせり上がって入れ替わる。 */
   const screen = (source: number): Pick<Screen, "error" | "done"> => {
@@ -51,7 +59,7 @@ export const Ticket: React.FC = () => {
   const waiting = sent(presses[0]!) * (1 - on("limit")) + sent(presses[1]!) * (1 - on("sale")) + on("crowd") * (1 - focus) + sent(presses[2]!);
   const shake = on("error") * Math.sin((t - at("error")) * 42) * Math.exp(-(t - at("error")) * 7) * 7;
   const crowdTag = on("crowd", { delay: 0.5 }) * calm * (1 - on("pause", { seconds: 0.3 }) * (1 - progress(t - fullSpeed(at), 0.4))) * (1 - on("fix", { seconds: 0.3 }) * (1 - on("spare", { delay: 1.4, seconds: 0.4 })));
-  const flow = { rowOf: row, split, dip, crowded: added, t, opacity: 1 - 0.75 * checking };
+  const flow = { rowOf: row, split, dip, crowded: added, t, opacity: 1 - 0.8 * Math.max(checking, predict, 0.6 * bias, 0.6 * fit) };
 
   return (
     <>
@@ -61,10 +69,14 @@ export const Ticket: React.FC = () => {
           { at: "start", ...CLOSE, seconds: 9 },
           { at: "limit", ...PAIR, seconds: 1.5 },
           { at: "capacity", delay: -0.5, x: 1010, y: 540, zoom: 1.12, seconds: 1.3 },
-          { at: "sale", x: 960, y: 540, zoom: 1, seconds: 1.1 },
+          { at: "sale", ...WIDE, seconds: 1.1 },
+          { at: "pause", ...ROUTE, seconds: 1.1 },
+          { at: "split", ...WIDE, seconds: 1.1 },
+          { at: "check", ...ROUTE, seconds: 1 },
+          { at: "remove", ...WIDE, seconds: 1.1 },
           { at: "summary", x: 772, y: 746, zoom: 0.8, seconds: 1.4 },
           { at: "close", delay: -0.5, ...PAIR, seconds: 1.4 },
-          { at: "close", delay: 3.6, ...CLOSE, seconds: 1.5 },
+          { at: "buy", ...CLOSE, seconds: 1.5 },
         ]}
       >
         <Layer opacity={1 - alone}>
@@ -100,18 +112,18 @@ export const Ticket: React.FC = () => {
           {previous && t < previous.until + 0.4 ? <Requests wave={previous} {...flow} /> : null}
           <Requests wave={wave} {...flow} />
           <Probe />
-          <Servers wave={wave} row={row} removed={removed} calm={calm} down={down} />
+          <Servers wave={wave} row={row} removed={removed} calm={calm} down={down} labels={wide * (1 - predict)} />
           <Entrance wave={wave} row={row} spared={spared} removed={removed} />
 
           <Halo box={lb} age={t - at("sum1") - 1} />
           <Halo box={serverBox(row(SPARE))} age={t - at("sum2") - 1.4} radius={12} />
           <Halo box={lb} age={t - at("role")} />
 
-          <Tag x={lb.x} y={mix(462, 386, added)} color={theme.blue} show={crowdTag}>{LOAD}件/秒</Tag>
+          <Tag x={lb.x} y={mix(462, 386, added)} color={theme.blue} show={crowdTag * wide}>{LOAD}件/秒</Tag>
           <Label x={1066} y={row(0) + 154} align="left" size={34} weight={700} color={theme.red} show={on("drop") * (1 - on("add", { seconds: 0.3 }))}>
             エラー
           </Label>
-          <Legend show={on("crowd", { delay: 0.6 }) * calm} />
+          <Legend show={on("crowd", { delay: 0.6 }) * calm * wide} />
         </div>
 
         <Travelers />
@@ -138,6 +150,9 @@ export const Ticket: React.FC = () => {
       </Camera>
 
       <Sounds />
+      <Label x={854} y={231} size={58} weight={750} show={predict}>3台で足りる？</Label>
+      <Label x={960} y={954} size={48} weight={750} show={bias}>1台に集中　<span style={{ color: theme.red }}>{LOAD}</span> ／ 0 ／ 0</Label>
+      <Label x={960} y={954} size={48} weight={750} show={fit}>3台に分散　<span style={{ color: theme.green }}>{Array(3).fill(LOAD / 3).join(" ／ ")}</span></Label>
       <Clock t={t} open={at("press") - 0.6} show={(1 - on("limit", { seconds: 0.3 })) * on("start", { delay: 0.3 }) * (1 - on("question", { delay: -0.3, seconds: 0.4 }))} />
       <Tag x={960} y={236} size={36} color={theme.muted} show={progress(t - presses[1]! + 0.3) * (1 - on("sale", { delay: -0.1, seconds: 0.3 }))}>すいている時</Tag>
       <Tag x={960} y={236} size={36} show={on("sale", { delay: 0.2 }) * (1 - on("queue", { delay: 0.4, seconds: 0.3 }))}>発売の瞬間</Tag>
@@ -146,7 +161,7 @@ export const Ticket: React.FC = () => {
       </Label>
       <Reason y={832} show={on("sum1", { seconds: 0.8 }) * (1 - focus)} why="足りないから、" then="分ける。" />
       <Reason y={926} show={on("sum2", { seconds: 0.8 }) * (1 - focus)} why="止まるときに備えて、" then="余らせる。" />
-      <Label x={1290} y={540} size={88} weight={800} show={on("close", { delay: 4.4, seconds: 0.8 })}>
+      <Label x={1290} y={540} size={88} weight={800} show={on("buy", { delay: 0.9, seconds: 0.8 })}>
         だから、<span style={{ color: theme.amber }}>つながる</span>。
       </Label>
     </>
@@ -247,9 +262,7 @@ const Sounds: React.FC = () => (
   <>
     <Sfx sound="tap" at="press" />
     <Sfx sound="alert" at="error" />
-    <Sfx sound="swoosh" at="limit" delay={0.2} />
     <Sfx sound="tap" at="limit" delay={1.6} volume={0.7} />
-    <Sfx sound="pop" at="server" delay={-0.1} />
     <Sfx sound="pop" at="sale" delay={0.3} />
     <Sfx sound="alert" at="drop" volume={0.7} />
     <Sfx sound="pop" at="add" delay={0.5} />
@@ -258,8 +271,7 @@ const Sounds: React.FC = () => (
     <Sfx sound="alert" at="down" />
     <Sfx sound="pop" at="spare" delay={0.6} />
     <Sfx sound="alert" at="again" volume={0.7} />
-    <Sfx sound="swoosh" at="close" delay={-0.4} />
-    <Sfx sound="tap" at="close" delay={1} />
-    <Sfx sound="chime" at="close" delay={3.4} />
+    <Sfx sound="tap" at="retry" />
+    <Sfx sound="chime" at="buy" />
   </>
 );

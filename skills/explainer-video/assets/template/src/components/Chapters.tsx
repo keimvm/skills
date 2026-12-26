@@ -48,7 +48,7 @@ export const Chapters: React.FC = () => {
               {chapter.number}
             </div>
             <div style={{ overflow: "hidden", padding: "4px 0" }}>
-              <div style={{ fontSize: 50, lineHeight: 1.3, fontWeight: 700, letterSpacing: "0.01em", translate: `0 ${(1 - enter) * 110}%` }}>{chapter.title}</div>
+              <div data-text={enter > 0.9 ? "" : undefined} style={{ fontSize: 50, lineHeight: 1.3, fontWeight: 700, letterSpacing: "0.01em", translate: `0 ${(1 - enter) * 110}%` }}>{chapter.title}</div>
             </div>
           </div>
         );

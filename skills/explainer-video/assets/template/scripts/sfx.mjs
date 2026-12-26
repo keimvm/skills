@@ -1,7 +1,7 @@
 // 図の動きに合わせる短い効果音を計算で作る。素材を使わないので、権利表記は要らない。
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { writeWav } from "./audio.mjs";
+import { peakRms, writeWav } from "./audio.mjs";
 
 const RATE = 48000;
 const TAU = Math.PI * 2;
@@ -68,5 +68,12 @@ const sounds = {
 
 export const writeSfx = async (dir) => {
   await mkdir(dir, { recursive: true });
-  for (const [name, make] of Object.entries(sounds)) await writeFile(path.join(dir, `${name}.wav`), writeWav({ rate: RATE, channels: [make().map((x) => x * 0.8)] }));
+  const effects = {};
+  for (const [name, make] of Object.entries(sounds)) {
+    const samples = make().map((x) => x * 0.8);
+    const audio = { rate: RATE, channels: [samples] };
+    await writeFile(path.join(dir, `${name}.wav`), writeWav(audio));
+    effects[name] = { duration: samples.length / RATE, peakRms: peakRms(audio) };
+  }
+  return effects;
 };

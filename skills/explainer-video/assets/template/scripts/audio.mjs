@@ -2,6 +2,7 @@
 
 /** WAV を、チャンネルごとの -1 から 1 の値に直す。 */
 export const readWav = (buffer) => {
+  if (buffer.toString("ascii", 0, 4) !== "RIFF" || buffer.toString("ascii", 8, 12) !== "WAVE") throw new Error("音声が WAV ではありません");
   let [count, rate] = [0, 0];
   for (let at = 12; at + 8 <= buffer.length; ) {
     const id = buffer.toString("latin1", at, at + 4);
@@ -11,13 +12,33 @@ export const readWav = (buffer) => {
       [count, rate] = [buffer.readUInt16LE(at + 10), buffer.readUInt32LE(at + 12)];
     }
     if (id === "data") {
-      const length = Math.floor(Math.min(size, buffer.length - at - 8) / (2 * count));
-      const channels = Array.from({ length: count }, (_, c) => Float64Array.from({ length }, (_, i) => buffer.readInt16LE(at + 8 + (i * count + c) * 2) / 32768));
+      if (!count || !rate || size < count * 2 || size > buffer.length - at - 8) throw new Error("WAV の形式か長さが不正です");
+      const length = Math.floor(size / (2 * count));
+      const channels = Array.from({ length: count }, () => new Float64Array(length));
+      let offset = at + 8;
+      for (let i = 0; i < length; i++) {
+        for (let c = 0; c < count; c++, offset += 2) channels[c][i] = buffer.readInt16LE(offset) / 32768;
+      }
       return { rate, channels };
     }
     at += 8 + size + (size % 2);
   }
   throw new Error("WAV に音声データがありません");
+};
+
+/** 最も強い 100 ミリ秒の実効値。前後の無音が長くても、短い効果音と声を同じ尺度で比べられる。 */
+export const peakRms = ({ rate, channels }) => {
+  const width = Math.min(channels[0].length, Math.max(1, Math.round(rate * 0.1)));
+  let peak = 0;
+  for (const samples of channels) {
+    let sum = 0;
+    for (let i = 0; i < samples.length; i++) {
+      sum += samples[i] ** 2;
+      if (i >= width) sum -= samples[i - width] ** 2;
+      if (sum > peak) peak = sum;
+    }
+  }
+  return Math.sqrt(peak / width);
 };
 
 export const writeWav = ({ rate, channels }) => {
@@ -51,7 +72,8 @@ export const amplify = ({ rate, channels }, gain, ceiling) => {
   const release = 1 - Math.exp(-1 / (rate * 0.08));
   const need = new Float64Array(length + ahead).fill(1);
   for (let i = 0; i < length; i++) {
-    const peak = Math.max(...channels.map((channel) => Math.abs(channel[i]))) * gain;
+    let peak = 0;
+    for (let c = 0; c < channels.length; c++) peak = Math.max(peak, Math.abs(channels[c][i]) * gain);
     if (peak > ceiling) need[i] = ceiling / peak;
   }
   const out = channels.map(() => new Float64Array(length));
@@ -70,7 +92,7 @@ export const amplify = ({ rate, channels }, gain, ceiling) => {
     held = Math.min(need[queue[head]], held + (1 - held) * release);
     sum += held - recent[i % ahead];
     recent[i % ahead] = held;
-    for (const [c, channel] of channels.entries()) out[c][i] = channel[i] * gain * (sum / ahead);
+    for (let c = 0; c < channels.length; c++) out[c][i] = channels[c][i] * gain * (sum / ahead);
   }
   return { rate, channels: out };
 };
