@@ -13,7 +13,7 @@ export const ease = {
 export type Ease = keyof typeof ease;
 
 export const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
-export const mix = (a: number, b: number, p: number) => a + (b - a) * p;
+export { mix } from "./components/geometry";
 
 /** t が 0 から seconds まで進む間に 0 から 1 へ動く値。 */
 export const progress = (t: number, seconds = 0.6, kind: Ease = "enter") => ease[kind](clamp01(t / seconds));

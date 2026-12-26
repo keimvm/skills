@@ -5,6 +5,8 @@ export type Point = { x: number; y: number };
 export type Curve = [Point, Point, Point, Point];
 export type Side = "left" | "right" | "top" | "bottom" | "center";
 
+export const mix = (a: number, b: number, p: number) => a + (b - a) * p;
+
 export const mixBox = (a: Box, b: Box, p: number): Box => ({
   x: a.x + (b.x - a.x) * p,
   y: a.y + (b.y - a.y) * p,

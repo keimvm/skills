@@ -1,6 +1,5 @@
-import { cable, reverse, straight, trackLength, type Box, type Curve } from "../../components/geometry";
-import { simulate, type Request } from "../../components/traffic";
-import { mix } from "../../motion";
+import { cable, mix, reverse, straight, trackLength, type Box, type Curve } from "../../components/geometry.ts";
+import { simulate, type Request } from "../../components/traffic.ts";
 
 // 図の配置と、流れる要求の計算。1 つの点は 50 件で、画面の 1 秒は実際の 1 秒。
 const DOT = 50;
@@ -67,19 +66,28 @@ type At = (name: string) => number;
 /** pace は点の速さ、size は点の大きさ（どちらも倍率）。 */
 export type Wave = { from: number; until: number; requests: Request[]; pace: number; size: number };
 
+const SETTLE = 0.35;
+const SERVICE = 0.3;
 /** 1 件だけの往復。born で出て、done でサーバーから返事が出る。 */
 const single = (born: number, pace: number, done?: number): Request => {
   const hub = born + inboundSeconds(0) / pace;
   const arrived = hub + OUTBOUND / pace;
-  const started = arrived + 0.35 / pace;
-  return { id: 0, source: 0, server: 0, born, hub, arrived, ahead: 0, started, done: done ?? started + 0.3, result: "ok", lostAt: Infinity };
+  const started = arrived + SETTLE / pace;
+  return { id: 0, source: 0, server: 0, born, hub, arrived, ahead: 0, started, done: done ?? started + SERVICE, result: "ok", lostAt: Infinity };
 };
 
 const SLOW = 0.55; // 振り分けの順番を見せる間は、1 点ずつ送る
 /** ふだんの速さに戻る時刻。 */
 export const fullSpeed = (at: At) => at("split") + 0.1 + SLOW * 3;
-/** 最後の 1 件を押す時刻。 */
-export const lastPress = (at: At) => at("close") + 1;
+
+/** 最後の返事が [buy] と同時にスマホに届くように、合図の間隔から往復の速さを決める。 */
+const purchase = (at: At): Wave => {
+  const born = at("retry") + 0.12;
+  const travel = at("buy") - born - SERVICE;
+  if (travel <= 0) throw new Error("[retry] から [buy] までに往復を見せる間が必要です");
+  const pace = (2 * (inboundSeconds(0) + OUTBOUND) + SETTLE) / travel;
+  return { from: at("close") - 0.4, until: at("end") + 1, pace, size: 1.5, requests: [single(born, pace)] };
+};
 
 /** 台本の合図から、流れを作る。 */
 export const waves = (at: At): Wave[] => {
@@ -117,7 +125,7 @@ export const waves = (at: At): Wave[] => {
         downAt: (server) => (server === FAILS ? at("again") : undefined),
       }),
     },
-    { from: at("close") - 0.4, until: at("end") + 1, pace: 1.8, size: 1.5, requests: [single(lastPress(at) + 0.12, 1.8)] },
+    purchase(at),
   ];
 };
 
@@ -140,13 +148,18 @@ export const verdictsOf = (at: At, traffic: Wave[], source: number): Verdict[] =
   const arrivals = traffic.flatMap(({ requests, pace, until }) =>
     requests
       .filter((request) => request.source === source)
-      .map((request): Verdict => (request.result === "ok" ? { at: request.done + (OUTBOUND + inboundSeconds(source)) / pace, kind: "ok" } : { at: request.lostAt + 0.5, kind: "bad" }))
+      .map((request): Verdict & { hub: number } => ({
+        hub: request.hub,
+        at: request.result === "ok" ? request.done + (OUTBOUND + inboundSeconds(source)) / pace : request.lostAt + 0.5,
+        kind: request.result === "ok" ? "ok" : "bad",
+      }))
       .filter((verdict) => verdict.at < until),
   );
   const list: Verdict[] = [];
   const settle = (from: number, until: number, kind: Verdict["kind"]) => {
-    const arrival = arrivals.filter((item) => item.kind === kind && item.at > from && item.at < until).sort((a, b) => a.at - b.at)[0];
-    if (arrival && list.at(-1)?.kind !== kind) list.push(arrival);
+    // 前の場面で送られた遅い返事を、対策を加えた後の成功に数えない。
+    const arrival = arrivals.filter((item) => item.kind === kind && item.hub >= from && item.at < until).sort((a, b) => a.at - b.at)[0];
+    if (arrival && list.at(-1)?.kind !== kind) list.push({ at: arrival.at, kind });
   };
   if (source === 0) {
     list.push({ at: at("error"), kind: "bad" }, { at: at("limit") + 0.2, kind: "none" });
@@ -154,7 +167,7 @@ export const verdictsOf = (at: At, traffic: Wave[], source: number): Verdict[] =
   }
   for (const [i, act] of ACTS.entries()) {
     if (act.clears) list.push({ at: at(act.clears) + 0.15, kind: "none" });
-    settle(at(act.from) + 0.6, at(ACTS[i + 1]?.clears ?? ACTS[i + 1]?.from ?? "summary"), act.results[source]!);
+    settle(at(act.from), at(ACTS[i + 1]?.clears ?? ACTS[i + 1]?.from ?? "summary"), act.results[source]!);
   }
   if (source === 0) {
     list.push({ at: at("close") - 0.2, kind: "none" });

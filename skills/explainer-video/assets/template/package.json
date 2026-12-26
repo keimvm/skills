@@ -5,9 +5,11 @@
   "scripts": {
     "voice": "node scripts/voice.mjs",
     "studio": "remotion studio",
+    "storyboard": "node scripts/render.mjs storyboard",
     "stills": "node scripts/render.mjs stills",
     "motion": "node scripts/render.mjs motion",
     "draft": "node scripts/render.mjs draft",
+    "review": "node scripts/render.mjs review",
     "youtube": "node scripts/render.mjs youtube",
     "render": "node scripts/render.mjs video",
     "typecheck": "tsc --noEmit"

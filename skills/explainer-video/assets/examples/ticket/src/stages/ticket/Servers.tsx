@@ -20,7 +20,7 @@ export const Queues: React.FC<Props> = ({ wave, row, removed, calm }) => {
 };
 
 /** サーバーと、届いた量の表示。 */
-export const Servers: React.FC<Props & { down: number }> = ({ wave, row, removed, calm, down }) => {
+export const Servers: React.FC<Props & { down: number; labels: number }> = ({ wave, row, removed, calm, down, labels }) => {
   const { t, at, on } = useCues();
   /** 点が着き始めてから、その数が読まれるまでの間に動く値。 */
   const reach = (from: number, to: number) => progress(t - from, to - from, "move");
@@ -68,34 +68,36 @@ export const Servers: React.FC<Props & { down: number }> = ({ wave, row, removed
             <Spot box={{ ...box, x: box.x + jolt }} show={show}>
               <ServerArt w={box.w} h={box.h} draw={show} active={busy(server)} down={broken} alarm={calm > 0.5 ? theme.red : theme.line} />
             </Spot>
-            <Label x={mix(1280, METER.x, named)} y={y + mix(-100, -16, named)} align="left" size={30} weight={600} color={theme.muted} show={(server === 0 ? on("server") : show) * calm}>
-              {server === 0 && on("add") < 0.5 ? "サーバー" : `サーバー${server + 1}`}
-            </Label>
-            <Label x={METER.x + METER.w} y={y - 20} align="right" size={46} weight={700} color={value > LIMIT + 1 ? theme.red : theme.ink} show={counted * (1 - clamp01(broken * 2))} pop={Math.max(...["share", "over", "ease", "safe"].map((name) => (server === FAILS && name !== "share" && name !== "ease" ? 0 : pulse(t - at(name) - 0.1, 0.7))))}>
-              {Math.round(value)}
-              <span style={{ fontSize: 26, fontWeight: 600 }}> 件/秒</span>
-            </Label>
-            {server === FAILS ? (
-              <>
-                <Label x={METER.x + METER.w} y={y - 20} align="right" size={36} weight={700} color={theme.red} show={clamp01(broken * 2 - 1) * calm}>停止</Label>
-                <Label x={METER.x + METER.w} y={y - 20} align="right" size={36} weight={700} color={theme.green} show={recovered}>復旧</Label>
-              </>
-            ) : null}
-            <Meter x={METER.x} y={y + 28} w={METER.w} value={value} limit={LIMIT} max={LOAD} show={metered} flash={server === SPARE ? 0 : pulse(t - at("fit") - 0.1 - server * 0.24, 1.1)} />
+            <div style={{ opacity: labels }}>
+              <Label x={mix(1280, METER.x, named)} y={y + mix(-100, -16, named)} align="left" size={30} weight={600} color={theme.muted} show={(server === 0 ? on("server") : show) * calm}>
+                {server === 0 && on("add") < 0.5 ? "サーバー" : `サーバー${server + 1}`}
+              </Label>
+              <Label x={METER.x + METER.w} y={y - 20} align="right" size={46} weight={700} color={value > LIMIT + 1 ? theme.red : theme.ink} show={counted * (1 - clamp01(broken * 2))} pop={Math.max(...["share", "over", "ease", "safe"].map((name) => (server === FAILS && name !== "share" && name !== "ease" ? 0 : pulse(t - at(name) - 0.1, 0.7))))}>
+                {Math.round(value)}
+                <span style={{ fontSize: 26, fontWeight: 600 }}> 件/秒</span>
+              </Label>
+              {server === FAILS ? (
+                <>
+                  <Label x={METER.x + METER.w} y={y - 20} align="right" size={36} weight={700} color={theme.red} show={clamp01(broken * 2 - 1) * calm}>停止</Label>
+                  <Label x={METER.x + METER.w} y={y - 20} align="right" size={36} weight={700} color={theme.green} show={recovered}>復旧</Label>
+                </>
+              ) : null}
+              <Meter x={METER.x} y={y + 28} w={METER.w} value={value} limit={LIMIT} max={LOAD} show={metered} flash={server === SPARE ? 0 : pulse(t - at("fit") - 0.1 - server * 0.24, 1.1)} />
+            </div>
           </div>
         );
       })}
-      <Label x={METER.x + METER.w} y={row(0) - 62} align="right" size={26} weight={550} color={theme.muted} show={on("crowd", { delay: 1.8 }) * calm * (1 - resting)}>
+      <Label x={METER.x + METER.w} y={row(0) - 62} align="right" size={26} weight={550} color={theme.muted} show={on("crowd", { delay: 1.8 }) * calm * (1 - resting) * labels}>
         届いた量
       </Label>
-      <Label x={METER.x + METER.w / 3} y={row(0) + 72} size={28} color={on("add") > 0.5 ? theme.muted : theme.ink} show={on("capacity", { delay: 0.2 }) * calm}>
+      <Label x={METER.x + METER.w / 3} y={row(0) + 72} size={28} color={on("add") > 0.5 ? theme.muted : theme.ink} show={on("capacity", { delay: 0.2 }) * calm * labels}>
         上限 100件/秒
       </Label>
       <Label x={1150} y={row(0) - 50} size={28} weight={550} color={theme.muted} show={Math.max(on("queue") * (1 - on("pause", { seconds: 0.3 })), on("jam") * (1 - on("fix", { seconds: 0.3 })))}>
         待ち行列
       </Label>
       <Label x={1150} y={row(SPARE) - 52} size={34} weight={700} color={theme.amber} show={on("spare", { delay: 0.9 }) * (1 - on("close", { delay: -0.5, seconds: 0.4 }))}>
-        予備
+        追加の1台
       </Label>
     </>
   );

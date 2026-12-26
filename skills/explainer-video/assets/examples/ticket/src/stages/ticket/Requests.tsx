@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Dot, Layer } from "../../components/diagram";
 import { along, trackLength, type Point } from "../../components/geometry";
 import { placeInLine, type Request } from "../../components/traffic";
@@ -23,11 +24,19 @@ type Props = {
 export const Requests: React.FC<Props> = ({ wave, t, rowOf, split, dip, crowded, opacity }) => {
   const { pace, size } = wave;
   const out = OUTBOUND / pace;
-  const lines = new Map<number, Request[]>();
-  for (const request of wave.requests) {
-    if (request.result !== "ok" && request.result !== "lost") continue;
-    lines.set(request.server, [...(lines.get(request.server) ?? []), request]);
-  }
+  // 同じ場面では行列の並びは共通。曲線はコマごとに 1 台分ずつだけ作り、点とその軌跡で共有する。
+  const lines = useMemo(() => {
+    const result = new Map<number, Request[]>();
+    for (const request of wave.requests) {
+      if (request.result !== "ok" && request.result !== "lost") continue;
+      if (!result.has(request.server)) result.set(request.server, []);
+      result.get(request.server)!.push(request);
+    }
+    return result;
+  }, [wave]);
+  const roads = [0, 1, 2, 3].map((server) => ({
+    there: outbound(rowOf(server), split), back: homeward(rowOf(server), split, dip),
+  }));
   const waiting = (request: Request, time: number): Point => {
     const x = slotX(placeInLine(request, lines.get(request.server)!, time));
     const settle = ((x - ENTRANCE) * 2) / 420 / pace;
@@ -37,12 +46,12 @@ export const Requests: React.FC<Props> = ({ wave, t, rowOf, split, dip, crowded,
   };
   const position = (request: Request, time: number): Point => {
     if (time < request.hub) return along(inbound(request.source), ((time - request.born) * pace) / inboundSeconds(request.source));
-    if (time < request.arrived) return along(outbound(rowOf(request.server), split), (time - request.hub) / out);
+    if (time < request.arrived) return along(roads[request.server]!.there, (time - request.hub) / out);
     return waiting(request, time);
   };
   const home = (request: Request, time: number): Point => {
     const p = (time - request.done) / out;
-    if (p < 1) return along(homeward(rowOf(request.server), split, dip), p);
+    if (p < 1) return along(roads[request.server]!.back, p);
     return along(inbound(request.source), 1 - ((time - request.done - out) * pace) / inboundSeconds(request.source), LANE);
   };
 
@@ -53,7 +62,7 @@ export const Requests: React.FC<Props> = ({ wave, t, rowOf, split, dip, crowded,
   };
   const fade = opacity * (1 - clamp01((t - wave.until) / 0.35));
   for (const request of wave.requests) {
-    if (t < request.born) continue;
+    if (t < request.born || t > request.lostAt + 0.9) continue;
     const grow = clamp01((t - request.born) / 0.18);
     if (request.result === "ok" && t >= request.done) {
       const end = request.done + out + inboundSeconds(request.source) / pace;
@@ -63,7 +72,7 @@ export const Requests: React.FC<Props> = ({ wave, t, rowOf, split, dip, crowded,
       continue;
     }
     const refused = request.result === "full" || request.result === "down";
-    const turn = refused ? request.lostAt - (TURN / trackLength(outbound(rowOf(request.server), split))) * out : request.lostAt;
+    const turn = refused ? request.lostAt - (TURN / trackLength(roads[request.server]!.there)) * out : request.lostAt;
     if (t < turn) {
       if (t > request.started + 0.3) continue;
       add(`${request.id}`, (time) => position(request, time), request.born, theme.blue, grow * fade, 8.5 * grow);

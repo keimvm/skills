@@ -4,6 +4,8 @@ import { progress, type Ease } from "../motion";
 import type { Stage } from "../timeline";
 
 const StageContext = createContext<Stage | null>(null);
+/** 確認時だけ、実際に参照された合図を集める。同じ図が再登場しても区別する。 */
+export const CueLog = createContext<Set<string> | null>(null);
 
 export const StageProvider: React.FC<{ stage: Stage; children: React.ReactNode }> = ({ stage, children }) => (
   <StageContext.Provider value={stage}>{children}</StageContext.Provider>
@@ -19,14 +21,15 @@ type Move = { delay?: number; seconds?: number; ease?: Ease };
  */
 export const useCues = () => {
   const stage = useContext(StageContext);
+  const used = useContext(CueLog);
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
   const at = (name: string): number => {
-    const time = stage?.cues[name];
-    if (time === undefined) throw new Error(`図 "${stage?.id}" の台本に [${name}] がありません`);
-    return time;
+    if (!stage || !Object.hasOwn(stage.cues, name)) throw new Error(`図 "${stage?.id}" の台本に [${name}] がありません`);
+    used?.add(`${stage.from}:${name}`);
+    return stage.cues[name]!;
   };
   const on = (name: string, { delay = 0, seconds = 0.6, ease = "enter" }: Move = {}) => progress(t - at(name) - delay, seconds, ease);
-  return { t, at, on };
+  return { t, at, on, from: stage?.from ?? 0 };
 };

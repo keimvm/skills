@@ -23,6 +23,6 @@ export const Caption: React.FC<{ text: string }> = ({ text }) => (
       color: theme.ink,
     }}
   >
-    <span>{text}</span>
+    <span data-text>{text}</span>
   </div>
 );
