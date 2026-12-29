@@ -1,13 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chapterWarnings, prepare, synchronize, estimate, fps } from "../skills/statement-video/assets/template/scripts/timeline.mjs";
-import { narrate, voiceRequest } from "../skills/statement-video/assets/template/scripts/media.mjs";
-import { changes, stateAt } from "../skills/statement-video/assets/template/src/motion.mjs";
+import { chapterWarnings, prepare, synchronize, estimate, fps, selectShots } from "../skills/statement-video/assets/template/scripts/timeline.mjs";
+import { finish, inspect, inspectTail, narrate, preflight, selectFrames, voiceRequest } from "../skills/statement-video/assets/template/scripts/media.mjs";
+import { storyboard } from "../skills/statement-video/assets/template/scripts/storyboard.mjs";
+import { changes, graphicPhases, stateAt } from "../skills/statement-video/assets/template/src/motion.mjs";
 
 const skill = fileURLToPath(new URL("../skills/statement-video/", import.meta.url));
 const example = () => JSON.parse(readFileSync(path.join(skill, "assets/template/script.json")));
@@ -27,6 +28,9 @@ test("空の作成先で見本を検証でき、上書きと無音の本番出�
   assert.equal(check.status, 0, check.stderr);
   assert.match(check.stdout, /6 場面/);
   assert.match(run("scripts/build.mjs", "render", "--silent").stderr, /npm run check/);
+  assert.match(run("scripts/build.mjs", "render", "--scenes=record").stderr, /npm run check/);
+  assert.match(run("scripts/build.mjs", "draft", "--silent", "--cached-only").stderr, /npm run check/);
+  assert.match(run("scripts/build.mjs", "voice", "--scenes=").stderr, /存在しない場面/);
   assert.match(run("scripts/build.mjs", "render").stderr, /ELEVENLABS_VOICE_ID/);
 });
 
@@ -54,6 +58,7 @@ test("不正な台本は課金前の検証で止める", () => {
     s => s.bgm = { file: "../other.mp3", volume: 0.1 },
     s => s.scenes[0].view = "unknown",
     s => s.scenes[4].focus.x = 2,
+    s => s.scenes[0].trimEnd = -1,
     s => s.thumbnail.scene = "unknown",
   ]) {
     const script = example();
@@ -80,10 +85,10 @@ test("字幕の表記と合図だけの修正なら音声は再利用し、声�
   script.scenes[0].lines[1] = { text: "6人が目を伏せた。", read: "[down]会議室の六人が、手元に目を落とす。" };
   assert.deepEqual(request(), original);
   assert.notEqual(request("voice2").path, original.path);
-  const withContext = voiceRequest(original.body.text, "voice1", "その前。", "次の言葉。");
+  const withContext = voiceRequest(original.body.text, "voice1", "その前。");
   assert.equal(withContext.path, original.path);
   assert.equal(withContext.body.previous_text, "その前。");
-  assert.equal(withContext.body.next_text, "次の言葉。");
+  assert.ok(!("next_text" in withContext.body));
   script.scenes[0].lines[0] = "異論は？";
   assert.notEqual(request().path, original.path);
 });
@@ -105,6 +110,17 @@ test("合図の前後は同じ絵を保持し、人物の動き、図の展開�
   assert.ok(frames.length < 30);
   const chart = { lines: props.lines, marks: props.marks, graphic: { at: "me" } };
   assert.ok(stateAt(chart, 40, fps).progress > 0 && stateAt(chart, 40, fps).progress < 1);
+});
+
+test("図の切り替え途中でも移動中の文字に区切り線や次の語が重ならない", () => {
+  assert.deepEqual(graphicPhases(0), { move: 0, line: 0, reveal: 0 });
+  assert.deepEqual(graphicPhases(1), { move: 1, line: 1, reveal: 1 });
+  for (let i = 0; i <= 100; i++) {
+    const { move, line, reveal } = graphicPhases(i / 100);
+    // 比較の最大幅は 696。中央線の両側に余白を残す。
+    if (line > 0) assert.ok(move * 403 >= 696 / 2 + 24);
+    if (reveal > 0) assert.ok(704 - reveal * 20 - (575 - move * 126) >= 156 + 24);
+  }
 });
 
 test("無音下書きは認証情報があっても送信せず、音声と映像の尺が一致する", async t => {
@@ -144,9 +160,15 @@ test("時刻付き音声を一度だけ取得し、再生成ではキーなし�
     assert.deepEqual(JSON.parse(init.body), { text: shots[0].text, model_id: "eleven_v4", language_code: "ja", voice_settings: { stability: 0.5 } });
     return Response.json({ alignment, audio_base64: tone.stdout.toString("base64") });
   });
-  const opts = { voice: "voice-test", track: "test.pcm" };
+  const opts = { voice: "voice-test", track: "test.pcm", tails: "tails.pcm" };
   const first = await narrate(shots, { ...opts, key: "dummy-secret" });
   assert.deepEqual(await narrate(shots, opts), first);
+  assert.equal(statSync(opts.tails).size, 2.5 * 48000 * 2);
+  assert.ok(readFileSync(opts.tails).subarray(-48000).every(b => b === 0));
+  shots[0].scene.trimEnd = 0.2;
+  const [cut] = await narrate(shots, opts);
+  assert.equal(cut.frames, first[0].frames - 6);
+  assert.equal(statSync(opts.track).size, cut.frames * 1600 * 2);
   assert.equal(mock.mock.callCount(), 1);
   assert.doesNotMatch(readFileSync(voiceRequest(shots[0].text, opts.voice).path, "utf8"), /dummy-secret/);
 });
@@ -175,4 +197,272 @@ test("一時エラーだけ再試行し、認証エラーの詳細にキーを�
     return true;
   });
   assert.equal(calls, 2);
+});
+
+test("抜粋は台本順に元の場面を使い、音の位置と長さを検証する", () => {
+  const script = example();
+  const sound = { file: "test.flac", volume: 0.1, at: "down", offset: -0.35, from: 1, seconds: 2, fadeIn: 0.1, fadeOut: 1 };
+  script.scenes[0].sounds = [sound];
+  const shots = prepare(script);
+  const subset = selectShots(shots, ["revision", "record"]);
+  assert.deepEqual(subset.map(s => s.scene.id), ["record", "revision"]);
+  assert.equal(subset[0], shots[1]);
+  for (const ids of [[], ["missing"], ["record", "record"], ["record", "absent"]]) {
+    assert.throws(() => selectShots(shots, ids), /存在しない場面/);
+  }
+  for (const edit of [{ seconds: 0 }, { from: -1 }, { offset: "0" }, { fadeIn: -1 }, { seconds: undefined }, { fadeOut: 2 }]) {
+    script.scenes[0].sounds = [{ ...sound, ...edit }];
+    assert.throws(() => prepare(script));
+  }
+});
+
+test("切り詰めで字幕や合図が消える場合は止め、語尾が欠ける可能性は試聴に回す", () => {
+  const [shot] = prepare(example());
+  const a = estimate(shot.text);
+  assert.throws(() => synchronize(shot, a, a.seconds, a.seconds - 0.5), /trimEnd/);
+  assert.equal(synchronize(shot, a, a.seconds, 0.1).checkTrim, undefined);
+  const cut = synchronize(shot, a, a.seconds, 0.4);
+  assert.equal(cut.checkTrim, true);
+  assert.equal(cut.lines.at(-1).end, a.seconds - 0.4);
+  shot.cues.set("last", a.characters.length - 1);
+  assert.throws(() => synchronize(shot, a, a.seconds, 0.4), /trimEnd/);
+});
+
+test("語尾の検出は2秒間の音と間で判断し、短い断片も自動で消さない", () => {
+  const pcm = Buffer.alloc(2 * 48000 * 2);
+  const pulse = (a, b) => pcm.fill(5, a * 960, b * 960);
+  assert.match(inspectTail(pcm).tailWarning, /無音/);
+  pulse(20, 100);
+  assert.equal(inspectTail(pcm).suggestedTrimEnd, 0.84);
+  pulse(178, 185);
+  assert.deepEqual(inspectTail(pcm), { tailWarning: "間の後に短い音", suggestedTrimEnd: 0.84 });
+  assert.equal(pcm[180 * 960], 5);
+  pulse(145, 188);
+  assert.deepEqual(inspectTail(pcm), {});
+  pulse(188, 200);
+  assert.match(inspectTail(pcm).tailWarning, /末尾に音/);
+});
+
+function mediaFixture(t) {
+  if (["ffmpeg", "ffprobe"].some(cmd => spawnSync(cmd, ["-version"]).status !== 0)) {
+    t.skip("FFmpeg と ffprobe が必要です");
+    return;
+  }
+  const old = process.cwd();
+  const dir = mkdtempSync(path.join(tmpdir(), "statement-mix-"));
+  t.after(() => {
+    process.chdir(old);
+    rmSync(dir, { recursive: true, force: true });
+  });
+  process.chdir(dir);
+  return (...args) => {
+    const result = spawnSync("ffmpeg", ["-v", "error", "-y", ...args]);
+    assert.equal(result.status, 0, String(result.stderr));
+    return result.stdout;
+  };
+}
+
+test("抜粋の音声合成に直前の文だけを渡し、キャッシュ限定で通信せず再構成できる", async t => {
+  const convert = mediaFixture(t);
+  if (!convert) return;
+  const run = (...args) => spawnSync(process.execPath, args, {
+    encoding: "utf8", env: { PATH: process.env.PATH, ELEVENLABS_VOICE_ID: "fixture" },
+  });
+  assert.equal(run(path.join(skill, "scripts/new-video.mjs"), ".").status, 0);
+  mkdirSync(".cache/voice", { recursive: true });
+  const shots = prepare(example());
+  const selection = selectShots(shots, ["record"]);
+  const alignment = estimate(selection[0].text);
+  const tone = convert("-f", "lavfi", "-i", "sine=duration=" + alignment.seconds, "-f", "mp3", "-");
+  const mock = t.mock.method(globalThis, "fetch", async (url, { body }) => {
+    const request = JSON.parse(body);
+    assert.equal(request.previous_text, shots[0].text);
+    assert.ok(!("next_text" in request));
+    return Response.json({ alignment, audio_base64: tone.toString("base64") });
+  });
+  await narrate(selection, { voice: "fixture", key: "test", context: shots, track: "test.pcm" });
+  assert.equal(mock.mock.callCount(), 1);
+  const render = id => run("scripts/build.mjs", "voice", "--cached-only", "--scenes=" + id);
+  const cached = render("record");
+  assert.equal(cached.status, 0, cached.stderr);
+  assert.match(cached.stdout, /音声を再利用/);
+  assert.equal(existsSync("out/voice"), false);
+  assert.equal(existsSync("out/voice-excerpt/title.txt"), false);
+  const script = readFileSync("out/voice-excerpt/script.md", "utf8");
+  assert.match(script, /\*\*00:00\*\*\n\n誰も反対しなかった。/);
+  assert.doesNotMatch(script, /record|\[type\]/);
+  const output = "out/voice-excerpt/timeline.json";
+  const timing = JSON.parse(readFileSync(output));
+  assert.equal(timing.excerpt, true);
+  assert.equal(timing.scenes[0].start, 0);
+  assert.match(render("silence").stderr, /silence .*キャッシュ/);
+  assert.deepEqual(JSON.parse(readFileSync(output)), timing);
+});
+
+function testMovie(convert) {
+  convert("-f", "lavfi", "-i", "testsrc2=s=160x90:r=30:d=2", "-f", "lavfi", "-i", "sine=duration=2",
+    "-c:v", "libx264", "-g", "15", "-colorspace", "bt709", "-c:a", "aac", "video.mp4");
+}
+
+test("MP4からの等倍検査は抜粋の合図を切り上げ、指定位置と前後の画素を正しく取り出す", t => {
+  const convert = mediaFixture(t);
+  if (!convert) return;
+  const cli = path.join(skill, "assets/template/scripts/inspect.mjs");
+  const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
+  const folder = "out/excerpt";
+  mkdirSync(folder, { recursive: true });
+  const timing = { silent: false, duration: 2, scenes: [
+    { id: "start", start: 0, marks: {} }, { id: "next", start: 0.5, marks: { cue: 0.211, last: 1.46 } },
+  ] };
+  testMovie(convert);
+  writeFileSync(folder + "/video.mp4", readFileSync("video.mp4"));
+  const save = () => writeFileSync(folder + "/timeline.json", JSON.stringify(timing));
+  save();
+  const result = run("--excerpt", "next.cue", "--offset=2", "--crop=21,11,67,43");
+  assert.equal(result.status, 0, result.stderr);
+  const prefix = folder + "/inspect/next.cue.2.21-11-67-43/";
+  const pos = JSON.parse(readFileSync(prefix + "position.json"));
+  assert.equal(pos.frame, 24);
+  assert.deepEqual(pos.strip, [23, 24, 25]);
+  assert.equal(pos.cueInAudio, 0.8);
+  assert.ok(statSync(prefix + "sound.wav").size > 44);
+  const pixels = (input, filter) => convert("-i", input, "-vf", filter, "-frames:v", "1", "-pix_fmt", "rgb24", "-f", "rawvideo", "-");
+  for (const [i, frame] of pos.strip.entries()) {
+    const expected = pixels("video.mp4", "select=eq(n\\," + frame + "),format=rgb24,crop=67:43:21:11");
+    assert.equal(pixels(prefix + "strip.png", "crop=67:43:" + i * 69 + ":0").equals(expected), true, "frame " + frame);
+    if (i === 1) assert.equal(pixels(prefix + "focus.png", "null").equals(expected), true);
+  }
+  assert.match(run("--excerpt", "next.none").stderr, /合図/);
+  assert.match(run("--excerpt", "start", "--offset=-1").stderr, /動画の外/);
+  assert.match(run("--excerpt", "start", "--crop=21,11,144,43").stderr, /画面の外/);
+  assert.match(run("--excerpt", "--final", "start").stderr, /npm run inspect/);
+  timing.silent = true;
+  save();
+  const ends = run("--excerpt", "start", "next.last");
+  assert.equal(ends.status, 0, ends.stderr);
+  assert.match(ends.stdout, /0, 1, 2/);
+  assert.match(ends.stdout, /57, 58, 59/);
+  assert.ok(!existsSync(folder + "/inspect/start/sound.wav"));
+  timing.scenes = Array.from({ length: 10 }, (_, i) => ({
+    id: "clip" + i, start: i / 5, duration: 0.2, lines: [{ end: 0.17 }],
+  }));
+  save();
+  const overview = run("--excerpt", "--overview");
+  assert.equal(overview.status, 0, overview.stderr);
+  const pages = JSON.parse(readFileSync(folder + "/inspect/overview/index.json"));
+  assert.equal(pages["page-001.jpg"].length, 18);
+  assert.deepEqual(pages["page-002.jpg"].slice(-3).map(c => c.frame), [55, 57, 59]);
+  assert.match(run("--overview", "start").stderr, /npm run inspect/);
+  timing.duration = 3;
+  save();
+  assert.match(run("--excerpt", "start").stderr, /フレーム数/);
+});
+
+test("全編の検査で尺とコマ数が同じでも途中の時刻や別版の字幕を見分ける", t => {
+  const convert = mediaFixture(t);
+  if (!convert) return;
+  mkdirSync("out");
+  const cli = path.join(skill, "assets/template/scripts/inspect.mjs");
+  const scan = () => spawnSync(process.execPath, [cli, "--final", "--overview"], { encoding: "utf8" });
+  const timing = { duration: 2, silent: true, scenes: [
+    { id: "talk", start: 0, duration: 2, lines: [{ text: "発言。", start: 0.0346, end: 1.5001 }] },
+  ] };
+  writeFileSync("out/timeline.json", JSON.stringify(timing));
+  testMovie(convert);
+  writeFileSync("out/video.mp4", readFileSync("video.mp4"));
+  const subtitle = "\uFEFF1\r\n00:00:00,035 --> 00:00:01,500\r\n発言。\r\n";
+  const read = s => {
+    writeFileSync("out/captions.srt", s);
+    const result = scan();
+    assert.equal(result.status, 0, result.stderr);
+    return readFileSync("out/inspect/overview/attention.md", "utf8");
+  };
+  assert.match(read(subtitle), /60 コマを照合。字幕ファイルと時刻表は一致/);
+  assert.match(read(subtitle.replace("035", "036")), /1 番目.*talk/);
+  assert.match(read(subtitle.replace("発言", "記録")), /1 番目.*talk/);
+  assert.match(read(subtitle + "\r\n2"), /余分な字幕/);
+  convert("-i", "video.mp4", "-an", "-vf", "settb=1/60,setpts=PTS+eq(N\\,20)",
+    "-enc_time_base", "1/60", "-fps_mode", "passthrough", "-c:v", "libx264", "out/video.mp4");
+  assert.match(scan().stderr, /表示時刻.*フレーム 20/);
+});
+
+test("全編の一覧に暗転、静止、途中と末尾の無音を記録し、無音試写では音を検査しない", t => {
+  const convert = mediaFixture(t);
+  if (!convert) return;
+  mkdirSync("out");
+  convert("-f", "lavfi", "-i", "color=c=black:s=160x90:r=30:d=5",
+    "-f", "lavfi", "-i", "sine=duration=1:sample_rate=48000", "-af", "adelay=1500:all=1,apad=whole_dur=5",
+    "-c:v", "libx264", "-c:a", "aac", "out/video.mp4");
+  const run = silent => {
+    const scene = { id: "desk", start: 0, duration: 5, lines: [{ end: 4.75 }] };
+    writeFileSync("out/timeline.json", JSON.stringify({ silent, duration: 5, scenes: [scene] }));
+    const result = spawnSync(process.execPath, [path.join(skill, "assets/template/scripts/inspect.mjs"), "--overview", "--final"]);
+    assert.equal(result.status, 0, result.stderr.toString());
+    return readFileSync("out/inspect/overview/attention.md", "utf8");
+  };
+  const report = run(false);
+  assert.match(report, /5\.00 秒間　暗転/);
+  assert.match(report, /5\.00 秒間　ほぼ静止/);
+  assert.equal(report.match(/秒間　無音/g)?.length, 2);
+  assert.match(report, /無音　`desk --offset=75/);
+  assert.doesNotMatch(run(true), /秒間　無音/);
+});
+
+test("確認画像を場面単位で抽出し、合図が重なるときも個別に残す", t => {
+  const convert = mediaFixture(t);
+  if (!convert) return;
+  const frames = Array.from({ length: 150 }, (_, i) => 2 * i);
+  const gray = convert("-f", "lavfi", "-i", "testsrc2=s=16x16:r=30:d=10", "-vf", selectFrames(frames),
+    "-fps_mode", "passthrough", "-pix_fmt", "gray", "-f", "rawvideo", "-");
+  assert.equal(gray.length, 16 * 16 * frames.length);
+  testMovie(convert);
+  mkdirSync("storyboard");
+  const render = (id, marks) => storyboard("video.mp4", ".", { id, marks, frames: 60 }, {});
+  assert.equal(render("still", {}), 21);
+  assert.equal(render("group", { a: 0.5, b: 0.5, close: 1.94 }), 59);
+  const file = name => readFileSync("storyboard/" + name + ".jpg");
+  assert.deepEqual(file("group.a"), file("group.b"));
+  for (const id of ["still", "group", "group.a", "group.close"]) assert.ok(file(id).length > 1000);
+  // 出力先を編集しても保存済みの画像は壊れず、同じ指定なら FFmpeg なしで復元する。
+  const first = file("group.a"), originalPath = process.env.PATH;
+  writeFileSync("storyboard/group.a.jpg", "edited");
+  try {
+    process.env.PATH = "";
+    render("group", { a: 0.5, b: 0.5, close: 1.94 });
+  } finally {
+    process.env.PATH = originalPath;
+  }
+  assert.deepEqual(file("group.a"), first);
+  render("group", { a: 0.7, b: 0.5, close: 1.94 });
+  assert.notDeepEqual(file("group.a"), first);
+  assert.deepEqual(file("group.b"), first);
+});
+
+test("合図より早い音は動画の先頭で切り、フェード、尺、完成音声を検証できる", t => {
+  const convert = mediaFixture(t);
+  if (!convert) return;
+  mkdirSync("media");
+  testMovie(convert);
+  convert("-f", "lavfi", "-i", "sine=duration=3:sample_rate=48000", "media/tone.wav");
+  convert("-i", "video.mp4", "-an", "-c:v", "copy", "scene.mp4");
+  writeFileSync("cuts.txt", "file 'scene.mp4'\n");
+  writeFileSync("voice.pcm", Buffer.alloc(48000 * 2 * 2));
+  const clip = { at: "tap", file: "tone.wav", volume: 0.5, offset: -0.6, from: 0.5, seconds: 1.5, fadeIn: 0.1, fadeOut: 0.5 };
+  const check = (change, ...flags) => preflight({ scenes: [{ sounds: [clip, { ...clip, ...change }] }] }, ...flags);
+  check({ from: 1.5 }, false);
+  assert.throws(() => check({ from: 1.7 }, false), /tone.wav.*3 秒/);
+  assert.throws(() => check({ from: 3, seconds: undefined }, false), /長さ/);
+  check({ file: "missing.wav" }, true);
+  check({ file: "missing.wav" }, false, true);
+  finish({ scenes: [{ sounds: [clip] }] }, [{ start: 0, marks: { tap: 0.1 } }], false, ".");
+  assert.match(inspect("video.mp4", 160, 2, false), /LUFS .* dBTP/);
+  assert.throws(() => inspect("video.mp4", 160, 2.1, false), /尺/);
+  const mix = convert("-i", "mix.wav", "-ac", "1", "-f", "s16le", "-");
+  const peak = tick => {
+    let max = 0;
+    for (let i = tick * 960; i < (tick + 1) * 960; i += 2) max = Math.max(max, Math.abs(mix.readInt16LE(i)));
+    return max;
+  };
+  assert.ok(peak(0) > 1000 && peak(97) > 0 && peak(97) < peak(0) / 8);
+  assert.equal(peak(105), 0);
 });

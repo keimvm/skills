@@ -5,6 +5,8 @@
   "engines": { "node": ">=22.18" },
   "scripts": {
     "check": "node scripts/build.mjs check",
+    "voice": "node scripts/build.mjs voice",
+    "inspect": "node scripts/inspect.mjs",
     "draft": "node scripts/build.mjs draft",
     "render": "node scripts/build.mjs render"
   },
