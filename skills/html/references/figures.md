@@ -12,21 +12,24 @@ For example, an overnight closure can be hard to read as two calendar entries. O
 4. **Label locally.** Place names near marks and conditions on the paths they govern. Use leaders or a small key only where they reduce ambiguity. Budget about 1em per full-width character, 0.6em per half-width and 10px clear of adjacent marks. Set a text class or token fill so labels survive dark mode. Reflow instead of shrinking or forcing `textLength`.
 5. **Resolve complexity.** For paths, distinguish alternatives from simultaneous work. Show the join condition and return destination. Separate crossings from junctions. For layers, align landmarks in local coordinates and keep labels outside projections. When crowded, pair an overview with a close-up or split independent questions.
 
-## Frame and responsive layout
+## Figure blocks
 
-```html
-<figure class="fig">
-  <p class="fig-title">図の主題</p>
-  <p class="fig-lede">読み取りに必要な前提があれば添える</p>
-  <svg viewBox="0 0 300 220" style="max-width:368px" role="img" aria-label="…">…</svg>
-  <figcaption><span class="fig-no">FIG 1</span>図から読み取れる結論を短く書く。</figcaption>
-</figure>
+Write one title, optional lede, alternative text and caption per figure. The alternative text should convey decisive values, units and conditions. The caption states the finding. Choose one of the following ways to draw it.
+
+```json
+{"figure":{
+  "title":"公開までの流れ",
+  "alt":"原稿の整理後に編集者が確認し、承認された記事だけを配信する。",
+  "caption":"編集者が承認した記事だけが配信される。",
+  "timeline":[{"label":"原稿の整理"},{"label":"確認","note":"編集者が承認","focal":true},{"label":"配信"}]
+}}
 ```
 
-- **One drawing** works when labels and evidence stay clear on phones. Omit both variant classes. Fit the `viewBox` to the drawing and cap the display width for a compact illustration. The dimensions above are illustrative.
-- **Two drawings** help when scaling loses detail, especially for labeled views wider than 420 units. Replace the single SVG with siblings inside the same frame, removing the inline width cap. Use `.fig-wide` (typically 862 units) above 767px and `.fig-tall` (typically 300 units) at or below it. Stack, rotate or reroute to keep type readable. Use unique IDs across the document and keep paint and clip references within each variant.
-- Give each drawing `role="img"` and a meaningful `aria-label` that conveys the same decisive values, units and conditions at either width. Number figures in reading order. Let the caption state the finding and a short paragraph explain its significance.
-- Check each route, scale and label against the source at both sizes. Include strokes, endpoints and text inside the `viewBox`. Treat branches, loops, matched states, layers, dense labels, transforms and clipping as complex for [render checks](render-checks.md).
+- Use `timeline` for order alone. The builder spaces milestones by order and wraps labels. For proportional time use a schedule or a custom drawing. Milestone labels and notes, series names and row labels accept plain text and date runs such as `["受付 ",{"date":"2026-03-02","short":true}]`.
+- For a paired comparison replace `timeline` with `"bars":{"series":["導入前","導入後"],"unit":"%","rows":[["承認率",41,68],["訂正率",6.2,2.4]]}`. Use one unit and two nonnegative numbers per row. Set `max` to set an explicit upper bound. The default upper bound is 100 for percentages up to 100 and otherwise the largest value. Both presets derive the desktop and phone SVGs from the same data.
+- Bar values can also be decimal strings such as `"62.0"` or `"1,440,000"`. Keep source precision. The builder groups thousands and uses the numeric value to scale the bars.
+- For original geometry use `"drawing":{"width":300,"height":160,"marks":"<circle class='ring' cx='150' cy='80' r='60'/>"}`. Supply only authored inner SVG markup. The builder supplies the frame, viewBox, accessible labels and numbering. Local IDs, use references and paint URLs in attributes are scoped to each drawing. Links to page sections retain their targets.
+- When scaling loses detail, replace `drawing` with `wide` and `tall` drawing objects. Stack, rotate or reroute on phones. Keep labels, endpoints and strokes inside each view. Treat branches, loops, matched states, layers, dense labels, transforms and clipping as complex for [render checks](render-checks.md).
 
 ## Useful classes
 

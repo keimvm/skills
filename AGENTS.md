@@ -46,9 +46,10 @@ description: このスキルで何を行い、どのような依頼で使うか�
 
 - 本文・`description`・補助ファイルは移植元に合わせて英語のまま保つ（作例内の日本語ラベル・キャプションを除く）。「日本語を基本とする」の例外とする。
 - `SKILL.md` 先頭の Apache License 2.0 の表記と改変した旨のコメント（minorun365/html-share 由来）は削除しない。詳細な変更履歴は Git に任せ、コメントは簡潔に保つ。
-- 読み込む量を抑えるため、`SKILL.md` にはページの骨組みと文章・構成の決まりだけを置く。図の共通の決まりは `references/figures.md`、構図の型ごとの寸法は各作例（`assets/examples/*.html`）の冒頭コメントに置き、同じ内容を複数のファイルに書かない。
+- `SKILL.md` には文章・構成の判断基準と下書き・更新の手順を置く。ページの骨組みは `scripts/new-page.mjs`、下書きの組み立ては `scripts/build-page.mjs`、既存 HTML の再計算は `scripts/refresh.mjs` と `scripts/computed.mjs` で管理する。元の下書きがなくても更新できるよう、再計算に必要なデータは HTML 内に保持する。
+- 図の共通の決まりは `references/figures.md`、構図の型ごとの寸法は各作例（`assets/examples/*.html`）の冒頭コメントに置き、同じ内容を複数のファイルに書かない。
 - ブラウザでの表示確認は `assets/render-checks.js` にまとめる。`new-page.mjs --inject --checks` でページに一時的に埋め込み、`--checks` なしの `--inject` で取り除く。
-- `scripts/` や `assets/` のスクリプトを変えたら、ルートで `node --test tests/*.test.mjs` を実行する。
+- `scripts/` や `assets/` のスクリプトを変えたら、ルートで `node --test tests/*.test.mjs` を実行する。表示や操作の回帰テストは `node tests/html-browser.mjs` で別に実行する。内部で `macvm run` を呼び、共有 VM の WebKit で確認する。
 
 ## explainer-video スキルの保守
 

@@ -1,6 +1,6 @@
 # Design rules for custom CSS
 
-`assets/brief.css` already implements these rules. Read this only when a page adds CSS rules or components of its own, so the additions keep the look, stay readable in both color schemes, and hold up on phones. Page rules go after the placeholder in the page's `<style>`.
+`assets/brief.css` already implements these rules. Read this only when a page adds CSS rules or components of its own, so the additions keep the look, stay readable in both color schemes, and hold up on phones. The builder puts the draft's `css` after the bundled rules.
 
 ## Surfaces and color
 
@@ -27,20 +27,8 @@
 - Pair `color` and `background` at matching specificity. `.wrap code` (0,1,1) beats a bare `pre code` (0,0,2), so write `.wrap pre` and `.wrap pre code` with an explicit `color`; bare `pre` or `code` rules fail the checker.
 - Style container headers through child selectors (`.card > h4`, `.ba > section > h5`), so nested headings are unaffected.
 
-## Tables
+## Custom components
 
-- Wrap header rows in an explicit `<thead>`. Without it the browser builds only a `<tbody>` and the header styling is lost.
-- Never set `min-width` on `table` (it fails the checker), and use `white-space: nowrap` only on short headings or numbers.
-- Wrap tables in `.table-wrap`, keep columns readable around 390px, and turn a table that only works wide into cards or a figure.
-- For a comparison across options, put the options in columns, group rows under merged category cells, and merge repeated values with `colspan` so the differences stand out.
-
-## Cards and spacing
-
-- `.card` has no outer padding: `.card > h4` sits above a hairline and text goes inside `.card-body`.
-- Keep at least 36px bottom padding on `section` and 16–24px vertical margin between adjacent blocks. Grid `gap` only spaces items inside the grid.
-
-## Images
-
-- Show images meant to be read (screenshots, documents, slides) at full width, one per row with a caption. A two-column before/after pair of images needs about 760px of container width.
-- Keep the file around 1 MB by embedding fewer images, or by choosing the smaller of reduced-palette PNG and JPEG, not by shrinking images that contain readable text.
-- For product comparisons, include an image specific to each item (check that `og:image` is not a shared site logo), an official link, and a purchase link.
+- For tables beyond the standard block, keep a `.table-wrap` around the table, use an explicit `thead` and let long values wrap. Avoid fixed minimum widths. Merge repeated values only where the comparison stays unambiguous.
+- Keep at least 36px bottom padding on sections and 16–24px vertical margin between adjacent blocks. Grid gaps only separate items inside the grid.
+- A side-by-side pair of readable images needs about 760px of container width. Stack at narrower widths. Prefer fewer images over reducing readable text to fit the file budget.

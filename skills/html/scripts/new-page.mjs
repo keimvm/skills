@@ -9,7 +9,9 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { classNames, htmlTags, tagAttributes } from './html-tags.mjs';
+import { applyEdits, classNames, htmlTags, tagAttributes } from './html-tags.mjs';
+import { esc } from './markup.mjs';
+import { refresh } from './refresh.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_BRIEF_THEME = 'light';
@@ -18,6 +20,17 @@ const asset = (name) => readFileSync(path.join(here, '..', 'assets', name), 'utf
 
 export function briefCss() {
   return asset('brief.css');
+}
+
+// Copied components must work in pre-builder pages, too.
+export function componentCss(tags) {
+  const used = tags.some((tag) => {
+    if (tag.closing) return false;
+    const attrs = tagAttributes(tag.attributes);
+    return attrs.has('data-brief-auto') || attrs.has('data-brief-review') || attrs.has('data-brief-schedule')
+      || attrs.has('data-brief-quiz') || classNames(attrs).some((name) => ['cal-grid', 'pair', 'decide'].includes(name));
+  });
+  return used ? asset('components.css') : '';
 }
 
 /** Single-line brief.css with comments stripped so inlined pages stay compact. */
@@ -67,12 +80,19 @@ function updateStyle(style, inlineCss) {
 }
 
 /** Inline the bundled scripts before </body>, replacing earlier copies so updates apply:
-    toc.js when the page has a nav.toc, and render-checks.js only while `checks` is set. */
+    include only the controls present on the page and any requested render checks. */
 export function injectScripts(source, { checks = false } = {}) {
   const tags = [...htmlTags(source)];
   const toc = tags.some((tag) => tag.name === 'nav' && !tag.closing
     && classNames(tagAttributes(tag.attributes)).includes('toc'));
-  const scripts = [['data-brief-toc', 'toc.js', toc], ['data-brief-checks', 'render-checks.js', checks]];
+  const uses = (name) => tags.some((tag) => !tag.closing && tag.name !== 'script' && tagAttributes(tag.attributes).has(name));
+  const scripts = [
+    ['data-brief-toc', 'toc.js', toc],
+    ['data-brief-drill', 'quiz.js', uses('data-brief-quiz')],
+    ['data-brief-answers', 'review.js', uses('data-brief-review')],
+    ['data-brief-clock', 'schedule.js', uses('data-brief-schedule')],
+    ['data-brief-checks', 'render-checks.js', checks],
+  ];
   const edits = tags
     .filter((tag) => tag.name === 'script' && !tag.closing
       && scripts.some(([mark]) => tagAttributes(tag.attributes).has(mark)))
@@ -89,14 +109,12 @@ export function injectScripts(source, { checks = false } = {}) {
     const index = end?.start ?? source.length;
     edits.push({ start: index, end: index, text });
   }
-  return edits.sort((a, b) => b.start - a.start)
-    .reduce((out, { start, end, text }) => out.slice(0, start) + text + out.slice(end), source);
+  return applyEdits(source, edits);
 }
-
-const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Inject compact brief.css and the bundled scripts into an HTML draft. Idempotent when already injected. */
 export function injectBrief(source, css = briefCss(), options = {}) {
+  source = refresh(source, options.warnings);
   const tags = [...htmlTags(source)];
   const htmlTag = tags.find((tag) => tag.name === 'html' && !tag.closing);
   const theme = tagAttributes(htmlTag?.attributes ?? '').get('data-brief')?.trim().toLowerCase() ?? null;
@@ -107,7 +125,8 @@ export function injectBrief(source, css = briefCss(), options = {}) {
   if (!themes.includes(theme)) {
     throw new Error(`unknown theme: ${theme} (available: ${themes.join(', ')})`);
   }
-  const inlineCss = inlineBriefCss(css);
+  const extra = componentCss(tags);
+  const inlineCss = inlineBriefCss(css + extra);
   let hasThemeStyles = false;
   for (const tag of tags.filter((tag) => tag.name === 'style' && !tag.closing)) {
     const style = source.slice(tag.end, tag.contentEnd);
@@ -115,33 +134,44 @@ export function injectBrief(source, css = briefCss(), options = {}) {
     if (updated !== null) return injectScripts(source.slice(0, tag.end) + updated + source.slice(tag.contentEnd), options);
     hasThemeStyles ||= /:root\[data-brief=/.test(style);
   }
-  if (hasThemeStyles) return injectScripts(source, options);
+  if (hasThemeStyles) {
+    // Keep an unknown legacy theme intact and put defaults before its overrides.
+    const styles = tags.filter((t) => !t.closing && t.name === 'style');
+    const managed = styles.find((t) => tagAttributes(t.attributes).has('data-brief-components'));
+    const start = managed?.start ?? styles[0].start;
+    const text = extra ? `<style data-brief-components>${compactBriefCss(extra)}</style>` : '';
+    return injectScripts(source.slice(0, start) + text + source.slice(managed?.elementEnd ?? start), options);
+  }
   const headEnd = tags.find((tag) => tag.closing && tag.name === 'head');
   if (!headEnd) throw new Error('missing /* {{BRIEF_CSS}} */ placeholder or </head> tag');
   return injectScripts(source.slice(0, headEnd.start) + `<style>\n${inlineCss}\n</style>\n` + source.slice(headEnd.start), options);
 }
 
-/** The starter page. The body is a sample to replace: context, contents, one section with cards, a figure and a table. */
-export function briefSkeleton({ title, theme = DEFAULT_BRIEF_THEME }) {
-  const css = briefCss();
-  if (!briefThemes(css).includes(theme)) throw new Error(`unknown theme: ${theme} (available: ${briefThemes(css).join(', ')})`);
-  const t = esc(title);
-  return injectScripts(`<!doctype html>
-<html lang="ja" data-brief="${theme}">
+export function pageShell({ title, lang = 'ja', theme = DEFAULT_BRIEF_THEME, body, css = '', auto = false, noFigures = false }) {
+  return `<!doctype html>
+<html lang="${esc(lang)}" data-brief="${esc(theme)}"${auto ? ' data-brief-auto' : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>${t}</title>
+${noFigures ? '<meta name="brief-figures" content="none">\n' : ''}<title>${esc(title)}</title>
 <style>
-${inlineBriefCss(css)}
+/* {{BRIEF_CSS}} */${css ? `\n${css}` : ''}
 </style>
 </head>
 <body>
-<div class="hero">
+${body}
+</body>
+</html>
+`;
+}
+
+/** Legacy example starter. The content builder uses pageShell directly. */
+export function briefSkeleton({ title, theme = DEFAULT_BRIEF_THEME }) {
+  return injectBrief(pageShell({ title, theme, body: `<div class="hero">
   <div class="hero-in">
     <span class="kicker">案件名 ／ ページの種類</span>
-    <h1>${t}</h1>
+    <h1>${esc(title)}</h1>
     <p class="sub">このページの結論を一文で書く。</p>
     <div class="meta">作成：YYYY-MM-DD（曜）</div>
   </div>
@@ -177,10 +207,7 @@ ${inlineBriefCss(css)}
   </section>
 
   <footer><p>出典・元資料へのリンク</p></footer>
-</div>
-</body>
-</html>
-`);
+</div>` }));
 }
 
 function main(argv) {
