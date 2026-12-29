@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "plan": "node scripts/voice.mjs --plan",
+    "speakers": "node scripts/voice.mjs --speakers",
     "voice": "node scripts/voice.mjs",
     "studio": "remotion studio",
     "storyboard": "node scripts/render.mjs storyboard",

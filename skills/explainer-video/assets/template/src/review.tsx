@@ -83,11 +83,11 @@ export type Found = { text: string; left: number; top: number; right: number; bo
 
 /** 静止画は全コマ、下書きは一定間隔で動きの途中も見る。 */
 export const InspectedVideo: React.FC<{ every: number }> = ({ every }) => {
-  const [used] = useState(() => every === 1 ? new Set<string>() : null);
+  const [used] = useState(() => new Set<string>());
   return (
     <CueLog.Provider value={used}>
       <Video />
-      <Inspect every={every} used={used ?? undefined} />
+      <Inspect every={every} used={used} />
     </CueLog.Provider>
   );
 };
@@ -112,7 +112,7 @@ export const Inspect: React.FC<{ every?: number; used?: Set<string> }> = ({ ever
         const slack = Math.max(0, ((parseFloat(style.lineHeight) || 0) * scale - size) / 2); // 行間の余白は、重なりに数えない
         found.push({ text: element.innerText.replace(/\n/g, " ").slice(0, 40), left: rect.left, top: rect.top + slack, right: rect.right, bottom: rect.bottom - slack, size });
       }
-      const sounds = every === 1 ? Array.from(document.querySelectorAll<HTMLElement>("[data-sfx]"), (el) => JSON.parse(el.dataset.sfx!)) : [];
+      const sounds = used ? Array.from(document.querySelectorAll<HTMLElement>("[data-sfx]"), (el) => JSON.parse(el.dataset.sfx!)) : [];
       console.log(`INSPECT ${JSON.stringify({ frame, found, cues: used ? [...used] : [], sounds })}`);
       used?.clear();
       continueRender(handle);

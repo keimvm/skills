@@ -84,3 +84,35 @@ export const stillGroups = (stages, only) => {
   if (!groups.length) throw new Error(`図 "${only}" がありません`);
   return groups;
 };
+
+/** 各シーンの合図のうち、下書きで最も大きく図が動いた区間を選ぶ。 */
+export const motionWindows = (timeline, activity, fps) => {
+  const windows = [];
+  for (const scene of timeline.scenes) {
+    const stage = timeline.stages.find((s) => inStage(scene, s));
+    const end = scene.from + scene.duration;
+    let best = null;
+    for (const [cue, at] of Object.entries(stage.cues)) {
+      if (cue === "start" || cue === "end") continue;
+      const time = Math.round((stage.from + at) * 1000) / 1000;
+      if (time < scene.from || time >= Math.round(end * 1000) / 1000) continue;
+      const start = Math.max(scene.from, time - 0.1);
+      const seconds = Math.min(2, end - start);
+      const frames = activity.subarray(Math.round(start * fps) + 1, Math.round((start + seconds) * fps));
+      const score = frames.reduce((sum, change) => sum + change, 0);
+      if (score > (best?.score ?? 0)) best = { name: `${scene.id}.${cue}`, start, seconds, score };
+    }
+    if (best) windows.push(best);
+  }
+  return windows;
+};
+
+/** 完成した動画から冒頭・中盤・終盤の絵を選ぶ。短い 1 シーンでも同じ時刻は重ねない。 */
+export const sampleTimes = ({ scenes, duration }) => {
+  const times = [0.15, 0.5, 0.85].map((fraction) => {
+    const time = duration * fraction;
+    const scene = scenes.findLast((s) => s.from <= time);
+    return Math.min(time, settled(scene));
+  });
+  return [...new Set(times)];
+};

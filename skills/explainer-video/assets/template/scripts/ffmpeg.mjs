@@ -4,15 +4,17 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { amplify, readWav, writeWav } from "./audio.mjs";
+import { checkStreams } from "./review.mjs";
 
 const pkg = fileURLToPath(import.meta.resolve("@remotion/cli/package.json"));
 const cli = path.resolve(path.dirname(pkg), JSON.parse(await readFile(pkg, "utf8")).bin.remotion);
-export const ffmpeg = (...params) => {
-  const result = spawnSync(process.execPath, [cli, "ffmpeg", "-hide_banner", ...params], { maxBuffer: 2 ** 30 });
+const run = (tool, ...params) => {
+  const result = spawnSync(process.execPath, [cli, tool, "-hide_banner", ...params], { maxBuffer: 2 ** 30 });
   if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error(`ffmpeg が失敗しました: ${result.stderr}`);
+  if (result.status !== 0) throw new Error(`${tool} が失敗しました: ${result.stderr}`);
   return result;
 };
+export const ffmpeg = (...params) => run("ffmpeg", ...params);
 
 const TARGET = -14; // 全編の音量（LUFS）
 const CEILING = 10 ** (-2 / 20); // 圧縮で山が少し伸びる分を見込んだ上限
@@ -40,4 +42,12 @@ export const master = async (raw, wav, output) => {
   ffmpeg("-y", "-v", "error", "-i", raw, "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", output);
   const after = loudness(output);
   console.log(`音量 ${before} → ${after.input_i} LUFS、最大 ${after.input_tp} dBTP`);
+  return { loudness: Number(after.input_i), peak: Number(after.input_tp) };
+};
+
+/** エンコーダーの指定値だけで済ませず、音を合わせたあとの mp4 を検査する。 */
+export const inspectVideo = (file, settings) => {
+  const { stdout } = run("ffprobe", "-v", "error", "-show_streams", "-of", "json", file);
+  const { streams } = JSON.parse(stdout);
+  return checkStreams(streams, settings);
 };

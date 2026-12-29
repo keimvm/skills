@@ -7,7 +7,7 @@ Codex などの AI エージェントで、図解資料や解説動画を作っ�
 | やりたいこと | スキル | 得られるもの |
 | --- | --- | --- |
 | メモや調査結果を図解したい | [`html`](skills/html/SKILL.md) | PC やスマホで読める 1 つの HTML ファイル |
-| 技術や仕組みの解説動画を作りたい | [`explainer-video`](skills/explainer-video/SKILL.md) | 絵コンテや部分下書きで確認できるナレーション付き図解動画（4K・60fps）、字幕、YouTube 用のタイトル・概要欄・サムネイル |
+| 技術や仕組みの解説動画を作りたい | [`explainer-video`](skills/explainer-video/SKILL.md) | ナレーション付き図解動画（4K・60fps）、字幕、YouTube 用のタイトル・概要欄・サムネイル。台本の尺や動き、試聴箇所も確認できます |
 | 実装前に複数の案を比べて方針を絞りたい | [`shape`](skills/development/shape/SKILL.md) | 各案の得失、推奨案とその理由、推奨が変わる条件 |
 
 ## インストール
@@ -33,7 +33,7 @@ npx skills@latest add keimvm/skills -g
 npx skills@latest add keimvm/skills --skill html -g
 ```
 
-解説動画のスキルには、短い見本、7 種類の図の作例、チケット購入の完成見本が入っています。
+解説動画のスキルには、台本から絵コンテや確認用動画を作るスクリプト、短い見本、7 種類の図の作例、チケット購入の完成見本が入っています。
 
 ```bash
 npx skills@latest add keimvm/skills --skill explainer-video -g
@@ -72,10 +72,10 @@ $html 「Google でログイン」を押すと、裏側で何が起きてるの�
 ```text
 $explainer-video ロードバランサーがなぜ必要なのかを、
 チケット発売を例にして、初心者向けの 3 分の動画にして。
-まず、アクセスが集中する場面と分散した場面を絵コンテで見せて。
+まず、長さの見積もり付きの台本と、アクセスが集中する場面と分散した場面の絵コンテを見せて。
 ```
 
-「サーバーが止まる場面だけ、音声付きで見せて」「サムネイルの言葉を変えて」のように、続けて頼めます。YouTube への投稿は自分で行います。
+「サーバーが止まる場面だけ、音声付きで見せて」「読みや効果音を確認したい箇所を時刻付きで教えて」のように、続けて頼めます。YouTube への投稿は自分で行います。
 
 音声を付けるときは [VOICEVOX](https://voicevox.hiroshiba.jp/) を起動しておいてください。音声なしでも絵コンテや動きを試せます。[必要な道具と利用条件](skills/explainer-video/references/tools.md)
 

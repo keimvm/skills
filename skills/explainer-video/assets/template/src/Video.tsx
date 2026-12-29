@@ -3,7 +3,7 @@ import { Caption } from "./components/Caption";
 import { Chapters } from "./components/Chapters";
 import { StageProvider } from "./components/cues";
 import { progress } from "./motion";
-import { stages } from "./stages";
+import { stages } from "./stages.generated";
 import { canvas } from "./theme";
 import { timeline } from "./timeline";
 
@@ -27,7 +27,7 @@ export const Video: React.FC = () => {
       {timeline.bgm ? <Audio loop src={staticFile(timeline.bgm.file)} volume={timeline.bgm.volume ?? 0.06} /> : null}
       {timeline.stages.map((stage, i) => {
         const Stage = stages[stage.id];
-        if (!Stage) throw new Error(`src/stages/index.ts に "${stage.id}" の図がありません`);
+        if (!Stage) throw new Error(`図 "${stage.id}" がありません。台本と図を npm run plan で照合してください`);
         const last = i === timeline.stages.length - 1;
         const from = frames(stage.from);
         return (

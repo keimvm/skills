@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { amplify, peakRms, readWav, writeWav } from "../skills/explainer-video/assets/template/scripts/audio.mjs";
-import { findJumps, reviewSounds, reviewText, reviewThumbnail, unusedCues } from "../skills/explainer-video/assets/template/scripts/review.mjs";
-import { cueTime, draftRange, stillGroups, storyboardShots } from "../skills/explainer-video/assets/template/scripts/selection.mjs";
+import { manuscript, parseScript } from "../skills/explainer-video/assets/template/scripts/project.mjs";
+import { checkStreams, findJumps, inspectDraft, listeningNotes, reviewSounds, reviewText, reviewThumbnail, unusedCues } from "../skills/explainer-video/assets/template/scripts/review.mjs";
+import { cueTime, draftRange, motionWindows, sampleTimes, stillGroups, storyboardShots } from "../skills/explainer-video/assets/template/scripts/selection.mjs";
+import { voiceCredit } from "../skills/explainer-video/assets/template/scripts/speech.mjs";
 import { buildTimeline, clock, cueSeconds, GAP, LEAD, parseLine, parseScenes, pronunciation, spokenSegments, TAIL, timelineKey, timestamp, voiceNotes, wavSeconds, withReadings } from "../skills/explainer-video/assets/template/scripts/timing.mjs";
 import { buildDescription, reviewListing } from "../skills/explainer-video/assets/template/scripts/youtube.mjs";
 import { simulate } from "../skills/explainer-video/assets/template/src/components/traffic.ts";
@@ -22,6 +24,45 @@ const query = (phrases, length = 0.1) => ({
   })),
 });
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`);
+
+const voice = { engine: "http://127.0.0.1:50021", style: 2 };
+const simple = (lines) => ({ title: "例", voice, scenes: [{ id: "intro", title: "問い", lines }] });
+
+test("段落は合図を次の語に残して分割し、配列で指定した文と間は保つ", () => {
+  const script = simple("いくつ？[pi]3.14です。「次は？」\n [api]APIです。");
+  const [items] = parseScript({ ...script, readings: { API: "エーピーアイ" } });
+  assert.deepEqual(items.map((item) => item.text), ["いくつ？", "3.14です。", "「次は？」", "APIです。"]);
+  assert.deepEqual(items.at(-1).spoken, [{ cue: "api", text: "エーピーアイです。" }]);
+  const [explicit] = parseScript(simple(["甲。乙。", 0.3, "丙。"]));
+  assert.equal(explicit[0].text, "甲。乙。");
+  assert.equal(explicit[1], 0.3);
+  assert.throws(() => parseScript({ ...simple(["前。", "Web [api]API"]), readings: { "Web API": "ウェブエーピーアイ" } }), /途中/);
+  assert.throws(() => parseScript({ ...script, youtube: { description: "一行" } }), /description/);
+  assert.throws(() => parseScript({ ...script, captions: "false" }), /captions/);
+});
+
+test("確認用の尺と文字数は字幕の原文から計算し、目安による警告で文を変えない", () => {
+  const text = "🌱".repeat(40);
+  const timeline = { silent: true, duration: 20, scenes: [{ id: "a", title: "章", from: 0, duration: 20, lines: [{ from: 0.5, text }] }] };
+  assert.deepEqual(manuscript("題", timeline).warnings, []);
+  timeline.scenes[0].duration = 41;
+  timeline.scenes[0].lines[0].text = text.repeat(2);
+  const report = manuscript("題", timeline);
+  assert.equal(report.warnings.length, 2);
+  assert.ok(report.text.includes(text.repeat(2)));
+});
+
+test("VOICEVOX の話者を番号で引き、独自表記は優先し、他エンジンを誤表記しない", async (t) => {
+  let brand = "VOICEVOX";
+  const fetch = t.mock.method(globalThis, "fetch", async (url) => Response.json(url.pathname === "/engine_manifest"
+    ? { brand_name: brand } : [{ name: "甲", styles: [{ id: 1 }] }, { name: "乙", styles: [{ id: 2 }] }]));
+  assert.equal(await voiceCredit({ ...voice, credit: "指定した表記" }), "指定した表記");
+  assert.equal(fetch.mock.callCount(), 0);
+  assert.equal(await voiceCredit(voice), "VOICEVOX:乙");
+  await assert.rejects(voiceCredit({ ...voice, style: 99 }), /speakers/);
+  brand = "other";
+  await assert.rejects(voiceCredit(voice), /credit/);
+});
 
 test("台本を合図で分ける", () => {
   assert.deepEqual(parseLine("入口が[lb]これ"), [{ cue: null, text: "入口が" }, { cue: "lb", text: "これ" }]);
@@ -179,7 +220,7 @@ const generate = (t, ...args) => {
   const dir = mkdtempSync(path.join(tmpdir(), "explainer-video-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   execFileSync(process.execPath, [generator, dir, ...args]);
-  execFileSync(process.execPath, ["scripts/voice.mjs", "--silent"], { cwd: dir });
+  execFileSync(process.execPath, ["scripts/voice.mjs", "--silent"], { cwd: dir, stdio: "pipe" });
   return { dir, timeline: JSON.parse(readFileSync(path.join(dir, "src/timeline.json"), "utf8")) };
 };
 
@@ -190,6 +231,59 @@ test("通常の作成先にはチケットの台本・図・サムネイルを�
   assert.ok(!existsSync(path.join(dir, "src/stages/ticket")));
   assert.ok(existsSync(path.join(dir, ".gitignore")));
   assert.doesNotMatch(readFileSync(path.join(dir, "src/Thumbnail.tsx"), "utf8"), /ticket/i);
+});
+
+test("plan は図の再登場を一度だけ登録し、描いた図や合成済み時刻表を上書きしない", (t) => {
+  const { dir } = generate(t);
+  const file = (name) => path.join(dir, name);
+  const read = (name) => readFileSync(file(name), "utf8");
+  const plan = () => execFileSync(process.execPath, ["scripts/voice.mjs", "--plan"], { cwd: dir, stdio: "pipe" });
+  const before = read("src/timeline.json");
+  const description = read("out/description.txt");
+  const script = simple("[show]最初。");
+  script.scenes.push({ id: "second", stage: "main", lines: ["次。"] }, { id: "third", stage: "intro", lines: "最後。" });
+  writeFileSync(file("script.json"), JSON.stringify(script));
+  plan();
+  assert.doesNotMatch(read("out/script.txt"), /\[show\]/);
+  assert.match(read("out/script.txt"), /最後。/);
+  assert.equal(read("src/stages.generated.ts").split('from "./stages/intro/index"').length, 2);
+  const diagram = "export const Diagram = () => null;\n";
+  writeFileSync(file("src/stages/intro/index.tsx"), diagram);
+  plan();
+  assert.equal(read("src/stages/intro/index.tsx"), diagram);
+  assert.equal(read("src/timeline.json"), before);
+  assert.equal(read("out/description.txt"), description);
+});
+
+test("下書きだけは接続不能時に見積もりを作り、合成エラーと無音の本番は止める", async (t) => {
+  const { dir } = generate(t);
+  const { prepare } = await import(pathToFileURL(path.join(dir, "scripts/voice.mjs")));
+  const file = path.join(dir, "script.json");
+  const script = JSON.parse(readFileSync(file, "utf8"));
+  const change = () => {
+    script.scenes[0].lines.push("追加。");
+    writeFileSync(file, JSON.stringify(script));
+  };
+  const fetch = t.mock.method(globalThis, "fetch", async () => { throw new Error("offline"); });
+  change();
+  const { timeline } = await prepare("preview");
+  assert.equal(timeline.silent, true);
+  assert.equal(timeline.scenes[0].lines.at(-1).text, "追加。");
+  await assert.rejects(prepare("video"), /音声/);
+  assert.equal(fetch.mock.callCount(), 1);
+  change();
+  await assert.rejects(prepare("video"), /つながりません/);
+  fetch.mock.mockImplementation(async () => new Response("エラー", { status: 500 }));
+  await assert.rejects(prepare("preview"), /500/);
+});
+
+test("未編集の図と作例の仮サムネイルは本番に出さない", async (t) => {
+  const { dir } = generate(t, "--example=flow");
+  const { prepare } = await import(pathToFileURL(path.join(dir, "scripts/voice.mjs")));
+  await assert.rejects(prepare("video"), /Thumbnail\.tsx/);
+  writeFileSync(path.join(dir, "src/Thumbnail.tsx"), "export const Thumbnail = () => null;");
+  writeFileSync(path.join(dir, "script.json"), JSON.stringify(simple("文です。")));
+  await assert.rejects(prepare("video"), /intro\/index\.tsx/);
 });
 
 test("完成見本の指定を間違えても、既存のプロジェクトを上書きしない", (t) => {
@@ -205,7 +299,7 @@ test("完成見本の指定を間違えても、既存のプロジェクトを�
   assert.equal(readFileSync(path.join(dir, "script.json"), "utf8"), before);
 });
 
-test("図の作例には単体で試せる台本と図があり、案内のリンクから開ける", () => {
+test("短い作例を指定すると、図とその合図に対応した台本だけが入る", (t) => {
   const folder = path.join(skill, "assets/examples");
   const guide = readFileSync(path.join(skill, "references/craft.md"), "utf8");
   const examples = readdirSync(folder).filter((name) => name.endsWith(".tsx"));
@@ -216,8 +310,11 @@ test("図の作例には単体で試せる台本と図があり、案内のリ�
     assert.ok(script, file);
     assert.match(source, /export const Diagram\b/, file);
     assert.ok(guide.includes(`(../assets/examples/${file})`), file);
-    const lines = script.split(/(?<=。)/).filter(Boolean);
-    parseScenes([{ id: "demo", title: file, lines }]);
+    const { dir, timeline } = generate(t, `--example=${path.basename(file, ".tsx")}`);
+    assert.equal(readFileSync(path.join(dir, "src/stages/Diagram.tsx"), "utf8"), source);
+    assert.equal(timeline.scenes[0].lines.map((l) => l.text).join(""), script.replace(/\[[a-z0-9-]+\]/g, ""));
+    for (const [, name] of script.matchAll(/\[([a-z0-9-]+)\]/g)) assert.ok(Object.hasOwn(timeline.stages[0].cues, name));
+    assert.doesNotMatch(readFileSync(path.join(dir, "src/Thumbnail.tsx"), "utf8"), /3分待ち/);
   }
 });
 
@@ -308,6 +405,65 @@ test("1 コマだけの急な変化を見つけ、なめらかな動きは見逃
   const [jump] = film((n) => (n < 8 ? 20 : 220));
   near(jump.time, 0.8);
   assert.deepEqual(film((n) => 20 + n * 10), []);
+});
+
+test("下書きから空白の始点と、シーンごとに図が大きく動いた合図を選ぶ", () => {
+  const [width, height, fps] = [96, 54, 10];
+  const frames = Buffer.alloc(width * height * 120, 20);
+  for (let i = 0; i < 120; i++) {
+    const offset = width * height * i;
+    if (i < 25 || i >= 35) frames[offset] = 200;
+    const start = offset + width * 24;
+    if (i === 15 || i === 48 || i === 82) frames.fill(i === 15 ? 50 : 200, start, start + width * 3);
+  }
+  const { activity, blank } = inspectDraft(frames, { width, height, fps });
+  assert.deepEqual(blank, [2.5]);
+  const timeline = buildTimeline([{ id: "a", title: "図" }, { id: "b" }], [
+    [line(4.8, { small: 0.5, big: 4 })], [line(4.8, { small: 1.5 })],
+  ]);
+  const windows = motionWindows(timeline, activity, fps);
+  assert.deepEqual(windows.map((w) => w.name), ["a.big", "b.small"]);
+  assert.ok(windows[0].start + windows[0].seconds <= timeline.scenes[1].from);
+  assert.deepEqual(motionWindows(timeline, new Float64Array(120), fps), []);
+  const samples = sampleTimes(timeline);
+  assert.equal(samples.length, 3);
+  assert.ok(samples.every((time) => time > 0 && time < timeline.duration));
+});
+
+test("試聴候補は初出の英字と読み、声に対して最も大きい効果音の時刻を示す", () => {
+  const lines = [
+    { from: 1, text: "APIと東京", duration: 2, peakRms: 0.2 },
+    { from: 4, text: "同じAPI", duration: 2, peakRms: 0.1 },
+  ];
+  const timeline = { scenes: [{ lines }], effects: { tap: { duration: 0.2, peakRms: 0.1 } } };
+  const events = [1.5, 4.5].map((time) => ({ time, cue: "go", sound: "tap", gain: 0.1 }));
+  const { loudest } = reviewSounds(timeline, [events, events]);
+  assert.deepEqual(loudest.map((e) => e.time), [4.5]);
+  const notes = listeningNotes(timeline, { 東京: "トーキョー" }, loudest);
+  assert.match(notes, /0:01\.00.*東京.*API/);
+  assert.doesNotMatch(notes, /0:04\.00/);
+  assert.match(notes, /0:04\.50.*tap.*-20\.0 dB/);
+  assert.doesNotMatch(listeningNotes({ ...timeline, silent: true }, {}, loudest), /tap/);
+});
+
+test("投稿用の目次は切り捨て後の時刻を調べ、資料・タグ・容量の問題を知らせる", () => {
+  const script = { title: "題", youtube: { description: ["内容"], sources: ["URLなし"], hashtags: ["一", "二", "三", "四"] } };
+  const problems = reviewListing(script, { ...published, scenes: [chapter("導入", 0), chapter("中", 10.2), chapter("末", 20)] }, 50_000_001);
+  assert.equal(problems.length, 3);
+  assert.ok(problems.some((s) => s.includes("資料")));
+  assert.ok(problems.some((s) => s.includes("タグ")));
+  assert.ok(problems.some((s) => s.includes("50 MB")));
+});
+
+test("mp4 の時刻の丸めは許し、コマや音声の欠落、長さと解像度の違いは断る", () => {
+  const video = { codec_type: "video", codec_name: "h264", width: 3840, height: 2160, duration: "39.332625", avg_frame_rate: "18880000/314661", nb_frames: "2360" };
+  const audio = { codec_type: "audio", codec_name: "aac", sample_rate: "48000", duration: "39.333000" };
+  const check = (...streams) => checkStreams(streams, { duration: 39.332, scale: 2, fps: 60 });
+  assert.match(check(video, audio), /3840×2160、60fps/);
+  assert.throws(() => check(video), /音声/);
+  assert.throws(() => check({ ...video, nb_frames: "2359" }, audio), /フレーム/);
+  assert.throws(() => check({ ...video, height: 1080 }, audio), /寸法/);
+  assert.throws(() => check(video, { ...audio, duration: 39.1 }), /尺/);
 });
 
 test("音量を上げても、山は上限を超えない", () => {

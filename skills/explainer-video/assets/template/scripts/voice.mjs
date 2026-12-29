@@ -1,117 +1,110 @@
-// script.json の台本を読み上げ、音声と src/timeline.json を作る。
-//   npm run voice              VOICEVOX 互換エンジンで音声を作る
-//   npm run voice -- --silent  音声なしで長さだけ見積もる（図の下書き用）
-import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
+// 台本の確認、音声の作成と描画前の準備で同じ時刻表を使う。
+import { existsSync, realpathSync } from "node:fs";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { peakRms, readWav } from "./audio.mjs";
+import { parseArgs } from "node:util";
+import { manuscript, parseScript, prepareStages } from "./project.mjs";
 import { writeSfx } from "./sfx.mjs";
-import { buildTimeline, clock, cueSeconds, parseScenes, pronunciation, spokenSegments, timelineKey, voiceNotes, wavSeconds } from "./timing.mjs";
+import { estimate, Offline, speakers, synthesizer, voiceCredit } from "./speech.mjs";
+import { buildTimeline, clock, timelineKey, voiceNotes } from "./timing.mjs";
 import { chapterLines, writeListing } from "./youtube.mjs";
 
-const MAX_CAPTION = 64; // 字幕 2 行に収まる文字数の目安
-
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const silent = process.argv.includes("--silent");
-const script = JSON.parse(await readFile(path.join(root, "script.json"), "utf8"));
-const { engine, style, speed = 1, credit } = script.voice;
-if (!Number.isFinite(speed) || speed <= 0) throw new Error("voice.speed は正の数にしてください");
-const parsed = parseScenes(script.scenes);
+const root = fileURLToPath(new URL("../", import.meta.url));
+const out = path.join(root, "out");
 const voiceDir = path.join(root, "public/voice");
+const timelineFile = path.join(root, "src/timeline.json");
+const readScript = async () => JSON.parse(await readFile(path.join(root, "script.json"), "utf8"));
 
-const post = async (endpoint, params, body) => {
-  const url = `${engine}/${endpoint}?${new URLSearchParams(params)}`;
-  let response;
-  try {
-    response = await fetch(url, {
-      method: "POST",
-      headers: body ? { "content-type": "application/json" } : undefined,
-      body: body && JSON.stringify(body),
-    });
-  } catch {
-    throw new Error(`音声エンジン ${engine} につながりません。VOICEVOX を起動してください（図だけ先に作るなら --silent）`);
-  }
-  if (!response.ok) throw new Error(`${endpoint} が失敗しました (${response.status}): ${await response.text()}`);
-  return response;
-};
-const queries = new Map();
-const query = async (text) => {
-  if (!queries.has(text)) queries.set(text, await (await post("audio_query", { text, speaker: style })).json());
-  return queries.get(text);
-};
-
-const speak = async (segments) => {
-  const spoken = spokenSegments(segments, script.readings);
-  const text = spoken.map((segment) => segment.text).join("");
-  if (silent) {
-    const seconds = (text.length * 0.15) / speed;
-    let before = 0;
-    const cues = {};
-    for (const segment of spoken) {
-      if (segment.cue) cues[segment.cue] = (before / text.length) * seconds;
-      before += segment.text.length;
+const narrate = async (script, parsed, silent) => {
+  const credit = silent ? script.voice.credit ?? "" : await voiceCredit(script.voice);
+  const speak = silent ? (parts) => estimate(parts, script.voice.speed) : synthesizer(script.voice, voiceDir);
+  const spoken = [];
+  for (const scene of parsed) {
+    const lines = [];
+    for (const item of scene) {
+      lines.push(typeof item === "number" ? item : { text: item.text, ...(await speak(item.spoken)) });
     }
-    return { file: null, seconds, cues, reading: text };
+    spoken.push(lines);
   }
-
-  const full = { ...(await query(text)), speedScale: speed };
-  const name = `${createHash("sha256").update(JSON.stringify([engine, style, text, full])).digest("hex").slice(0, 16)}.wav`;
-  const target = path.join(voiceDir, name);
-  if (!existsSync(target)) {
-    await writeFile(target, Buffer.from(await (await post("synthesis", { speaker: style }, full)).arrayBuffer()));
-  }
-  const wav = await readFile(target);
-  const seconds = wavSeconds(wav);
-
-  // 合図の直前までの文を読ませ、その拍数から全文中の時刻を割り出す。
-  const cues = {};
-  let prefix = "";
-  for (const segment of spoken) {
-    if (segment.cue) cues[segment.cue] = cueSeconds(full, prefix ? await query(prefix) : null, seconds);
-    prefix += segment.text;
-  }
-  return { file: `voice/${name}`, seconds, cues, reading: pronunciation(full), peakRms: peakRms(readWav(wav)) };
+  const timeline = {
+    ...buildTimeline(script.scenes, spoken), source: timelineKey(script), title: script.title, credit, silent,
+    captions: script.captions ?? false, sfx: script.sfx ?? true, bgm: script.bgm ?? null,
+  };
+  return { timeline, spoken };
 };
 
-await mkdir(voiceDir, { recursive: true });
-const effects = await writeSfx(path.join(root, "public/sfx"));
-
-const spoken = [];
-for (const scene of parsed) {
-  const lines = [];
-  for (const segments of scene) {
-    if (typeof segments === "number") {
-      lines.push(segments);
-      continue;
+const saveVoice = async ({ timeline, spoken }) => {
+  timeline.effects = await writeSfx(path.join(root, "public/sfx"));
+  await writeFile(timelineFile, `${JSON.stringify(timeline, null, 2)}\n`);
+  await writeFile(path.join(out, "voice.txt"), voiceNotes(timeline, spoken));
+  console.log("out/voice.txt");
+  if (!timeline.silent) {
+    const used = new Set(timeline.scenes.flatMap((scene) => scene.lines.map((line) => path.basename(line.file))));
+    for (const name of await readdir(voiceDir)) {
+      if (/^[0-9a-f]{16}\.wav$/.test(name) && !used.has(name)) await rm(path.join(voiceDir, name));
     }
-    const text = segments.map((segment) => segment.text).join("");
-    if (text.length > MAX_CAPTION) console.warn(`字幕が長すぎます（${text.length} 文字）: ${text}`);
-    lines.push({ text, ...(await speak(segments)) });
   }
-  spoken.push(lines);
-}
+};
 
-const { duration, scenes, stages } = buildTimeline(script.scenes, spoken);
-const timeline = { source: timelineKey(script), title: script.title, duration, credit, silent, captions: script.captions ?? false, sfx: script.sfx ?? true, effects, bgm: script.bgm ?? null, scenes, stages };
-await writeFile(path.join(root, "src/timeline.json"), `${JSON.stringify(timeline, null, 2)}\n`);
+const cachedTimeline = async (script) => {
+  if (!existsSync(timelineFile)) return;
+  const timeline = JSON.parse(await readFile(timelineFile, "utf8"));
+  if (timeline.source !== timelineKey(script)) return;
+  const files = timeline.scenes.flatMap((s) => s.lines.map((l) => l.file).filter(Boolean));
+  for (const sound of Object.keys(timeline.effects)) files.push(`sfx/${sound}.wav`);
+  if (files.every((file) => existsSync(path.join(root, "public", file)))) return timeline;
+};
 
-if (!silent) {
-  const used = new Set(scenes.flatMap((scene) => scene.lines.map((line) => path.basename(line.file))));
-  for (const name of await readdir(voiceDir)) {
-    if (/^[0-9a-f]{16}\.wav$/.test(name) && !used.has(name)) await rm(path.join(voiceDir, name));
-  }
-}
-
-await writeListing(root, script, timeline);
-await writeFile(path.join(root, "out/voice.txt"), voiceNotes(timeline, spoken));
-console.log("out/voice.txt");
 const stamp = (seconds) => new Date(seconds * 1000).toISOString().slice(11, 23).replace(".", ",");
-const lines = scenes.flatMap((scene) => scene.lines);
-await writeFile(
-  path.join(root, "out/captions.srt"),
-  lines.map((line, i) => `${i + 1}\n${stamp(line.from)} --> ${stamp(line.from + line.duration)}\n${line.text}\n`).join("\n"),
-);
-console.log(`${silent ? "音声なしの見積もり" : "音声つき"}: ${clock(duration)}、${scenes.length} シーン`);
-for (const line of chapterLines(timeline)) console.log(`  ${line}`);
+const captions = (timeline) => timeline.scenes.flatMap((scene) => scene.lines)
+  .map((line, i) => `${i + 1}\n${stamp(line.from)} --> ${stamp(line.from + line.duration)}\n${line.text}\n`).join("\n");
+
+/** plan は確認用の原稿と図だけを作り、既存の音声・時刻表・投稿文を変更しない。 */
+export const prepare = async (mode) => {
+  const script = await readScript();
+  const parsed = parseScript(script);
+  const pending = await prepareStages(root, script.scenes);
+  const warnings = pending.map((file) => `ひな形を描き替えてください: ${file}`);
+  if (mode === "video" && pending.length) throw new Error(warnings.join("\n"));
+  if (mode !== "plan" && script.bgm && !existsSync(path.join(root, "public", script.bgm.file))) {
+    throw new Error(`BGM がありません: public/${script.bgm.file}`);
+  }
+  await mkdir(out, { recursive: true });
+  const preview = mode === "preview";
+  let timeline = (preview || mode === "video") ? await cachedTimeline(script) : undefined;
+  if (!timeline) {
+    if (mode !== "plan") await mkdir(voiceDir, { recursive: true });
+    let result;
+    try {
+      result = await narrate(script, parsed, mode === "silent" || mode === "plan");
+    } catch (error) {
+      if (!preview || !(error instanceof Offline)) throw error;
+      console.warn(error.message);
+      result = await narrate(script, parsed, true);
+    }
+    timeline = result.timeline;
+    if (mode !== "plan") await saveVoice(result);
+  }
+  if (mode === "video" && timeline.silent) throw new Error("音声なしの見積もりです。npm run voice で音声を作ってください");
+  const info = manuscript(script.title, timeline);
+  await writeFile(path.join(out, "script.txt"), info.text);
+  for (const warning of warnings) console.warn(`  ! ${warning}`);
+  if (!preview) for (const warning of info.warnings) console.warn(`  ! ${warning}`);
+  console.log(`out/script.txt（${timeline.silent ? "音声なしの見積もり" : "音声つき"}、${clock(timeline.duration)}、${timeline.scenes.length} シーン）`);
+  if (mode !== "plan") {
+    await writeListing(root, script, timeline);
+    await writeFile(path.join(out, "captions.srt"), captions(timeline));
+  }
+  return { script, timeline, warnings: [...warnings, ...info.warnings] };
+};
+
+if (existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { values } = parseArgs({ options: { speakers: { type: "boolean" }, plan: { type: "boolean" }, silent: { type: "boolean" } } });
+  if (values.speakers) {
+    for (const { id, speaker, style } of await speakers((await readScript()).voice.engine)) console.log(`${id}　${speaker}（${style}）`);
+  } else {
+    const { timeline } = await prepare(values.plan ? "plan" : values.silent ? "silent" : "voice");
+    for (const line of chapterLines(timeline)) console.log(`  ${line}`);
+  }
+}
