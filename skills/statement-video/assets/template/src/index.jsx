@@ -3,15 +3,14 @@ import { AbsoluteFill, Composition, Img, cancelRender, continueRender, delayRend
   registerRoot, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import "@fontsource-variable/noto-sans-jp";
 import "@fontsource/noto-serif-jp/700.css";
-import { stateAt } from "./motion.mjs";
+import { graphicPhases, stateAt } from "./motion.mjs";
 
 const sans = '"Noto Sans JP Variable", sans-serif';
 const serif = '"Noto Serif JP", serif';
 const ink = "#172d36", rust = "#bd4327", teal = "#116864";
-const clamp = x => Math.min(1, Math.max(0, x));
 
 function Graphic({ graphic: g, progress }) {
-  const p = 1 - (1 - progress) ** 3;
+  const { move, line, reveal } = graphicPhases(progress);
   const record = g.type === "minutes";
   const size = Math.min(record ? 156 : 132, (record ? 1230 : 696) / Math.max(...[g.before, g.after].map(s => [...s].length)));
   const phrase = (text, x, y, color, opacity) =>
@@ -28,15 +27,15 @@ function Graphic({ graphic: g, progress }) {
       <path d="M300 221h60" stroke={rust} strokeWidth="10"/>
       <text x="388" y="240" fontSize="44" fill={ink} fontWeight="600" letterSpacing="4">{g.label}</text>
       {record ? <>
-        {phrase(g.before, 960, 575 - p * 126, ink, 1 - 0.62 * p)}
-        <path d={"M" + (950 - [...g.before].length * size / 2) + " 407h" + ([...g.before].length * size + 20) * p}
-          stroke={rust} strokeWidth="8" opacity={p}/>
-        {phrase(g.after, 960, 704 - p * 20, rust, p)}
+        {phrase(g.before, 960, 575 - move * 126, ink, 1 - 0.62 * line)}
+        <path d={"M" + (950 - [...g.before].length * size / 2) + " 407h" + ([...g.before].length * size + 20) * line}
+          stroke={rust} strokeWidth="8" opacity={line}/>
+        {phrase(g.after, 960, 704 - reveal * 20, rust, reveal)}
       </> : <>
         <path d="M300 314h1320" stroke={ink} strokeWidth="3"/>
-        {phrase(g.before, 960 - p * 403, 570, teal, 1)}
-        <path d={"M960 396v" + p * 249} stroke={ink} strokeWidth="3" opacity=".4"/>
-        {phrase(g.after, 1363, 602 - p * 32, rust, clamp(p * 2 - 1))}
+        {phrase(g.before, 960 - move * 403, 570, teal, 1)}
+        <path d={"M960 396v" + line * 249} stroke={ink} strokeWidth="3" opacity=".4"/>
+        {phrase(g.after, 1363, 602 - reveal * 32, rust, reveal)}
       </>}
     </svg>
   </AbsoluteFill>;

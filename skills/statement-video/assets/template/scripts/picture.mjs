@@ -5,7 +5,8 @@ import { bundle } from "@remotion/bundler";
 import { openBrowser, renderFrames, renderStill, selectComposition } from "@remotion/renderer";
 import { blender, ffmpeg, hash } from "./media.mjs";
 import { fps } from "./timeline.mjs";
-import { changes, revealSeconds } from "../src/motion.mjs";
+import { storyboard } from "./storyboard.mjs";
+import { changes } from "../src/motion.mjs";
 
 const source = file => readFileSync(file, "utf8");
 
@@ -58,27 +59,7 @@ async function drawCut(options, folder, dest) {
   rmSync(outputDir, { recursive: true });
 }
 
-function storyboard(file, folder, timing, scene) {
-  const prefix = folder + "/storyboard/" + timing.id;
-  const last = timing.frames - 1;
-  let frame = Math.min(last, Math.round(0.7 * fps));
-  for (const [name, at] of Object.entries(timing.marks)) {
-    const seconds = scene.move?.at === name ? scene.move.seconds : revealSeconds;
-    const before = Math.max(0, Math.floor(at * fps) - 1);
-    const after = Math.min(last, Math.ceil((at + seconds) * fps) + 1);
-    const middle = Math.floor((before + after) / 2);
-    frame = Math.max(frame, after);
-    if (after - before < 2) continue;
-    const select = "select='eq(n," + before + ")+eq(n," + middle + ")+eq(n," + after + ")'";
-    ffmpeg(["-i", file, "-vf", select + ",scale=512:288,tile=3x1", "-frames:v", "1", "-q:v", "2",
-      prefix + "." + name + ".jpg"]);
-  }
-  ffmpeg(["-ss", String(frame / fps), "-i", file, "-frames:v", "1", "-vf", "scale=960:540",
-    "-q:v", "2", prefix + ".jpg"]);
-  return frame;
-}
-
-export async function picture(script, timings, width, folder) {
+export async function picture(script, timings, width, folder, { excerpt = false } = {}) {
   const props = script.scenes.map((scene, i) => {
     const { lines, marks } = timings[i];
     return { lines, marks, ...(scene.set ? { plate: plateFor(scene, timings[i], width, folder), focus: scene.focus } : { graphic: scene.graphic }) };
@@ -105,7 +86,7 @@ export async function picture(script, timings, width, folder) {
       if (!existsSync(dest)) await drawCut(options, folder, dest);
       cuts.push("file '../video/" + key + ".mp4'\nduration " + (timing.frames / fps).toFixed(6));
       const frame = storyboard(dest, folder, timing, script.scenes[i]);
-      if (timing.id === script.thumbnail.scene) {
+      if (!excerpt && timing.id === script.thumbnail.scene) {
         const cover = { ...inputProps, cover: script.thumbnail.lines };
         await renderStill({ ...options, composition: { ...composition, props: cover }, inputProps: cover,
           frame, imageFormat: "png", output: folder + "/thumbnail.png" });

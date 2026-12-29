@@ -8,7 +8,7 @@ Codex などの AI エージェントで、図解資料や解説動画を作っ�
 | --- | --- | --- |
 | メモや調査結果、予定を見やすくまとめたい | [`html`](skills/html/SKILL.md) | 図解や比較表、カレンダーを入れて PC やスマホで読める 1 つの HTML ファイル |
 | 技術や仕組みの解説動画を作りたい | [`explainer-video`](skills/explainer-video/SKILL.md) | ナレーション付き図解動画（4K・60fps）、字幕、YouTube 用のタイトル・概要欄・サムネイル。台本の尺や動き、試聴箇所も確認できます |
-| 意見や記事から問題提起・組織論の動画を作りたい | [`statement-video`](skills/statement-video/SKILL.md) | 3D の情景と図で考えを伝えるナレーション付き動画（4K・30fps）、台本、字幕、タイトル、概要欄、サムネイル |
+| 意見や記事から問題提起・組織論の動画を作りたい | [`statement-video`](skills/statement-video/SKILL.md) | 反論も検討し、3D の情景と図で考えを伝えるナレーション付き動画（4K・30fps）。台本、字幕、タイトル、概要欄、サムネイル、検査記録 |
 | 実装前に複数の案を比べて方針を絞りたい | [`shape`](skills/development/shape/SKILL.md) | 各案の得失、推奨案とその理由、推奨が変わる条件 |
 
 ## インストール
@@ -42,7 +42,7 @@ npx skills@latest add keimvm/skills --skill html -g
 npx skills@latest add keimvm/skills --skill explainer-video -g
 ```
 
-考察動画のスキルには、架空の会議で「異論なし」が「全員合意」に変わる短い見本が入っています。
+考察動画のスキルには、架空の会議で「異論なし」が「全員合意」に変わる短い見本と、音声の試聴、場面の抜粋、完成動画の検査に使うスクリプトが入っています。
 
 ```bash
 npx skills@latest add keimvm/skills --skill statement-video -g
@@ -110,7 +110,9 @@ $statement-video 添付の記事と私のメモから、会議で黙っていた
 反論も取り上げて、5分ほどの完成動画とサムネイルまで仕上げて。
 ```
 
-[初回の準備と ElevenLabs の設定方法](skills/statement-video/references/production.md)を確認してください。Blender、Remotion、FFmpeg と ElevenLabs を使います。音声付きの制作では読み上げ文を ElevenLabs に送信します。API キーなしで試すときは「無音の下書きまで」と指定できます。投稿は行いません。
+「語りだけ先に聴きたい」「議事録を書き換える場面を抜き出して」「採用した音声のまま、図を直して」とも頼めます。
+
+[初回の準備と ElevenLabs の設定方法](skills/statement-video/references/production.md)を確認してください。Blender、Remotion、FFmpeg と ElevenLabs を使います。新たに音声を作る場面と直前の場面の読み上げ文を ElevenLabs に送信します。API キーなしで試すときは「無音の下書きまで」と指定できます。投稿は行いません。
 
 **本棚で読みかけの記事に戻る方法を比べる**
 
