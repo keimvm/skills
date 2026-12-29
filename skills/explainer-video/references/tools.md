@@ -32,14 +32,9 @@ VOICEVOX のアプリを起動しておくと、`http://127.0.0.1:50021` で使�
 docker run --rm -p 127.0.0.1:50021:50021 voicevox/voicevox_engine:cpu-latest
 ```
 
-`script.json` の `voice.style` で声を選び、`credit` も合わせて変える。番号は `curl http://127.0.0.1:50021/speakers` で確かめる。
+`npm run speakers` で起動中のエンジンの話者とスタイルを一覧にし、`script.json` の `voice.style` に番号を指定する。初期設定は四国めたん（ノーマル）。音声合成時に VOICEVOX から話者名を取得して概要欄に入れる。別の表記が必要な場合は `voice.credit` が優先される。他のエンジンでは規約に合わせて明記する。
 
-| 声 | style |
-| --- | --- |
-| 四国めたん（ノーマル、初期設定） | 2 |
-| ずんだもん（ノーマル） | 3 |
-| 青山龍星（ノーマル） | 13 |
-| No.7（アナウンス） | 30 |
+エンジンを使わず図を先に作るときは `npm run voice -- --silent`。見積もりで作った時刻表は `npm run voice` で実音声に替え、合図のタイミングを確認する。
 
 声ごとに規約が違う。[VOICEVOX の公式サイト](https://voicevox.hiroshiba.jp/) から選んだ声の規約を開き、用途が許されるかと表記の書き方を確かめる。
 

@@ -19,7 +19,7 @@ const WIDE = { x: 960, y: 540, zoom: 1 };
 const ROUTE = { x: 1055, y: 540, zoom: 1.42 }; // 入口と 3 台の送り先
 const ROAD = { width: 21, color: theme.road };
 
-export const Ticket: React.FC = () => {
+export const Diagram: React.FC = () => {
   const { t, at, on } = useCues();
   const traffic = useMemo(() => waves(at), []); // 合図は動画の中で変わらない
   const verdicts = useMemo(() => [me, ...others].map((_, source) => verdictsOf(at, traffic, source)), []);

@@ -7,7 +7,7 @@
     ],
     "hashtags": ["平均", "統計"]
   },
-  "voice": { "engine": "http://127.0.0.1:50021", "style": 2, "speed": 1.1, "credit": "VOICEVOX:四国めたん" },
+  "voice": { "engine": "http://127.0.0.1:50021", "style": 2, "speed": 1.1 },
   "captions": false,
   "readings": {},
   "scenes": [

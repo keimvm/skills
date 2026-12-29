@@ -14,6 +14,7 @@ export const reviewSounds = (timeline, frames) => {
   const lines = timeline.scenes.flatMap((scene) => scene.lines);
   const notes = ["効果音と重なる台詞。音量差はそれぞれの最も強い 100 ミリ秒の実効値で比較。"];
   const warnings = [];
+  const loudest = new Map();
   const heard = new Set();
   let until = 0;
   for (const { time, sound, cue, gain } of [...events.values()].flat().sort((a, b) => a.time - b.time)) {
@@ -27,12 +28,33 @@ export const reviewSounds = (timeline, frames) => {
     for (const line of voices) {
       if (heard.has(line)) warnings.push(`${stamp}　同じ台詞に複数の効果音があります`);
       heard.add(line);
-      const diff = line.peakRms ? `${(20 * Math.log10(gain * effect.peakRms / line.peakRms)).toFixed(1)} dB` : "音声なし";
+      const db = line.peakRms ? 20 * Math.log10(gain * effect.peakRms / line.peakRms) : null;
+      const diff = db === null ? "音声なし" : `${db.toFixed(1)} dB`;
       notes.push(`${stamp}　${diff}　${line.text}`);
+      if (db !== null && (!loudest.has(sound) || db > loudest.get(sound).db)) {
+        loudest.set(sound, { db, time, text: `${stamp}　${diff}　${line.text}` });
+      }
     }
   }
   if (!events.size) notes.push("効果音なし");
-  return { notes: notes.join("\n") + "\n", warnings };
+  return { notes: notes.join("\n") + "\n", warnings, loudest: [...loudest.values()].sort((a, b) => a.time - b.time) };
+};
+
+/** 英字と読みを指定した語は初出の文、効果音は種類ごとに声との音量差が最も小さい箇所。 */
+export const listeningNotes = (timeline, readings = {}, loudest = []) => {
+  if (timeline.silent) return "音声なしの見積もり。試聴候補は音声合成後に作成します。";
+  const notes = ["試聴候補（自動抽出・試聴の有無は別に記録）"];
+  const seen = new Set();
+  for (const { text, from } of timeline.scenes.flatMap((s) => s.lines)) {
+    const english = text.match(/[A-Za-zＡ-Ｚａ-ｚ][A-Za-zＡ-Ｚａ-ｚ0-9０-９+#-]*/gu) ?? [];
+    const terms = new Set([...Object.keys(readings).filter((term) => text.includes(term)), ...english]);
+    const fresh = [...terms].filter((term) => !seen.has(term));
+    if (fresh.length) notes.push(`${timestamp(from)}　${fresh.join("、")}　${text}`);
+    for (const term of fresh) seen.add(term);
+  }
+  for (const item of loudest) notes.push(item.text);
+  if (notes.length === 1) notes.push("該当なし");
+  return notes.join("\n");
 };
 
 /** 図の開始・終了とシーンの id は暗黙の合図なので除く。条件付きの描画もあるため警告に留める。 */
@@ -62,7 +84,7 @@ export const reviewText = (items, smallest = SMALLEST) => {
   return problems;
 };
 
-const THUMBNAIL_SMALLEST = 100; // 関連動画の欄（幅 168px 前後）まで縮んでも読める大きさ
+const THUMBNAIL_SMALLEST = 160;
 const BADGE = { left: 1480, top: 800 }; // 右下は、YouTube が再生時間を重ねる
 
 /** サムネイルの文字を調べる。動画よりずっと小さく表示されるので、大きさの基準が違う。 */
@@ -77,19 +99,30 @@ const BLOCK = 6;
  * 白黒の画面の列から、前後のコマは静かなのに 1 コマだけ大きく変わった場所を探す。
  * なめらかな動きは何コマも続けて変わるので、ここには出ない。
  */
-export const findJumps = (pixels, { width, height, fps }) => {
+export const inspectDraft = (pixels, { width, height, fps }) => {
   const size = width * height;
   const count = Math.floor(pixels.length / size);
   const [columns, rows] = [Math.floor(width / BLOCK), Math.floor(height / BLOCK)];
+  const activity = new Float64Array(count);
+  const blank = [];
+  let empty = 0;
   const change = (n) => {
     const blocks = new Float32Array(columns * rows);
-    if (n < 1 || n >= count) return blocks;
+    if (n < 0 || n >= count) return blocks;
+    let min = 255, max = 0;
     for (let y = 0; y < rows * BLOCK; y++) {
       for (let x = 0; x < columns * BLOCK; x++) {
         const at = y * width + x;
-        blocks[Math.floor(y / BLOCK) * columns + Math.floor(x / BLOCK)] += Math.abs(pixels[n * size + at] - pixels[(n - 1) * size + at]);
+        const value = pixels[n * size + at];
+        min = Math.min(min, value);
+        max = Math.max(max, value);
+        if (n) blocks[Math.floor(y / BLOCK) * columns + Math.floor(x / BLOCK)] += Math.abs(value - pixels[(n - 1) * size + at]);
       }
     }
+    empty = max - min < 10 ? empty + 1 : 0;
+    if (empty === fps) blank.push((n + 1 - fps) / fps);
+    // 章見出しと字幕を避け、図の領域の変化量を比べる。
+    for (let i = columns * 3; i < blocks.length - columns * 2; i++) activity[n] += blocks[i];
     return blocks.map((sum) => sum / (BLOCK * BLOCK));
   };
   const found = [];
@@ -105,5 +138,26 @@ export const findJumps = (pixels, { width, height, fps }) => {
     }
     [before, now] = [now, after];
   }
-  return found;
+  return { jumps: found, activity, blank };
+};
+
+export const findJumps = (pixels, options) => inspectDraft(pixels, options).jumps;
+
+/** 実ファイルのコマ数・尺・音声を台本と出力設定に照らす。 */
+export const checkStreams = (streams, { fps, scale, duration }) => {
+  const video = streams.find((s) => s.codec_type === "video");
+  const audio = streams.find((s) => s.codec_type === "audio");
+  if (video?.codec_name !== "h264" || audio?.codec_name !== "aac" || Number(audio.sample_rate) !== 48000) {
+    throw new Error("完成動画の映像か音声の形式が異なります（H.264、AAC 48 kHz）");
+  }
+  // MP4 の時刻の丸めで avg_frame_rate が 60.001 などになる。総コマ数と実際の尺で照合する。
+  const count = Math.ceil(duration * fps);
+  if (video.width !== 1920 * scale || video.height !== 1080 * scale ||
+      Number(video.nb_frames) !== count || !(Math.abs(Number(video.duration) * fps - count) < 0.5)) {
+    throw new Error(`完成動画の寸法かフレームレートが異なります: ${video.width}×${video.height}、${video.avg_frame_rate}`);
+  }
+  for (const stream of [video, audio]) {
+    if (!(Math.abs(Number(stream.duration) - duration) < 0.1)) throw new Error(`${stream.codec_type} の尺が時刻表と異なります: ${stream.duration} 秒（予定 ${duration} 秒）`);
+  }
+  return `${video.width}×${video.height}、${fps}fps、${Number(video.duration).toFixed(2)} 秒、H.264、AAC ${Number(audio.sample_rate) / 1000} kHz`;
 };
