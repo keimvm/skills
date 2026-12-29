@@ -1,0 +1,50 @@
+{
+  "title": "反対ゼロの会議で、何人が賛成したのか",
+  "description": "誰も反対しなかった会議で、議事録には「全員合意」と書きました。二つの言葉の間に何があるのでしょう。架空の会議をもとにした考察です。",
+  "sources": [],
+  "thumbnail": { "scene": "silence", "lines": ["反対ゼロ。", "賛成は何人？"] },
+  "scenes": [
+    {
+      "id": "silence",
+      "chapter": "最後の一問",
+      "set": "meeting",
+      "view": "wide",
+      "move": { "at": "down", "seconds": 0.9 },
+      "lines": ["「異論はありますか」", "会議室の六人が、[down]手元に目を落とす。"],
+      "pause": 0.7
+    },
+    {
+      "id": "record",
+      "graphic": { "type": "minutes", "label": "議事録　／　決定事項", "before": "異論なし", "after": "全員合意", "at": "type" },
+      "lines": ["誰も反対しなかった。", "私は議事録に、[type]全員合意と打ち込んだ。"]
+    },
+    {
+      "id": "doubt",
+      "chapter": "黙っていた理由",
+      "set": "meeting",
+      "view": "side",
+      "engine": "cycles",
+      "lines": ["もちろん、全員が賛成だったのかもしれない。", "けれど、自分が黙った会議を思い出す。"]
+    },
+    {
+      "id": "count",
+      "graphic": { "type": "compare", "label": "この会議で確かめたこと", "before": "反対発言　0件", "after": "賛成者　？人", "at": "unknown" },
+      "lines": ["私には、判断する材料が足りなかった。", "あの沈黙も、[unknown]賛成に数えられたのだろうか。"],
+      "pause": 0.5
+    },
+    {
+      "id": "writer",
+      "chapter": "書き手の判断",
+      "set": "meeting",
+      "view": "overhead",
+      "focus": { "at": "me", "x": 0.5, "y": 0.31 },
+      "lines": ["反対の声がなかったのは事実だ。", "そこに全員の意思を書き足したのは、[me]私だった。"]
+    },
+    {
+      "id": "revision",
+      "graphic": { "type": "minutes", "label": "議事録　／　決定事項", "before": "全員合意", "after": "異論の発言なし", "at": "revise" },
+      "lines": ["だから次からは、[revise]会議で確かめたことだけを書く。"],
+      "pause": 1.1
+    }
+  ]
+}

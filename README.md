@@ -8,6 +8,7 @@ Codex などの AI エージェントで、図解資料や解説動画を作っ�
 | --- | --- | --- |
 | メモや調査結果を図解したい | [`html`](skills/html/SKILL.md) | PC やスマホで読める 1 つの HTML ファイル |
 | 技術や仕組みの解説動画を作りたい | [`explainer-video`](skills/explainer-video/SKILL.md) | ナレーション付き図解動画（4K・60fps）、字幕、YouTube 用のタイトル・概要欄・サムネイル。台本の尺や動き、試聴箇所も確認できます |
+| 意見や記事から問題提起・組織論の動画を作りたい | [`statement-video`](skills/statement-video/SKILL.md) | 3D の情景と図で考えを伝えるナレーション付き動画（4K・30fps）、台本、字幕、タイトル、概要欄、サムネイル |
 | 実装前に複数の案を比べて方針を絞りたい | [`shape`](skills/development/shape/SKILL.md) | 各案の得失、推奨案とその理由、推奨が変わる条件 |
 
 ## インストール
@@ -37,6 +38,12 @@ npx skills@latest add keimvm/skills --skill html -g
 
 ```bash
 npx skills@latest add keimvm/skills --skill explainer-video -g
+```
+
+考察動画のスキルには、架空の会議で「異論なし」が「全員合意」に変わる短い見本が入っています。
+
+```bash
+npx skills@latest add keimvm/skills --skill statement-video -g
 ```
 
 ```bash
@@ -79,6 +86,17 @@ $explainer-video ロードバランサーがなぜ必要なのかを、
 
 音声を付けるときは [VOICEVOX](https://voicevox.hiroshiba.jp/) を起動しておいてください。音声なしでも絵コンテや動きを試せます。[必要な道具と利用条件](skills/explainer-video/references/tools.md)
 
+**自分の意見や記事から考察動画を作る**
+
+```text
+$statement-video 添付の記事と私のメモから、会議で黙っていた人を
+賛成に数えていいのかを考える動画を作って。私の意見は、
+反対が出なかったことと全員の賛成を議事録で書き分けたい、です。
+反論も取り上げて、5分ほどの完成動画とサムネイルまで仕上げて。
+```
+
+[初回の準備と ElevenLabs の設定方法](skills/statement-video/references/production.md)を確認してください。Blender、Remotion、FFmpeg と ElevenLabs を使います。音声付きの制作では読み上げ文を ElevenLabs に送信します。API キーなしで試すときは「無音の下書きまで」と指定できます。投稿は行いません。
+
 **本棚で読みかけの記事に戻る方法を比べる**
 
 ```text
@@ -90,9 +108,9 @@ $shape PC で読みかけた記事の続きを、スマホですぐに読みた�
 
 資料がある場合は、依頼と一緒に貼り付けるか、ファイルを指定してください。
 
-`html` はスキル名を明示して使います。
+`html`、`explainer-video`、`statement-video` はスキル名を明示して使います。
 
-`explainer-video` と `shape` は自動選択に対応したエージェントなら依頼内容だけでも使えます。通常の実装・修正・テスト・コードレビューは、スキル名を付けずにそのまま依頼できます。
+`shape` は自動選択に対応したエージェントなら依頼内容だけでも使えます。通常の実装・修正・テスト・コードレビューは、スキル名を付けずにそのまま依頼できます。
 
 [開発支援スキルの使い方と依頼例を見る →](skills/development/README.md)
 
