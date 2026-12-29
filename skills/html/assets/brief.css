@@ -1,6 +1,6 @@
 /* ══ Page stylesheet ══════════════════════════════════════════════════════════
    Used by pages that carry <html lang="ja" data-brief="light">. A page is written with the
-   BRIEF_CSS placeholder of the SKILL.md skeleton in its <style>, and
+   BRIEF_CSS placeholder from pageShell in its <style>, and
      node skills/html/scripts/new-page.mjs --inject <file.html>
    replaces the placeholder with this file (comments stripped).
 
@@ -205,7 +205,7 @@ footer{margin:0;padding:24px 0 40px;border-top:1px solid var(--line-soft);font-s
      <p class="fig-title">What the figure draws</p>
      <p class="fig-lede">One line of scope or premise</p>
      <svg class="fig-wide" viewBox="0 0 862 Hb">…</svg><svg class="fig-tall" viewBox="0 0 300 Hb">…</svg>
-     <figcaption><span class="fig-no">FIG 1</span>The conclusion the figure shows</figcaption>
+     <figcaption><span class="fig-no">FIG 1</span><span class="fig-text">The conclusion the figure shows</span></figcaption>
    </figure>
    The frame, title, lede and caption band are HTML; each SVG holds the figure body only.
    In the 940px column a body drawn 862 wide renders at its own size inside the 1px frame and 16px margins.
@@ -218,8 +218,11 @@ svg{width:100%;height:auto;display:block}
 .wrap .fig .fig-title{margin:0;padding:18px var(--inset) 0;font-size:18px;font-weight:600;line-height:1.45;color:var(--ink);text-wrap:balance}
 .wrap .fig .fig-lede{margin:4px 0 0;padding:0 var(--inset);font-size:13.5px;line-height:1.6;color:var(--muted)}
 .fig svg{width:calc(100% - 2 * var(--inset));margin:26px auto 24px}
-.fig figcaption{display:flex;gap:14px;align-items:baseline;margin:0;padding:13px var(--inset) 14px;
+.fig figcaption{gap:14px;align-items:baseline;margin:0;padding:13px var(--inset) 14px;
   border-top:1px solid var(--line-soft);font-size:14px;line-height:1.65;color:var(--ink-2)}
+.fig figcaption:has(>.fig-text){display:flex}
+.fig .fig-text{min-width:0}
+.fig figcaption:not(:has(>.fig-text))>.fig-no{margin-right:14px}
 .fig .fig-lede,.fig figcaption{word-break:auto-phrase;text-wrap:pretty}
 .fig .fig-no{display:inline-flex;align-items:center;gap:14px;flex:none;font-family:var(--mono);
   font-size:12px;font-weight:500;letter-spacing:.06em;color:var(--muted)}

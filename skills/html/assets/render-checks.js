@@ -1,7 +1,6 @@
 /* Browser render checks for pages built with the html skill: what the static checker cannot see.
    `new-page.mjs --inject --checks <file.html>` inlines this file; a plain --inject removes it again.
-   In the opened page, evaluate briefChecks(). It returns the issues found at the current viewport width
-   in both color schemes, and [] when the page is clean.
+   Evaluate await briefChecks.widths() for the responsive pass or briefChecks() for the current state.
    briefChecks.scheme('dark' | 'light' | 'auto') switches the color scheme for a look or a screenshot. */
 (() => {
   // Retarget the prefers-color-scheme rules, since many preview tools cannot emulate dark mode.
@@ -171,7 +170,7 @@
   // Page text that nearly vanishes into its background.
   const contrast = () => {
     const out = [];
-    document.querySelectorAll('.wrap *, .hero *').forEach((el) => {
+    document.querySelectorAll('.wrap *, .hero *, .quiz *').forEach((el) => {
       if (el.closest('svg') || !el.getClientRects().length) return;
       if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return;
       const bg = backdrop(el);
@@ -208,7 +207,47 @@
     })
     .map((chip) => `calendar chip outside its day cell: ${quote(chip, 16)}`);
 
-  const run = () => [...figures(), ...contrast(), ...overflow(), ...chips()];
+  const layouts = () => {
+    const out = [];
+    for (const frame of document.querySelectorAll('.fig')) {
+      if (!frame.getClientRects().length) continue;
+      const caption = frame.querySelector('figcaption');
+      if (caption && getComputedStyle(caption).display === 'flex' &&
+          [...caption.childNodes].filter((n) => n.textContent.trim()).length > 2) {
+        out.push(`split caption: ${quote(caption)}`);
+      }
+      const variants = [...frame.querySelectorAll(':scope > .fig-wide,:scope > .fig-tall')];
+      const shown = variants.filter((svg) => svg.getClientRects().length);
+      const expected = matchMedia('(max-width:767px)').matches ? 'fig-tall' : 'fig-wide';
+      if (variants.length && (shown.length !== 1 || !shown[0].classList.contains(expected))) {
+        out.push(`${quote(frame)}: expected only .${expected} to be visible`);
+      }
+    }
+    for (const column of document.querySelectorAll('.gc-col')) {
+      if (!column.getClientRects().length) continue;
+      const events = [...column.querySelectorAll('.ev')];
+      const start = (e) => Number(e.style.getPropertyValue('--s'));
+      const end = (e) => Number(e.style.getPropertyValue('--e'));
+      for (const extra of column.parentElement.querySelectorAll('.gc-extra .ev:not([data-secondary])')) {
+        if (events.filter((e) => start(e) <= start(extra) && end(e) > start(extra)).length < 2) {
+          out.push(`event missing from time axis: ${quote(extra)}`);
+        }
+      }
+      events.forEach((el, i) => {
+        if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) out.push(`event overflow: ${quote(el)}`);
+        const r = el.getBoundingClientRect();
+        for (const other of events.slice(i + 1)) {
+          const s = other.getBoundingClientRect();
+          if (r.right > s.left + 1 && r.left < s.right - 1 && r.bottom > s.top + 1 && r.top < s.bottom - 1) {
+            out.push(`events overlap: ${quote(el)} and ${quote(other)}`);
+          }
+        }
+      });
+    }
+    return out;
+  };
+
+  const run = () => [...figures(), ...contrast(), ...overflow(), ...chips(), ...layouts()];
   window.briefChecks = () => {
     try {
       scheme('light');
@@ -221,4 +260,40 @@
     }
   };
   window.briefChecks.scheme = scheme;
+
+  // Measure the assembled DOM at real layout widths. Do not replay page-specific scripts or
+  // interact with the reader's controls. Only the clock needs to lay out its events again.
+  window.briefChecks.widths = async (widths = [1280, 768, 767, 390, 320]) => {
+    await document.fonts.ready;
+    const root = document.documentElement.cloneNode(true);
+    root.querySelectorAll('script:not([data-brief-checks],[data-brief-clock])').forEach((s) => s.remove());
+    const source = '<!doctype html>' + root.outerHTML;
+    const issues = [];
+    for (const width of widths) {
+      const frame = document.createElement('iframe');
+      frame.style.cssText = 'position:fixed;top:0;left:0;border:0;height:900px;opacity:0;pointer-events:none';
+      frame.style.width = width + 'px';
+      frame.inert = true;
+      try {
+        await new Promise((resolve) => {
+          frame.onload = resolve;
+          frame.srcdoc = source;
+          document.body.append(frame);
+        });
+        const view = frame.contentWindow;
+        await view.document.fonts.ready;
+        if (view.innerWidth !== width) throw new Error('unexpected frame width: ' + view.innerWidth);
+        const check = () => view.briefChecks().forEach((issue) => issues.push(width + 'px: ' + issue));
+        check();
+        for (const tabs of view.document.querySelectorAll('.gc-tabs:not([hidden])')) {
+          const active = tabs.querySelector('button[aria-pressed="true"]');
+          for (const tab of tabs.querySelectorAll('button[aria-pressed="false"]')) { tab.click(); check(); }
+          if (active) { active.click(); check(); }
+        }
+      } finally {
+        frame.remove();
+      }
+    }
+    return [...new Set(issues)];
+  };
 })();

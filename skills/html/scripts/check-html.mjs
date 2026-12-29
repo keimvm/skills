@@ -7,7 +7,7 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compactBriefCss } from './new-page.mjs';
+import { compactBriefCss, componentCss } from './new-page.mjs';
 import { classNames, htmlTags, tagAttributes } from './html-tags.mjs';
 
 const TILE_CLASSES = new Set(['zone', 'panel', 'tile', 'tone-1', 'tone-2', 'tone-3', 'fill-ink', 'fill-focal']);
@@ -77,6 +77,69 @@ function checkFrame({ drawings, index, styled }, ng, warn) {
   }
 }
 
+// Use actual tags for targets, including forward references. Never follow a URL during validation.
+function checkReferences(tags, css, ng, warn) {
+  const entries = tags.filter((tag) => !tag.closing).map(({ name, attributes }) => [name, tagAttributes(attributes)]);
+  const reviews = new Set();
+  const ids = new Set(entries.map(([, attrs]) => attrs.get('id')).filter(Boolean));
+  const resource = (url, name) => {
+    if (url && !/^(?:data:|#)/i.test(url.trim())) ng.push(`embed the ${name} resource: ${url.slice(0, 80)}`);
+  };
+  const checkCss = (rules) => {
+    if (/@import\b/i.test(rules)) ng.push('embed stylesheet imports');
+    for (const [, url] of rules.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) resource(url, 'CSS');
+  };
+  checkCss(css);
+  for (const [name, attrs] of entries) {
+    if (attrs.has('data-brief-review')) {
+      const id = attrs.get('data-brief-review');
+      if (!id.trim()) ng.push('missing review ID');
+      if (reviews.has(id)) ng.push(`duplicate review ID: ${id}`);
+      reviews.add(id);
+    }
+    const href = (attrs.get('href') ?? attrs.get('xlink:href') ?? '').trim();
+    if (name === 'a' && href.startsWith('#') && href.length > 1) {
+      const id = href.slice(1);
+      let decoded = id;
+      try { decoded = decodeURIComponent(id); } catch { /* literal percent */ }
+      if (decoded.toLowerCase() !== 'top' && !ids.has(id) && !ids.has(decoded)) ng.push(`missing link target: ${href}`);
+    }
+    if (name === 'a' && /^https?:/i.test(href) &&
+        (attrs.get('target') !== '_blank' || !attrs.get('rel')?.split(/\s+/).includes('noopener'))) {
+      warn.push(`source link needs target="_blank" rel="noopener": ${href.slice(0, 80)}`);
+    }
+    if (name === 'img' && !attrs.get('alt')?.trim()) warn.push('image has no description; supply alt text unless decorative');
+    if (['iframe', 'base', 'embed', 'object'].includes(name)) ng.push(`unexpected <${name}> in a standalone brief`);
+    const loads = (attrs.get('rel') ?? '').toLowerCase().split(/\s+/).some((rel) =>
+      ['stylesheet', 'icon', 'preload', 'modulepreload', 'prefetch', 'preconnect', 'dns-prefetch', 'manifest', 'apple-touch-icon'].includes(rel));
+    if ((name === 'link' && loads) || name === 'image' || name === 'use') resource(href, name);
+    if (['script', 'source', 'img', 'audio', 'video', 'track'].includes(name)) resource(attrs.get('src'), name);
+    if (attrs.has('srcset')) ng.push('embed one image instead of relying on srcset');
+    if (attrs.has('poster')) resource(attrs.get('poster'), 'poster');
+    if (attrs.has('style')) checkCss(attrs.get('style'));
+  }
+}
+
+function checkSvgReferences(svg, documentIds, variants, ng, warn) {
+  const ids = new Set();
+  const refs = new Set();
+  for (const tag of svg.tags) {
+    if (tag.closing) continue;
+    for (const [key, value] of tagAttributes(tag.attributes)) {
+      if (key === 'id') ids.add(value);
+      if (tag.name !== 'a' && /^(?:xlink:)?href$/.test(key) && value.startsWith('#')) refs.add(value.slice(1));
+      if (/^(?:fill|stroke|clip-path|filter|mask|marker-\w+|style)$/.test(key)) {
+        for (const [, id] of value.matchAll(/url\(\s*["']?#([^)"'\s]+)["']?\s*\)/gi)) refs.add(id);
+      }
+    }
+  }
+  for (const id of refs) {
+    if (ids.has(id)) continue;
+    if (!documentIds.has(id)) ng.push(`svg #${svg.index}: missing local reference #${id}`);
+    else if (variants.has(id)) warn.push(`svg #${svg.index}: #${id} may be hidden in another responsive layout`);
+  }
+}
+
 // Group actual SVG roots by frame so a phone drawing elsewhere cannot complete a pair.
 // A nested SVG has its own coordinates but belongs to the same drawing.
 function checkDrawings(tags, source, ng, warn) {
@@ -130,6 +193,14 @@ function checkDrawings(tags, source, ng, warn) {
     }
   }
   if (depth) ng.push(`svg #${drawings.length + 1}: missing closing </svg>`);
+  const variants = new Set();
+  for (const svg of drawings.filter((d) => d.wide || d.tall)) {
+    for (const tag of svg.tags) {
+      const id = tagAttributes(tag.attributes).get('id');
+      if (id) variants.add(id);
+    }
+  }
+  for (const svg of drawings) checkSvgReferences(svg, ids, variants, ng, warn);
   for (const item of frames) checkFrame(item, ng, warn);
   return drawings;
 }
@@ -160,9 +231,9 @@ function listSizes(body) {
 
 // Relative image paths that do not exist next to the file. A wrong digit in a generated file name
 // (page-9.png against page-09.png) passes every other check and shows up only as a broken image.
-export function missingImages(source, baseDir) {
-  return [...source.matchAll(/<img\b[^>]*?\ssrc=["']([^"']+)["']/gi)]
-    .map((m) => m[1].trim())
+export function missingImages(source, baseDir, tags = [...htmlTags(source)]) {
+  return tags.filter((t) => !t.closing && t.name === 'img')
+    .map((t) => tagAttributes(t.attributes).get('src')?.trim())
     .filter((src) => src && !/^([a-z][a-z0-9+.-]*:|\/|#)/i.test(src))
     .filter((src) => {
       const file = src.split(/[?#]/)[0];
@@ -184,9 +255,16 @@ export function checkHtml(html, { baseDir } = {}) {
   const bodyStart = tags.find((tag) => tag.name === 'body' && !tag.closing);
   const bodyEnd = tags.find((tag) => tag.name === 'body' && tag.closing);
   const body = bodyStart ? source.slice(bodyStart.end, bodyEnd?.start) : '';
-  const text = body.replace(/<style\b[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' ');
+  // Literal syntax in examples and quotations is evidence, not leftover draft formatting.
+  const withoutExamples = (s) => s.replace(/<(code|blockquote)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ');
+  const text = withoutExamples(body).replace(/<style\b[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' ');
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), decl: m[2] }));
   const has = (re) => re.test(source);
+
+  checkReferences(tags, css, ng, warn);
+  if (tags.some((tag) => tag.name === 'main' && tagAttributes(tag.attributes).has('data-long-answers'))) {
+    warn.push('the correct choice is longest at or above chance; review answer-length cues');
+  }
 
   // Document skeleton. A fragment without meta charset is decoded as Latin-1 once it is served.
   if (!/^\s*<!doctype html>/i.test(source)) ng.push('missing <!doctype html>');
@@ -194,9 +272,10 @@ export function checkHtml(html, { baseDir } = {}) {
   if (!/<meta\s+charset=["']?utf-8/i.test(source)) ng.push('missing <meta charset="utf-8">');
   if (!/name=["']viewport["']/i.test(source)) ng.push('missing viewport meta');
   if (!/name=["']robots["'][^>]*noindex/i.test(source)) ng.push('missing robots noindex meta');
-  if (/\{\{BRIEF_CSS\}\}/.test(source)) {
+  const authored = withoutExamples(source);
+  if (/\{\{BRIEF_CSS\}\}/.test(authored)) {
     ng.push('unresolved {{BRIEF_CSS}}; run new-page.mjs --inject <file.html>');
-  } else if (/\{\{[A-Z0-9_]+\}\}/.test(source)) {
+  } else if (/\{\{[A-Z0-9_]+\}\}/.test(authored)) {
     ng.push('unresolved {{PLACEHOLDER}}');
   }
 
@@ -211,8 +290,8 @@ export function checkHtml(html, { baseDir } = {}) {
 
   // <html data-brief="<theme>"> selects a theme block of assets/brief.css.
   // Read only the first <html> tag: brief.css itself mentions `<html data-brief>` in a comment.
-  const htmlTag = source.match(/<html\b[^>]*>/i)?.[0] ?? '';
-  const theme = htmlTag.match(/\bdata-brief\s*=\s*["']([^"']*)["']/i)?.[1].trim().toLowerCase() ?? null;
+  const htmlTag = tags.find((tag) => tag.name === 'html' && !tag.closing);
+  const theme = tagAttributes(htmlTag?.attributes ?? '').get('data-brief')?.trim().toLowerCase() ?? null;
   if (theme === null) {
     ng.push('<html> has no data-brief attribute; write the page from the skeleton (<html lang="ja" data-brief="light">)');
   } else if (!/^[a-z0-9-]+$/.test(theme)) {
@@ -276,7 +355,7 @@ export function checkHtml(html, { baseDir } = {}) {
 
   // Images: checked only when the caller knows where the file lives.
   if (baseDir) {
-    for (const src of missingImages(source, baseDir)) ng.push(`image not found: ${src}`);
+    for (const src of missingImages(source, baseDir, tags)) ng.push(`image not found: ${src}`);
   }
 
   const marked = (name) => scripts.some((tag) => tagAttributes(tag.attributes).has(name));
@@ -295,7 +374,14 @@ export function checkHtml(html, { baseDir } = {}) {
   if (literal) warn.push(`${literal} figure(s) hardcode colors; use the figure classes or var(--…) tokens so dark mode works`);
 
   // Page-specific CSS (everything but the inlined brief.css) keeps the same look: flat paper, hairlines, token colors.
-  const pageRules = [...css.split(compactBriefCss()).join('\n').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+  const components = compactBriefCss(componentCss(tags));
+  let customCss = css.replace(compactBriefCss(), '');
+  if (components) customCss = customCss.replace(components, '');
+  if (components && !tagAttributes(htmlTag?.attributes ?? '').has('data-brief-auto') &&
+      /\.(?:cal-grid|day|chip|dow|dn|gc(?:-[a-z]+)?|ev|pair|review|quiz|decide)\b/.test(customCss)) {
+    warn.push('custom component styles on legacy page; check for conflicts with bundled defaults');
+  }
+  const pageRules = [...customCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
     .map((m) => ({ sel: m[1].trim(), decl: m[2] }));
   const sels = (re) => [...new Set(pageRules.filter((r) => re.test(r.decl)).map((r) => `\`${r.sel}\``))].slice(0, 4).join(', ');
   const deco = sels(/gradient\(|box-shadow\s*:\s*(?!none)|text-shadow\s*:\s*(?!none)|backdrop-filter|drop-shadow|border-radius\s*:\s*(?:[4-9]|\d\d)px/i);
@@ -309,7 +395,7 @@ export function checkHtml(html, { baseDir } = {}) {
     const attrs = tagAttributes(tag.attributes);
     return attrs.get('name')?.toLowerCase() === 'brief-figures' && attrs.get('content')?.toLowerCase() === 'none';
   });
-  if (!optOut && !figs.length && !tags.some((tag) => tag.name === 'img' && !tag.closing)) ng.push('no figure on the page; draw the comparisons, flows, breakdowns, or structure (pages that need none: <meta name="brief-figures" content="none">)');
+  if (!optOut && !figs.length && !tags.some((tag) => tag.name === 'img' && !tag.closing)) ng.push('no figure on the page; use a figure or image block, or set "figures": false in a text-only draft (<meta name="brief-figures" content="none"> in HTML)');
 
   // Review items, not defects.
   // A handful of figures with the rest in text cards still reads as text-heavy, so name the sections without one.
@@ -336,7 +422,7 @@ export function checkHtml(html, { baseDir } = {}) {
   if (heavy.length) warn.push(`two or more paragraphs follow a figure (${heavy.join(', ')}); keep one paragraph of two or three sentences per figure`);
   // A heading or card title with a parenthetical tacked on is hard to scan; weekday marks such as （金） are fine.
   const parenHeads = [...body.matchAll(/<h([1-4])\b[^>]*>([\s\S]*?)<\/h\1>/gi)]
-    .map((m) => m[2].replace(/<[^>]+>/g, '').replace(/[（(][月火水木金土日祝・]+[）)]/g, '').trim())
+    .map((m) => m[2].replace(/<[^>]+>/g, '').replace(/[（(](?:[月火水木金土日祝・]+|Sun|Mon|Tue|Wed|Thu|Fri|Sat)[）)]/g, '').trim())
     .filter((text) => /[（(]/.test(text));
   // A Japanese line in question form (ending in か, ですか, ますか) without a question mark reads as AI-written.
   // Words that merely end in か (ほか, わずか, いくつか) are excluded.
@@ -346,9 +432,9 @@ export function checkHtml(html, { baseDir } = {}) {
   if (noQ.length) warn.push(`${noQ.length} Japanese line(s) in question form without a question mark ("${noQ[0].slice(-20)}"); add ？ or rewrite as a statement`);
   // A date such as 3/2 without a weekday makes the reader stop and work out the day; write 3/2（月）.
   // Fractions, ratios, and step/decision counts (1/2倍, 3/5件, Decision 2/4) are excluded.
-  const prose = body.replace(/<(style|script)[\s\S]*?<\/\1>/gi, '').replace(/<[^>]+>/g, ' ');
-  const bareDates = [...prose.matchAll(/(?<![\d/.]|(?:Decision|Step|Phase|Part|判断|全)\s*)(1[0-2]|0?[1-9])\/(3[01]|[12]\d|0?[1-9])(?![\d/]|\s*[（(][月火水木金土日]|(?:件|社|名|人|回|個|枚|本|台|問|章|節|項目|ページ|ステップ|倍|割|程度))/gi)].map((m) => m[0]);
-  if (bareDates.length) warn.push(`${bareDates.length} date(s) without a weekday ("${[...new Set(bareDates)].slice(0, 3).join('", "')}"); write them as 3/2（月）, computing the weekday with code`);
+  const prose = withoutExamples(body).replace(/<time\b[^>]*\bdata-brief-date[^>]*>[\s\S]*?<\/time>/gi, ' ').replace(/<(style|script)[\s\S]*?<\/\1>/gi, '').replace(/<[^>]+>/g, ' ');
+  const bareDates = [...prose.matchAll(/(?<![\d/.]|(?:Decision|Step|Phase|Part|判断|全)\s*)(1[0-2]|0?[1-9])\/(3[01]|[12]\d|0?[1-9])(?![\d/]|\s*[（(](?:[月火水木金土日]|Sun|Mon|Tue|Wed|Thu|Fri|Sat)|(?:件|社|名|人|回|個|枚|本|台|問|章|節|項目|ページ|ステップ|倍|割|程度))/gi)].map((m) => m[0]);
+  if (bareDates.length) warn.push(`${bareDates.length} date(s) without a weekday ("${[...new Set(bareDates)].slice(0, 3).join('", "')}"); use a date run with the source year`);
   // Promising that nothing has to change ("今の形のまま", "Excelのまま") reads as AI-written; say what the reader does instead.
   const mama = prose.match(/[^\s。、「」（）]{1,10}のまま/g);
   if (mama) warn.push(`${mama.length} phrase(s) promise that something stays as it is ("${mama[0]}"); write what the reader actually does instead`);
@@ -440,6 +526,12 @@ export function checkHtml(html, { baseDir } = {}) {
   return { ng, warn };
 }
 
+export function printReport(file, { ng, warn }) {
+  for (const line of ng) console.log(`NG   ${file}: ${line}`);
+  for (const line of warn) console.log(`WARN ${file}: ${line}`);
+  if (!ng.length) console.log(`OK   ${file}`);
+}
+
 // Compare real paths so the script also runs when invoked through a symlinked skill directory.
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const files = process.argv.slice(2);
@@ -450,9 +542,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   let failed = false;
   for (const file of files) {
     const { ng, warn } = checkHtml(readFileSync(file, 'utf8'), { baseDir: path.dirname(path.resolve(file)) });
-    for (const line of ng) console.log(`NG   ${file}: ${line}`);
-    for (const line of warn) console.log(`WARN ${file}: ${line}`);
-    if (!ng.length) console.log(`OK   ${file}`);
+    printReport(file, { ng, warn });
     failed ||= ng.length > 0;
   }
   process.exit(failed ? 1 : 0);
