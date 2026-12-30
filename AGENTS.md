@@ -32,7 +32,7 @@ description: このスキルで何を行い、どのような依頼で使うか�
 
 ## 呼び出しとスキル間の連携
 
-- `html`、`explainer-video`、`statement-video` には `disable-model-invocation: true` を付け、ユーザーが明示的に呼んだときだけ起動する前提にする。両動画スキルは Codex 向けの `agents/openai.yaml` でも `policy.allow_implicit_invocation` を `false` にする。
+- `html`、`explainer-video`、`create-video` には `disable-model-invocation: true` を付け、ユーザーが明示的に呼んだときだけ起動する前提にする。両動画スキルは Codex 向けの `agents/openai.yaml` でも `policy.allow_implicit_invocation` を `false` にする。
 - `shape` は実装前の構想や設計案を比較する相談で自動呼び出しも許可する。通常の実装・修正・テスト・コードレビューだけの依頼を対象にせず、実装には着手しない。
 - 各スキルは単体でインストールでき、他スキルの実行や工程順序を前提にしない。開発支援スキルの使い方と依頼例は `skills/development/README.md` にまとめ、ルートの README からリンクする。
 
@@ -61,12 +61,12 @@ description: このスキルで何を行い、どのような依頼で使うか�
 - 道具の料金と規約は `references/tools.md`、YouTube の仕様は `references/youtube.md` だけに書き、確認した年月を添える。YouTube の上限を見直したら、`scripts/youtube.mjs` の定数もそろえる。
 - 作成スクリプト、テンプレートの `scripts/`、`src/components/traffic.ts`、`src/components/sound.ts`、完成見本の `world.ts` を変えたら、ルートで `node --test tests/*.test.mjs` を実行する（Node.js 22.18 以降）。
 
-## statement-video スキルの保守
+## create-video スキルの保守
 
-- 意見や記事から考察を組み立てる手順と、技術を説明する `explainer-video` の手順を分ける。合図は場面内の発話に合わせ、字幕・動作・図の変化は `src/motion.mjs` の `stateAt` と描画側で共有する。
+- 参考動画に合わせて表現を選べるようにする。合図は場面内の発話に合わせ、字幕・動作・図の変化は `src/motion.mjs` の `stateAt` と描画側で共有する。
 - 見本の検証には、別フォルダに作成したプロジェクトで `npm install`、`npm run check`、`npm run draft -- --silent` を使える。合図の前後は `out/preview/storyboard/` の連続画像で確認する。実際の音声合成と、外部送信しない模擬応答での検証は分けて報告する。
 - ルートの `node --test tests/*.test.mjs` で台本、時刻、キャッシュを確認する。音声のテストは FFmpeg があれば模擬応答で実行できる。
-- YouTube の登録・照合は `node --test tests/statement-youtube*.test.mjs` で確認できる。Google と YouTube には模擬応答を使い、実際のキーチェーンやチャンネルに触れない。登録済みの作品を検証するときは [再送しない `verify`](skills/statement-video/references/youtube.md#登録後の自動検証) を使い、模擬テストと実際の照合を分けて報告する。
+- YouTube の登録・照合は `node --test tests/create-video-youtube*.test.mjs` で確認できる。Google と YouTube には模擬応答を使い、実際のキーチェーンやチャンネルに触れない。登録済みの作品を検証するときは [再送しない `verify`](skills/create-video/references/youtube.md#登録後の自動検証) を使い、模擬テストと実際の照合を分けて報告する。
 
 ## 変更後の確認
 

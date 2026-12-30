@@ -1,0 +1,19 @@
+{
+  "title": "試作",
+  "description": "映像と音声の確認",
+  "voicevox": { "name": "青山龍星", "speaker": 13 },
+  "thumbnail": { "scene": "intro", "lines": ["試作"] },
+  "scenes": [
+    {
+      "id": "intro",
+      "narration": "声に合わせて、[shift]画面が切り替わります。",
+      "cuts": [{ "view": "wide" }, { "view": "close", "at": "shift" }]
+    },
+    {
+      "id": "move",
+      "narration": "次の合図は、\n[go]ここです。",
+      "cuts": [{ "view": "wide", "cue": "go", "seconds": 0.42 }],
+      "pause": 1
+    }
+  ]
+}
