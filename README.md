@@ -8,7 +8,7 @@ Codex などの AI エージェントで、図解資料や解説動画を作っ�
 | --- | --- | --- |
 | メモや調査結果、予定を見やすくまとめたい | [`html`](skills/html/SKILL.md) | 図解や比較表、カレンダーを入れて PC やスマホで読める 1 つの HTML ファイル |
 | 技術や仕組みの解説動画を作りたい | [`explainer-video`](skills/explainer-video/SKILL.md) | ナレーション付き図解動画（4K・60fps）、字幕、YouTube 用のタイトル・概要欄・サムネイル。台本の尺や動き、試聴箇所も確認できます |
-| 意見や記事から問題提起・組織論の動画を作りたい | [`statement-video`](skills/statement-video/SKILL.md) | 反論も検討し、3D の情景と図で考えを伝えるナレーション付き動画（4K・30fps）。台本、字幕、タイトル、概要欄、サムネイル、検査記録 |
+| 意見や記事から問題提起・組織論の動画を作りたい | [`statement-video`](skills/statement-video/SKILL.md) | 語りを軸に、動く切り絵や比較図で問いを掘り下げます。構成の確認、音付きの短い試写、全編の軽量試作、4K・30fps の仕上げを依頼できます |
 | 実装前に複数の案を比べて方針を絞りたい | [`shape`](skills/development/shape/SKILL.md) | 各案の得失、推奨案とその理由、推奨が変わる条件 |
 
 ## インストール
@@ -42,7 +42,7 @@ npx skills@latest add keimvm/skills --skill html -g
 npx skills@latest add keimvm/skills --skill explainer-video -g
 ```
 
-考察動画のスキルには、架空の会議で「異論なし」が「全員合意」に変わる短い見本と、音声の試聴、場面の抜粋、完成動画の検査に使うスクリプトが入っています。
+考察動画のスキルには、[パン屋の行列を扱う切り絵の見本](skills/statement-video/references/paper.md)と、会議を描いた3Dの見本が入っています。どちらも声の試聴、抜粋、字幕付き動画の作成、参考作との比較に対応します。声には手元の [VOICEVOX](https://voicevox.hiroshiba.jp/) または ElevenLabs を使えます。[必要な道具](skills/statement-video/references/production.md)は見本ごとに異なります。
 
 ```bash
 npx skills@latest add keimvm/skills --skill statement-video -g
@@ -110,9 +110,34 @@ $statement-video 添付の記事と私のメモから、会議で黙っていた
 反論も取り上げて、5分ほどの完成動画とサムネイルまで仕上げて。
 ```
 
-「語りだけ先に聴きたい」「議事録を書き換える場面を抜き出して」「採用した音声のまま、図を直して」とも頼めます。
+途中で確認したいときは、[構成・チャプターと全編の軽量試作の2回](skills/statement-video/references/workflow.md)がおすすめです。完成まで依頼すると、指定した確認の時点でだけ返答を待ちます。
 
-[初回の準備と ElevenLabs の設定方法](skills/statement-video/references/production.md)を確認してください。Blender、Remotion、FFmpeg と ElevenLabs を使います。新たに音声を作る場面と直前の場面の読み上げ文を ElevenLabs に送信します。API キーなしで試すときは「無音の下書きまで」と指定できます。投稿は行いません。
+```text
+$statement-video 添付のメモから考察動画を作って。
+エピソードを見せたあと、なぜそうなるのかを図で整理して。
+構成とチャプターが決まったら、台本を書く前に私のレビューを挟んで。
+構成の確認後はまず音声付きの軽い試作を作って。4K にする前に一度見たい。
+```
+
+参考にしたい動画がある場合は、作品と一緒に、特に近づけたい点を伝えられます。
+
+```text
+$statement-video このメモから、論点を直接語る考察動画を作って。
+参考動画の章のつなぎ方と、比較の答えを見せる間を参考にして。会話劇は少しだけ。
+声は VOICEVOX の青山龍星で。今回は全編の軽量試作まで。
+```
+
+初めての画風や声なら、次のように短い試写を挟めます。
+
+```text
+$statement-video このメモを、パン屋の見本のような切り絵で考察動画にして。
+構成を確認したあと、冒頭と、中盤のいちばん説明が難しい比較を、
+本番と同じ声と動きで先に見せて。そこで私が確認してから全編を作って。
+```
+
+「字幕に分ける前の通し原稿を読みたい」「語りだけ先に聴きたい」「採用した音声のまま、図を直して」「試作は残して参考作との違いを分析して」とも頼めます。
+
+[初回の準備と音声の選び方](skills/statement-video/references/production.md)を確認してください。VOICEVOX は手元のエンジンで合成します。ElevenLabs を使うときは新たに音声を作る場面と直前の場面の読み上げ文を同サービスへ送ります。「無音の下書きまで」も指定できます。投稿は行いません。
 
 **本棚で読みかけの記事に戻る方法を比べる**
 

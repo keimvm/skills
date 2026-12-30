@@ -1,5 +1,5 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
-import { revealSeconds } from "../src/motion.mjs";
+import { actionSeconds } from "./visual.mjs";
 import { ffmpeg, hash, selectFrames } from "./media.mjs";
 import { fps } from "./timeline.mjs";
 
@@ -12,7 +12,7 @@ export function storyboard(file, folder, timing, scene) {
   let frame = Math.min(last, Math.round(0.7 * fps));
   const rows = [];
   for (const [name, at] of Object.entries(timing.marks)) {
-    const seconds = scene.move?.at === name ? scene.move.seconds : revealSeconds;
+    const seconds = actionSeconds(scene, name);
     const before = Math.max(0, Math.floor(at * fps) - 1);
     const after = Math.min(last, Math.ceil((at + seconds) * fps) + 1);
     frame = Math.max(frame, after);

@@ -1,0 +1,120 @@
+{
+  "title": "パン屋の待ち時間を半分にしたのは、誰か",
+  "description": "焼き上がりは昨日と同じ。それでも待ち時間が半分になった理由を、架空のパン屋と三人の客で考えます。",
+  "sources": [],
+  "voicevox": { "name": "青山龍星", "speaker": 13, "speedScale": 1.06, "pauseLengthScale": 0.82, "prePhonemeLength": 0.06, "postPhonemeLength": 0.1 },
+  "thumbnail": { "scene": "shop", "lines": ["待ち時間が", "半分のわけ"] },
+  "scenes": [
+    {
+      "id": "shop", "chapter": "序章　パン屋の手柄",
+      "lines": ["パン屋の店先に、こんな貼り紙が出たとしよう。", "「お客様の待ち時間を、", "[half]半分にしました」"],
+      "cuts": [{ "view": "store" }, { "view": "sign", "at": "half" }],
+      "pause": 0.33
+    },
+    {
+      "id": "puzzle",
+      "lines": ["ところが、パンの焼き上がる時刻は、昨日とまったく同じ。", "いったい、[who]誰が何をしたのだろうか。"],
+      "cuts": [{ "view": "oven" }, { "view": "clock", "at": "who" }],
+      "voicevox": { "speedScale": 1.02, "intonationScale": 1.09 },
+      "pause": 0.78
+    },
+    {
+      "id": "line", "chapter": "第1章　開店のベル", "leadIn": 2.9,
+      "lines": ["昨日、この店には、開店と同時に三人の客がやってきた。"],
+      "cuts": [{ "view": "queue" }],
+      "pause": 0.16
+    },
+    {
+      "id": "bread",
+      "lines": [
+        { "text": "一人目のあんパンは五分で、", "read": "ひとりめのあんパンはごふんで、" },
+        { "text": "二人目のクロワッサンは十五分で焼けた。", "read": "[second]ふたりめのクロワッサンはじゅうごふんで焼けた。" },
+        { "text": "三人目の食パンだけは、四十分かかった。", "read": "[third]さんにんめの食パンだけは、よんじゅっぷんかかった。" }
+      ],
+      "cuts": [{ "view": "bun" }, { "view": "croissant", "at": "second" }, { "view": "loaf", "at": "third" }],
+      "pause": 0.23
+    },
+    {
+      "id": "average",
+      "lines": ["三人合わせて一時間。平均、",
+        { "text": "二十分である。", "read": "[sum]にじゅっぷんである。" }],
+      "cuts": [{ "view": "three", "cue": "sum" }],
+      "pause": 0.48
+    },
+    {
+      "id": "today",
+      "lines": ["さて今朝も、同じ三人が、同じパンを買いに来た。", "一つだけ、[change]昨日と違ったことがある。"],
+      "cuts": [{ "view": "queue" }, { "view": "watch", "at": "change" }],
+      "pause": 0.42
+    },
+    {
+      "id": "leave",
+      "lines": [
+        { "text": "赤いマフラーの三人目が、三十分待ったところで、", "read": "赤いマフラーのさんにんめが、さんじゅっぷん待ったところで、" },
+        "電車に間に合わないと、", "[exit]帰ってしまったのである。"
+      ],
+      "cuts": [{ "view": "platform", "cue": "exit" }],
+      "pause": 0.23
+    },
+    {
+      "id": "till", "chapter": "第2章　レジの記憶", "leadIn": 2.9,
+      "lines": [{ "text": "この店では、入るときに渡した番号札を、", "read": "この店では、入るときに渡したばんごうふだを、" }, "パンの代金を受け取るときに、[scan]レジで読み取っている。"],
+      "cuts": [{ "view": "register", "cue": "scan" }],
+      "pause": 0.15
+    },
+    {
+      "id": "result",
+      "lines": [
+        { "text": "今朝、レジに残ったのは、五分と十五分。平均、", "read": "今朝、レジに残ったのは、ごふんとじゅうごふん。平均、" },
+        { "text": "十分。なるほど、きっかり半分だ。", "read": "[sum]じゅっぷん。なるほど、きっかり半分だ。" }
+      ],
+      "cuts": [{ "view": "two", "cue": "sum" }],
+      "voicevox": { "intonationScale": 0.91, "pitchScale": -0.014 },
+      "pause": 0.43
+    },
+    {
+      "id": "condition",
+      "lines": [{ "text": "せめて、貼り紙の「お客様」の前に、", "read": "せめて、貼り紙のお客様の前に、" },
+        { "text": "「パンを買えた」と、書き添えてほしいものである。", "read": "[paid]パンを買えたと、書き添えてほしいものである。" }],
+      "cuts": [{ "view": "correction", "cue": "paid" }],
+      "voicevox": { "speedScale": 1.01 },
+      "pause": 0.52
+    },
+    {
+      "id": "cost",
+      "lines": ["では、帰った人が待った三十分も、足してみよう。"],
+      "cuts": [{ "view": "empty" }],
+      "pause": 0.18
+    },
+    {
+      "id": "recount",
+      "lines": [
+        { "text": "三人で五十分。平均、", "read": "さんにんでごじゅっぷん。へいきん、" },
+        { "text": "十六分四十秒。", "read": "[sum]じゅうろっぷんよんじゅうびょう。" },
+        "[again]おや。これでも、昨日より短い。"
+      ],
+      "cuts": [{ "view": "all", "cue": "sum" }, { "view": "compare", "at": "again" }],
+      "voicevox": { "speedScale": 1.02, "intonationScale": 1.08 },
+      "pause": 0.5
+    },
+    {
+      "id": "measure",
+      "lines": ["待ち時間を短くするだけなら、パンを早く焼くほかに、", "お客に[leave]早く諦めてもらうという手もある。", "私なら、あと一つ、", "[count]手ぶらで帰った人の数を聞きたい。"],
+      "cuts": [{ "view": "oven" }, { "view": "empty", "at": "leave" }, { "view": "lost", "at": "count" }],
+      "pause": 0.45
+    },
+    {
+      "id": "gift",
+      "lines": ["さて、待ち時間を半分にしてくれたあの人に、", "主人は、お礼に割引券でも差し上げてはどうか。"],
+      "cuts": [{ "view": "train" }],
+      "pause": 0.57
+    },
+    {
+      "id": "receipt",
+      "lines": ["もっとも、レシートの裏に印刷したのでは、", "[gone]あの人の手には、まず届かない。"],
+      "cuts": [{ "view": "coupon" }, { "view": "window", "at": "gone" }],
+      "voicevox": { "speedScale": 1.01, "intonationScale": 0.92, "pitchScale": -0.018 },
+      "pause": 2.5
+    }
+  ]
+}

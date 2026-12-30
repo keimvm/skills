@@ -28,6 +28,9 @@ test("空の作成先で見本を検証でき、上書きと無音の本番出�
   assert.equal(check.status, 0, check.stderr);
   assert.match(check.stdout, /6 場面/);
   assert.match(run("scripts/build.mjs", "render", "--silent").stderr, /npm run check/);
+  for (const mode of ["render", "voice", "check"]) {
+    assert.match(run("scripts/build.mjs", mode, "--compact").stderr, /npm run check/);
+  }
   assert.match(run("scripts/build.mjs", "render", "--scenes=record").stderr, /npm run check/);
   assert.match(run("scripts/build.mjs", "draft", "--silent", "--cached-only").stderr, /npm run check/);
   assert.match(run("scripts/build.mjs", "voice", "--scenes=").stderr, /存在しない場面/);
@@ -59,6 +62,7 @@ test("不正な台本は課金前の検証で止める", () => {
     s => s.scenes[0].view = "unknown",
     s => s.scenes[4].focus.x = 2,
     s => s.scenes[0].trimEnd = -1,
+    s => s.scenes[0].leadIn = -0.1,
     s => s.thumbnail.scene = "unknown",
   ]) {
     const script = example();
@@ -169,6 +173,16 @@ test("時刻付き音声を一度だけ取得し、再生成ではキーなし�
   const [cut] = await narrate(shots, opts);
   assert.equal(cut.frames, first[0].frames - 6);
   assert.equal(statSync(opts.track).size, cut.frames * 1600 * 2);
+  const samples = readFileSync(opts.track);
+  script.scenes[0].leadIn = 1.5;
+  const [delayed] = await narrate(prepare(script), { ...opts, cachedOnly: true });
+  const track = readFileSync(opts.track);
+  const offset = 48000 * 2 * 1.5;
+  assert.ok(track.subarray(0, offset).every(byte => byte === 0));
+  assert.deepEqual(track.subarray(offset), samples);
+  assert.equal(delayed.frames, cut.frames + fps * 1.5);
+  assert.equal(delayed.marks.down, cut.marks.down + 1.5);
+  assert.deepEqual(delayed.lines, cut.lines.map(l => ({ text: l.text, start: l.start + 1.5, end: l.end + 1.5 })));
   assert.equal(mock.mock.callCount(), 1);
   assert.doesNotMatch(readFileSync(voiceRequest(shots[0].text, opts.voice).path, "utf8"), /dummy-secret/);
 });
@@ -299,6 +313,110 @@ test("抜粋の音声合成に直前の文だけを渡し、キャッシュ限�
   assert.deepEqual(JSON.parse(readFileSync(output)), timing);
 });
 
+test("VOICEVOX では話者を作品に固定し、声の速さや抑揚、休止を場面ごとに調整できる", () => {
+  const voicevox = { speaker: 13, name: "青山龍星", speedScale: 1.1 };
+  const script = { ...example(), voicevox };
+  script.scenes[0].voicevox = { speedScale: 1.05, intonationScale: 1.2, pauseLengthScale: 0.85 };
+  const [first, second] = prepare(script);
+  assert.deepEqual(first.voicevox, { ...voicevox, ...script.scenes[0].voicevox });
+  assert.deepEqual(second.voicevox, voicevox);
+  for (const bad of [null, {}, { speaker: 13 }, { name: " " }, { ...voicevox, speaker: "13" },
+    { ...voicevox, url: "https://example.org" }, { ...voicevox, speedScale: 0 }]) {
+    assert.throws(() => prepare({ ...script, voicevox: bad }), /voicevox/);
+  }
+  for (const bad of [null, { speaker: 4 }, { name: "別の声" }, { intonationScale: 3 }, { pitchScale: NaN }]) {
+    script.scenes[0].voicevox = bad;
+    assert.throws(() => prepare(script), /voicevox/);
+  }
+  script.scenes[0].voicevox = { speedScale: 1 };
+  assert.throws(() => prepare({ ...script, voicevox: undefined }), /voicevox/);
+});
+
+test("VOICEVOX は全文を一回だけ合成し、字幕の再分割では拍数だけを補い、オフラインで再利用する", async t => {
+  const convert = mediaFixture(t);
+  if (!convert) return;
+  mkdirSync(".cache/voice", { recursive: true });
+  const oldPort = process.env.VOICEVOX_PORT;
+  t.after(() => {
+    if (oldPort === undefined) delete process.env.VOICEVOX_PORT;
+    else process.env.VOICEVOX_PORT = oldPort;
+  });
+  process.env.VOICEVOX_PORT = "50123";
+  const voicevox = { speaker: 13, name: "青山龍星", speedScale: 1.04, pauseLengthScale: 0.5 };
+  const scene = { id: "test", lines: ["あい、", "う[step]え。"], pause: 1, leadIn: 0.4,
+    graphic: { type: "compare", before: "左", after: "右", at: "step", label: "比較" } };
+  const script = { ...example(), scenes: [scene], thumbnail: { scene: "test", lines: ["今日", "明日"] }, voicevox };
+  const audio = convert("-f", "lavfi", "-i", "sine=duration=2", "-ar", "24000", "-f", "wav", "-");
+  const trace = [];
+  const request = t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(url.origin, "http://127.0.0.1:50123");
+    assert.equal(options.redirect, "error");
+    assert.doesNotMatch(JSON.stringify({ url, options }), /dummy-secret/);
+    const value = url.searchParams.get("text");
+    trace.push([url.pathname, value]);
+    if (url.pathname === "/speakers") {
+      assert.equal(options.method, "GET");
+      return Response.json([{ name: voicevox.name, styles: [{ id: 13 }] }]);
+    }
+    assert.equal(url.searchParams.get("speaker"), "13");
+    if (url.pathname === "/audio_query") {
+      const phrase = text => ({ moras: [...text].map(() => ({ vowel_length: 0.2, consonant_length: null })) });
+      const [a, b] = value.replace("。", "").split("、");
+      return Response.json({ kana: value === "あい、うえ。" ? "ア'イ、ウ'エ" : "ア", prePhonemeLength: 0.1, postPhonemeLength: 0.1, accent_phrases:
+        [{ ...phrase(a), pause_mora: { vowel_length: 0.4 } }, ...(b ? [phrase(b)] : [])] });
+    }
+    assert.equal(url.pathname, "/synthesis");
+    const q = JSON.parse(options.body);
+    assert.equal(q.pauseLengthScale, 0.5);
+    assert.equal(q.outputStereo, false);
+    assert.equal(q.speedScale, voicevox.speedScale);
+    return new Response(audio);
+  });
+  const run = cachedOnly => narrate(prepare(script), {
+    voice: "unused", key: "dummy-secret", track: "test.pcm", cachedOnly,
+  });
+  await assert.rejects(run(true), /音声キャッシュ/);
+  assert.equal(request.mock.callCount(), 0);
+  const [first] = await run(false);
+  assert.equal(first.kana, "ア'イ、ウ'エ");
+  assert.deepEqual(trace, [["/speakers", null], ["/audio_query", "あい、うえ。"], ["/synthesis", null],
+    ["/audio_query", "あい、"], ["/audio_query", "あい、う"]]);
+  // 休止を半分にして全長1.2秒の発音情報を実音声2秒に合わせ、章扉の0.4秒を足す。
+  assert.ok(Math.abs(first.lines[1].start - (0.4 + 2 * 0.7 / 1.2)) < 1e-6);
+  assert.ok(Math.abs(first.marks.step - 1.9) < 1e-6);
+  const samples = readFileSync("test.pcm");
+  assert.ok(samples.subarray(0, 0.4 * 48000 * 2).every(n => !n));
+  assert.deepEqual(await run(true), [first]);
+  scene.lines = ["あ", "い、う[step]え。"];
+  await assert.rejects(run(true), /新しい合図/);
+  assert.equal(request.mock.callCount(), 5);
+  const [changed] = await run(false);
+  assert.equal(trace.length, 6);
+  assert.deepEqual(trace.at(-1), ["/audio_query", "あ"]);
+  assert.equal(changed.kana, first.kana);
+  assert.equal(changed.marks.step, first.marks.step);
+  assert.ok(changed.lines[1].start < first.lines[1].start);
+  assert.deepEqual(await run(true), [changed]);
+  assert.deepEqual(readFileSync("test.pcm"), samples);
+  // 使わなくなった分割位置や合図が残っていても、元の字幕割りへ戻せる。
+  scene.lines = ["あい、", "う[step]え。"];
+  assert.deepEqual(await run(true), [first]);
+  assert.equal(request.mock.callCount(), 6);
+  scene.voicevox = { pitchScale: 0.01 };
+  await assert.rejects(run(true), /音声キャッシュ/);
+  await run(false);
+  assert.equal(trace.filter(([p]) => p === "/synthesis").length, 2);
+  script.voicevox = { ...voicevox, name: "存在しない声" };
+  await assert.rejects(run(false), /話者名とスタイル番号/);
+  assert.deepEqual(trace.at(-1), ["/speakers", null]);
+  const count = trace.length;
+  process.env.VOICEVOX_PORT = "50021@somewhere";
+  await assert.rejects(run(false), /ポート番号/);
+  await narrate(prepare(script), { silent: true, track: "silent.pcm" });
+  assert.equal(trace.length, count);
+  assert.ok(readFileSync("silent.pcm").every(b => !b));
+});
+
 function testMovie(convert) {
   convert("-f", "lavfi", "-i", "testsrc2=s=160x90:r=30:d=2", "-f", "lavfi", "-i", "sine=duration=2",
     "-c:v", "libx264", "-g", "15", "-colorspace", "bt709", "-c:a", "aac", "video.mp4");
@@ -346,11 +464,13 @@ test("MP4からの等倍検査は抜粋の合図を切り上げ、指定位置�
   timing.scenes = Array.from({ length: 10 }, (_, i) => ({
     id: "clip" + i, start: i / 5, duration: 0.2, lines: [{ end: 0.17 }],
   }));
+  timing.scenes[0].lines[0].start = 0.1;
   save();
   const overview = run("--excerpt", "--overview");
   assert.equal(overview.status, 0, overview.stderr);
   const pages = JSON.parse(readFileSync(folder + "/inspect/overview/index.json"));
   assert.equal(pages["page-001.jpg"].length, 18);
+  assert.deepEqual(pages["page-001.jpg"].slice(0, 3).map(c => c.frame), [3, 4, 5]);
   assert.deepEqual(pages["page-002.jpg"].slice(-3).map(c => c.frame), [55, 57, 59]);
   assert.match(run("--overview", "start").stderr, /npm run inspect/);
   timing.duration = 3;
@@ -465,4 +585,24 @@ test("合図より早い音は動画の先頭で切り、フェード、尺、�
   };
   assert.ok(peak(0) > 1000 && peak(97) > 0 && peak(97) < peak(0) / 8);
   assert.equal(peak(105), 0);
+});
+
+test("軽量版はMP4に章名と境界を記録し、抜粋には元の章を付けない", t => {
+  const convert = mediaFixture(t);
+  if (!convert) return;
+  testMovie(convert);
+  convert("-i", "video.mp4", "-an", "-c:v", "copy", "scene.mp4");
+  writeFileSync("cuts.txt", "file 'scene.mp4'\n");
+  writeFileSync("voice.pcm", Buffer.alloc(48000 * 2 * 2));
+  const names = ["序章　#1 ; = \\", "後半　たしかめる"];
+  const script = { scenes: [{ chapter: names[0] }, {}, { chapter: names[1] }] };
+  const timings = [{ start: 0, frames: 16 }, { start: 16 / fps, frames: 25 }, { start: 41 / fps, frames: 19 }];
+  function chapters(excerpt) {
+    finish(script, timings, true, ".", { compact: true, excerpt });
+    assert.equal(inspect("video.mp4", 160, 2, true), "無音・推定時刻");
+    const result = spawnSync("ffprobe", ["-v", "error", "-show_chapters", "-of", "json", "video.mp4"]);
+    return JSON.parse(result.stdout).chapters.map(c => [c.tags.title, Number(c.start_time), Number(c.end_time)]);
+  }
+  assert.deepEqual(chapters(false), [[names[0], 0, 1.367], [names[1], 1.367, 2]]);
+  assert.deepEqual(chapters(true), []);
 });
