@@ -99,12 +99,14 @@ export function prepare(script) {
 }
 
 // 途中のカットだけ試すときも、合成時の文脈は元の台本の隣接場面から取る。
-export function selectShots(shots, ids) {
+export function selectShots(shots, ids, around = false) {
   if (!ids) return shots;
   const selected = new Set(ids);
   const subset = shots.filter(s => selected.has(s.scene.id));
   assert(subset.length && subset.length === ids.length, "存在しない場面または重複した場面があります " + ids.join(","));
-  return subset;
+  if (!around) return subset;
+  // 転換点を挟む前後の発話も残す。重なる区間は一度だけ、元の順で試写する。
+  return shots.filter((_, i) => [i - 1, i, i + 1].some(j => selected.has(shots[j]?.scene.id)));
 }
 
 export function estimate(text) {

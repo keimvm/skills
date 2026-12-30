@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,6 +32,10 @@ test("空の作成先で見本を検証でき、上書きと無音の本番出�
     assert.match(run("scripts/build.mjs", mode, "--compact").stderr, /npm run check/);
   }
   assert.match(run("scripts/build.mjs", "render", "--scenes=record").stderr, /npm run check/);
+  assert.match(run("scripts/build.mjs", "render", "--around=record").stderr, /npm run check/);
+  assert.match(run("scripts/build.mjs", "draft", "--around=record", "--scenes=record").stderr, /npm run check/);
+  assert.match(run("scripts/build.mjs", "voice", "--around=").stderr, /存在しない場面/);
+  assert.match(run("scripts/build.mjs", "voice", "--around=record").stdout, /3 場面/);
   assert.match(run("scripts/build.mjs", "draft", "--silent", "--cached-only").stderr, /npm run check/);
   assert.match(run("scripts/build.mjs", "voice", "--scenes=").stderr, /存在しない場面/);
   assert.match(run("scripts/build.mjs", "render").stderr, /ELEVENLABS_VOICE_ID/);
@@ -166,6 +170,16 @@ test("時刻付き音声を一度だけ取得し、再生成ではキーなし�
   });
   const opts = { voice: "voice-test", track: "test.pcm", tails: "tails.pcm" };
   const first = await narrate(shots, { ...opts, key: "dummy-secret" });
+  const original = readFileSync(opts.track);
+  const [pcm] = readdirSync(".cache/pcm").map(name => ".cache/pcm/" + name);
+  const encoded = readFileSync(pcm);
+  // 壊れた復号結果は元の応答から再構成できる。再送や古いタイミングの流用はしない。
+  const corrupt = Buffer.from(encoded);
+  corrupt[100] ^= 1;
+  writeFileSync(pcm, corrupt);
+  assert.deepEqual(await narrate(shots, { ...opts, cachedOnly: true }), first);
+  assert.deepEqual(readFileSync(opts.track), original);
+  assert.deepEqual(readFileSync(pcm), encoded);
   assert.deepEqual(await narrate(shots, opts), first);
   assert.equal(statSync(opts.tails).size, 2.5 * 48000 * 2);
   assert.ok(readFileSync(opts.tails).subarray(-48000).every(b => b === 0));
@@ -185,6 +199,17 @@ test("時刻付き音声を一度だけ取得し、再生成ではキーなし�
   assert.deepEqual(delayed.lines, cut.lines.map(l => ({ text: l.text, start: l.start + 1.5, end: l.end + 1.5 })));
   assert.equal(mock.mock.callCount(), 1);
   assert.doesNotMatch(readFileSync(voiceRequest(shots[0].text, opts.voice).path, "utf8"), /dummy-secret/);
+  const source = voiceRequest(shots[0].text, opts.voice).path;
+  const replacement = spawnSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i",
+    "sine=frequency=860:duration=" + alignment.seconds, "-f", "mp3", "pipe:1"]);
+  assert.equal(replacement.status, 0, String(replacement.stderr));
+  writeFileSync(source, JSON.stringify({ alignment, audio_base64: replacement.stdout.toString("base64") }));
+  await narrate(prepare(script), { ...opts, cachedOnly: true });
+  assert.notDeepEqual(readFileSync(opts.track), track);
+  assert.equal(readdirSync(".cache/pcm").length, 2);
+  rmSync(source);
+  await assert.rejects(narrate(shots, { ...opts, cachedOnly: true }), /音声キャッシュ/);
+  assert.equal(mock.mock.callCount(), 1);
 });
 
 test("概要欄に章がある場合だけ冒頭、数、各章の秒数を検査する", () => {
@@ -228,6 +253,17 @@ test("抜粋は台本順に元の場面を使い、音の位置と長さを検�
     script.scenes[0].sounds = [{ ...sound, ...edit }];
     assert.throws(() => prepare(script));
   }
+});
+
+test("転換点の試写は前後一場面を含み、重複を除いて台本順に並べる", () => {
+  const shots = prepare(example());
+  const around = (...indices) => selectShots(shots, indices.map(i => shots[i].scene.id), true);
+  assert.deepEqual(around(0), shots.slice(0, 2));
+  assert.deepEqual(around(shots.length - 1), shots.slice(-2));
+  assert.deepEqual(around(3, 1), shots.slice(0, 5));
+  assert.deepEqual(around(5, 0), [shots[0], shots[1], shots[4], shots[5]]);
+  assert.throws(() => around(1, 1), /重複/);
+  assert.throws(() => selectShots(shots, ["missing"], true), /存在しない場面/);
 });
 
 test("切り詰めで字幕や合図が消える場合は止め、語尾が欠ける可能性は試聴に回す", () => {
@@ -585,6 +621,50 @@ test("合図より早い音は動画の先頭で切り、フェード、尺、�
   };
   assert.ok(peak(0) > 1000 && peak(97) > 0 && peak(97) < peak(0) / 8);
   assert.equal(peak(105), 0);
+});
+
+test("画と章名だけを直したらミックスを再利用し、音源、合図、音量、破損は見分ける", t => {
+  const convert = mediaFixture(t);
+  if (!convert) return;
+  mkdirSync("media");
+  testMovie(convert);
+  convert("-i", "video.mp4", "-an", "-c:v", "copy", "scene.mp4");
+  writeFileSync("cuts.txt", "file 'scene.mp4'\n");
+  const tone = hz => convert("-f", "lavfi", "-i", "sine=duration=1:sample_rate=48000:frequency=" + hz, "media/tone.wav");
+  tone(330);
+  const voice = Buffer.alloc(48000 * 2 * 2);
+  writeFileSync("voice.pcm", voice);
+  const sound = { at: "tap", file: "tone.wav", volume: 0.5 };
+  const scene = { sounds: [sound], chapter: "導入" };
+  const timing = { start: 0, frames: 60, marks: { tap: 0.1 } };
+  const mix = (changed, options = {}) => {
+    rmSync("mix.wav", { force: true });
+    finish({ scenes: [scene] }, [timing], false, ".", options);
+    assert.equal(existsSync("mix.wav"), changed);
+    return convert("-i", "video.mp4", "-map", "0:a:0", "-c:a", "copy", "-f", "adts", "-");
+  };
+  const original = mix(true);
+  scene.chapter = "第１章";
+  scene.graphic = { label: "差し替え" };
+  assert.deepEqual(mix(false), original);
+  const chapters = spawnSync("ffprobe", ["-v", "error", "-show_chapters", "-of", "json", "video.mp4"]);
+  assert.equal(JSON.parse(chapters.stdout).chapters[0].tags.title, scene.chapter);
+  mix(true, { compact: true });
+  mix(true, { excerpt: true });
+  assert.deepEqual(mix(false), original);
+  tone(740);
+  const replaced = mix(true);
+  assert.notDeepEqual(replaced, original);
+  timing.marks.tap += 0.2;
+  assert.notDeepEqual(mix(true), replaced);
+  sound.volume = 0.3;
+  mix(true);
+  voice.fill(12, 128, 12000);
+  writeFileSync("voice.pcm", voice);
+  const revised = mix(true);
+  writeFileSync(".cache/audio/full-192k.m4a", "broken");
+  assert.deepEqual(mix(true), revised);
+  assert.deepEqual(mix(false), revised);
 });
 
 test("軽量版はMP4に章名と境界を記録し、抜粋には元の章を付けない", t => {
