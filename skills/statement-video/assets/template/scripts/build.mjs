@@ -7,11 +7,12 @@ const voiceOnly = mode === "voice";
 const draft = mode === "draft";
 const silent = flags.includes("--silent");
 const cached = flags.includes("--cached-only");
+const compact = flags.includes("--compact");
 const selection = flags.find(s => s.startsWith("--scenes="));
 if (!["check", "voice", "draft", "render"].includes(mode) ||
-    flags.length !== Number(!!selection) + Number(silent) + Number(cached) ||
+    flags.length !== Number(!!selection) + Number(silent) + Number(cached) + Number(compact) || (compact && !draft) ||
     (selection && !draft && !voiceOnly) || (silent && (!draft || cached)) || (cached && mode === "check")) {
-  throw new Error("npm run check | npm run voice | npm run draft [-- --silent] | npm run render。" +
+  throw new Error("npm run check | npm run voice | npm run draft [-- --silent --compact] | npm run render。" +
     "voice と draft は --scenes=id1,id2、音声付きは --cached-only に対応");
 }
 const width = draft ? 960 : 3840;
@@ -29,7 +30,7 @@ const voice = process.env.ELEVENLABS_VOICE_ID;
 const key = cached ? undefined : process.env.ELEVENLABS_API_KEY;
 delete process.env.ELEVENLABS_API_KEY;
 delete process.env.ELEVENLABS_VOICE_ID;
-if (!silent && !voice) throw new Error("ELEVENLABS_VOICE_ID が必要です。無音下書きは npm run draft -- --silent");
+if (!silent && !script.voicevox && !voice) throw new Error("ELEVENLABS_VOICE_ID が必要です。無音下書きは npm run draft -- --silent");
 preflight(script, silent, voiceOnly);
 const picture = voiceOnly ? null : (await import("./picture.mjs")).picture;
 for (const name of ["voice", "plates", "video"]) mkdirSync(".cache/" + name, { recursive: true });
@@ -59,9 +60,10 @@ function documents(timings, duration, levels) {
     }
   }
   const credits = [script.bgm, ...script.scenes.flatMap(s => s.sounds ?? [])].map(c => c?.credit).filter(Boolean);
+  if (script.voicevox && !silent) credits.unshift("VOICEVOX:" + script.voicevox.name);
   const format = voiceOnly ? "ナレーションのみ" : width + "×" + width * 9 / 16 + " / " + fps + " fps";
   const review = ["# 書き出し検査" + (selection ? "（抜粋・抜粋内の時刻）" : ""), "",
-    [format, duration.toFixed(2) + " 秒", levels].join(" / "),
+    [format + (compact ? "（軽量版）" : ""), duration.toFixed(2) + " 秒", levels].join(" / "),
     "", "## 字幕が短い箇所（1秒未満または毎秒10字超）", "", warnings.join("\n") || "該当なし"];
   const tails = timeline.flatMap((t, i) => {
     if (!t.tailWarning && !t.checkTrim && !(voiceOnly && t.suggestedTrimEnd)) return [];
@@ -74,6 +76,13 @@ function documents(timings, duration, levels) {
   if (tails.length) review.push("", "## 語尾の試聴候補（息や余韻も含む）", "", ...tails);
   const problems = selection ? [] : chapterWarnings(chapters, duration);
   if (problems.length) review.push("", "## YouTube のチャプター", "", ...problems.map(p => "- " + p));
+  if (voiceOnly && script.voicevox) {
+    review.push("", "## VOICEVOX の読み", "", "場面ごとに字幕と合成時の読みを並べます。アクセントや無声化の記号は省いています。");
+    for (const t of timeline) {
+      const reading = t.kana?.replaceAll(/[\/_']/g, "") || "（読みの記録なし）";
+      review.push("", "**" + stamp(t.start + t.lines[0].start) + "　" + t.id + "**　" + t.lines.map(l => l.text).join(""), "", reading);
+    }
+  }
   const headings = chapters.map(ch => stamp(ch.start) + " " + ch.title);
   const desc = [script.description, headings.join("\n"), script.sources.length && ["参考資料", ...script.sources].join("\n"),
     credits.length && ["音源", ...new Set(credits)].join("\n")].filter(Boolean);
@@ -99,8 +108,9 @@ try {
     files.push("tails.wav");
     levels = "48 kHz / モノラル・音量調整前";
   } else {
-    await picture(script, timings, width, folder, { excerpt: !!selection });
-    finish(script, timings, silent, folder);
+    const options = { excerpt: !!selection, compact, silent };
+    await picture(script, timings, width, folder, options);
+    finish(script, timings, silent, folder, options);
     levels = inspect(folder + "/" + main, width, duration, silent);
     // 同じ合図でも改稿後はコマが変わる。前の MP4 から取り出した検査画像を残さない。
     mkdirSync(folder + "/inspect");

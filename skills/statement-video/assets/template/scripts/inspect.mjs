@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { ffmpeg, selectFrames } from "./media.mjs";
-import { fps } from "./timeline.mjs";
+import { captionLeads, fps } from "./timeline.mjs";
 
 const args = process.argv.slice(2);
 const dir = args.includes("--final") ? "out" : args.includes("--excerpt") ? "out/excerpt" : "out/preview";
@@ -74,20 +74,31 @@ function reportSignals(folder, raw, subtitleIssue) {
     (timeline.silent ? "無音試写のため音の検査は省略。" : "音は −67 dB 以下が1秒以上続く箇所。");
   if (subtitleIssue) rows.unshift("- " + subtitleIssue);
   const checked = "表示時刻 " + count + " コマを照合。" + (subtitleIssue ? "" : "字幕ファイルと時刻表は一致。");
-  writeFileSync(folder + "/attention.md", ["# 見直す候補", "", checked, note, "", rows.join("\n") || "該当なし", ""].join("\n"));
-  console.log(folder + "/attention.md", rows.length + " 箇所");
+  const leads = captionLeads(timeline.scenes);
+  const report = ["# 見直す候補", "", checked, note, "", rows.join("\n") || "該当なし"];
+  if (leads.length) {
+    report.push("", "## 字幕が合図より先に出る箇所", "",
+      "同じ字幕の途中で絵や音を変える場合も含みます。数字や答えが先に読めると困る所だけ、合図の直前を確認します。", "");
+    for (const item of leads) {
+      report.push("- " + item.at.toFixed(2) + " 秒の合図より " + item.lead.toFixed(2) +
+        " 秒前から表示　`" + item.target + " --offset=-1`　" + item.text);
+    }
+  }
+  writeFileSync(folder + "/attention.md", report.join("\n") + "\n");
+  console.log(folder + "/attention.md", rows.length + " 箇所、字幕が先の合図 " + leads.length + " 箇所");
 }
 
 if (overview) {
   const subtitleIssue = checkTiming();
-  // 余韻に入る前の発話区間を三分割。一度のデコードで6場面ずつ並べる。
+  // 章扉と語尾の余韻を除いた発話区間を三分割。一度のデコードで6場面ずつ並べる。
   const folder = dir + "/inspect/overview";
   mkdirSync(folder, { recursive: true });
   const cells = timeline.scenes.flatMap(scene => {
     const first = Math.round(scene.start * fps);
     const length = Math.round(scene.duration * fps);
-    const spoken = Math.min(length, Math.max(3, Math.ceil(scene.lines.at(-1).end * fps)));
-    const frames = new Set([1, 3, 5].map(i => first + Math.floor(i * spoken / 6)));
+    const start = Math.ceil((scene.lines[0].start ?? 0) * fps);
+    const end = Math.min(length, Math.ceil(scene.lines.at(-1).end * fps));
+    const frames = new Set([1, 3, 5].map(i => first + start + Math.floor(i * (end - start) / 6)));
     return [...frames].map(frame => ({ id: scene.id, frame, seconds: frame / fps }));
   });
   const filter = "[0:v]split[grid][scan];[scan]scale=160:90:flags=fast_bilinear,format=yuv420p," +

@@ -31,7 +31,7 @@ function plateFor(scene, timing, width, folder) {
 }
 
 // 同じ字幕と静止画が続く間は、先頭の1枚を再利用する。
-async function drawCut(options, folder, dest) {
+async function drawCut(options, folder, dest, crf) {
   const count = options.composition.durationInFrames;
   const frames = changes(options.inputProps, count, fps);
   const outputDir = path.resolve(folder, "images");
@@ -53,13 +53,14 @@ async function drawCut(options, folder, dest) {
   }
   const colors = "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p," +
     "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv";
-  ffmpeg(["-framerate", String(fps), "-i", outputDir + "/%d.png", "-vf", colors, "-c:v", "libx264", "-crf", "16",
+  ffmpeg(["-framerate", String(fps), "-i", outputDir + "/%d.png", "-vf", colors, "-c:v", "libx264", "-crf", crf,
     "-preset", "veryfast", folder + "/cut.mp4"]);
   renameSync(folder + "/cut.mp4", dest);
   rmSync(outputDir, { recursive: true });
 }
 
-export async function picture(script, timings, width, folder, { excerpt = false } = {}) {
+export async function picture(script, timings, width, folder, { excerpt = false, compact = false } = {}) {
+  const crf = compact ? "25" : "16";
   const props = script.scenes.map((scene, i) => {
     const { lines, marks } = timings[i];
     return { lines, marks, ...(scene.set ? { plate: plateFor(scene, timings[i], width, folder), focus: scene.focus } : { graphic: scene.graphic }) };
@@ -80,10 +81,10 @@ export async function picture(script, timings, width, folder, { excerpt = false 
       const inputProps = props[i];
       const composition = { ...base, props: inputProps, durationInFrames: timing.frames };
       const options = { ...shared, composition, inputProps, scale: width / base.width };
-      const key = hash(version, width, timing.frames, inputProps);
+      const key = hash(version, width, crf, timing.frames, inputProps);
       const dest = ".cache/video/" + key + ".mp4";
       console.log((i + 1) + "/" + timings.length, timing.id, existsSync(dest) ? "再利用" : "描画");
-      if (!existsSync(dest)) await drawCut(options, folder, dest);
+      if (!existsSync(dest)) await drawCut(options, folder, dest, crf);
       cuts.push("file '../video/" + key + ".mp4'\nduration " + (timing.frames / fps).toFixed(6));
       const frame = storyboard(dest, folder, timing, script.scenes[i]);
       if (!excerpt && timing.id === script.thumbnail.scene) {

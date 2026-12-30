@@ -1,7 +1,23 @@
 import assert from "node:assert/strict";
-import { revealSeconds } from "../src/motion.mjs";
+import { voicevoxSettings } from "./voicevox.mjs";
+import { validateDuration, validateVisual } from "./visual.mjs";
 
 export const fps = 30;
+
+// 字幕が出てから同じ文中の合図までに観客が何を読めるか。内容の先取りかは映像で判断する。
+export function captionLeads(scenes) {
+  const first = seconds => Math.ceil(seconds * fps - 1e-6);
+  const rows = [];
+  for (const scene of scenes) {
+    for (const [name, at] of Object.entries(scene.marks ?? {})) {
+      const line = scene.lines.find(l => l.start <= at && at < l.end);
+      if (!line || first(line.start) >= first(at)) continue;
+      rows.push({ target: scene.id + "." + name, at: scene.start + at, lead: at - line.start, text: line.text });
+    }
+  }
+  return rows.sort((a, b) => a.at - b.at);
+}
+
 // 公開する概要欄の秒単位の表記で判定する。
 export function chapterWarnings(chapters, duration) {
   if (!chapters.length) return [];
@@ -40,11 +56,12 @@ export function prepare(script) {
   assert(Array.isArray(script.scenes) && script.scenes.length, "scenes が空です");
   const ids = new Set();
   const shots = script.scenes.map(scene => {
-    const { id, lines, set, view, move, focus, graphic, engine, pause = 0.25, sounds = [] } = scene;
+    const { id, lines, leadIn = 0, pause = 0.25, sounds = [] } = scene;
     const check = (ok, msg) => assert(ok, id + " / " + msg);
     check(slug(id) && !ids.has(id), "id が不正または重複");
     ids.add(id);
     if (scene.chapter !== undefined) check(fits(scene.chapter, 60), "chapter を確認");
+    check(Number.isFinite(leadIn) && leadIn >= 0, "leadIn を確認");
     check(Number.isFinite(pause) && pause >= 0, "pause を確認");
     if (scene.trimEnd !== undefined) check(Number.isFinite(scene.trimEnd) && scene.trimEnd >= 0, "trimEnd を確認");
     check(Array.isArray(lines) && lines.length, "lines が空です");
@@ -66,30 +83,14 @@ export function prepare(script) {
       return { text: display, index };
     });
     const at = name => check(cues.has(name), "合図がありません " + name);
-    if (set !== undefined) {
-      check(slug(set) && slug(view) && graphic === undefined, "set と view または graphic を選択");
-      if (set === "meeting") check(["wide", "side", "overhead"].includes(view), "meeting の view を確認");
-      check([undefined, "eevee", "cycles"].includes(engine), "engine を確認");
-      if (move !== undefined) {
-        at(move.at);
-        check(positive(move.seconds), "move.seconds を確認");
-      }
-      if (focus !== undefined) {
-        at(focus.at);
-        check([focus.x, focus.y].every(n => Number.isFinite(n) && n >= 0 && n <= 1), "focus の座標を確認");
-      }
-    } else {
-      check(!move && !view && !engine && !focus && ["minutes", "compare"].includes(graphic?.type), "graphic.type を確認");
-      const limit = graphic.type === "compare" ? 8 : 12;
-      check(fits(graphic.label, 24) && fits(graphic.before, limit) && fits(graphic.after, limit), "図の見出しは24字、本文は各" + limit + "字以内");
-      at(graphic.at);
-    }
+    validateVisual(scene, { check, at, cues, slug, fits, positive });
     check(Array.isArray(sounds), "sounds は配列です");
     for (const sound of sounds) {
       media(sound);
       at(sound.at);
     }
-    return { scene, text, captions, cues, pause };
+    const voicevox = voicevoxSettings(script.voicevox, scene.voicevox);
+    return { scene, text, captions, cues, leadIn, pause, voicevox };
   });
   const cover = script.thumbnail;
   assert(ids.has(cover?.scene) && Array.isArray(cover.lines) && cover.lines.length === 2 &&
@@ -114,7 +115,7 @@ export function estimate(text) {
 }
 
 export function synchronize(shot, alignment, seconds, trimEnd = 0) {
-  const { scene, text, captions, cues, pause } = shot;
+  const { scene, text, captions, cues, leadIn = 0, pause } = shot;
   const { characters, character_start_times_seconds: starts, character_end_times_seconds: ends } = alignment ?? {};
   const check = (ok, msg) => assert(ok, scene.id + " / " + msg);
   check(positive(seconds) && Array.isArray(characters) && characters.join("") === text &&
@@ -124,20 +125,18 @@ export function synchronize(shot, alignment, seconds, trimEnd = 0) {
   check(starts.every((s, i) => Number.isFinite(s) && s >= 0 && (!i || s >= starts[i - 1]) &&
     s < seconds && Number.isFinite(ends[i]) && ends[i] >= s && ends[i] <= seconds + 0.1), "不正な発話時刻");
   seconds -= trimEnd;
-  const marks = Object.fromEntries([...cues].map(([key, index]) => [key, starts[index]]));
-  check(starts[captions.at(-1).index] + 1 / fps <= seconds && Object.values(marks).every(t => t < seconds),
+  // 語尾のカットは元音声上で検証する。章扉などの余白は声・字幕・合図をまとめてずらす。
+  check(starts[captions.at(-1).index] + 1 / fps <= seconds && [...cues.values()].every(index => starts[index] < seconds),
     "trimEnd で字幕または合図が失われます");
+  const marks = Object.fromEntries([...cues].map(([key, index]) => [key, leadIn + starts[index]]));
   const lines = captions.map(({ text, index }, i) => {
     const start = starts[index];
     const end = i + 1 < captions.length ? starts[captions[i + 1].index] : seconds;
     check(end - start >= 1 / fps, "字幕が短すぎます " + text);
-    return { text, start, end };
+    return { text, start: leadIn + start, end: leadIn + end };
   });
-  const frames = Math.ceil((seconds + pause) * fps);
-  for (const action of [scene.move, scene.focus, scene.graphic].filter(Boolean)) {
-    const end = marks[action.at] + (action === scene.move ? action.seconds : revealSeconds);
-    check(end <= (frames - 1) / fps, "動作が収まりません。pause を延ばしてください");
-  }
+  const frames = Math.ceil((leadIn + seconds + pause) * fps);
+  validateDuration(scene, marks, (frames - 1) / fps, check);
   // 語尾の時刻が無音の後にずれることもある。推定時刻だけで編集を禁止せず試聴対象にする。
   const last = characters.findLastIndex(c => /[\p{L}\p{N}]/u.test(c));
   const checkTrim = trimEnd > 0 && last >= 0 && seconds < ends[last];

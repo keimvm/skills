@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
+import { localSpeech } from "./voicevox.mjs";
 import { estimate, fps, synchronize } from "./timeline.mjs";
 
 export const hash = (...parts) => createHash("sha256").update(JSON.stringify(parts)).digest("hex");
@@ -81,6 +82,12 @@ async function synthesize(voice, key, body) {
   }
 }
 
+function decodeVoice(buffer) {
+  const samples = ffmpeg(["-i", "pipe:0", ...pcm, "pipe:1"], buffer);
+  if (!samples.some(b => b)) throw new Error("音声が空です");
+  return samples;
+}
+
 async function speech({ path, body }, voice, key, cachedOnly) {
   if (!existsSync(path)) {
     if (cachedOnly) throw new Error("音声キャッシュがありません。--cached-only では合成しません");
@@ -91,8 +98,7 @@ async function speech({ path, body }, voice, key, cachedOnly) {
     renameSync(path + ".tmp", path);
   }
   const data = JSON.parse(readFileSync(path));
-  const samples = ffmpeg(["-i", "pipe:0", ...pcm, "pipe:1"], Buffer.from(data.audio_base64, "base64"));
-  if (!samples.some(b => b)) throw new Error("音声が空です " + path);
+  const samples = decodeVoice(Buffer.from(data.audio_base64, "base64"));
   return { samples, alignment: data.alignment, seconds: samples.length / 2 / sampleRate };
 }
 
@@ -131,15 +137,20 @@ export async function narrate(shots, { silent, voice, key, cachedOnly, track, co
   const timings = [];
   for (const shot of shots) {
     const i = context.indexOf(shot);
-    const request = voiceRequest(shot.text, voice, context[i - 1]?.text);
+    const request = shot.voicevox
+      ? { path: ".cache/voice/" + hash("voicevox-v1", shot.text, shot.voicevox) + ".json" }
+      : voiceRequest(shot.text, voice, context[i - 1]?.text);
     let audio, timing;
     try {
       if (!silent) onVoice?.(shot.scene.id, existsSync(request.path));
-      audio = silent ? { alignment: estimate(shot.text) } : await speech(request, voice, key, cachedOnly);
+      if (silent) audio = { alignment: estimate(shot.text) };
+      else if (shot.voicevox) audio = await localSpeech(shot, request.path, cachedOnly, decodeVoice);
+      else audio = await speech(request, voice, key, cachedOnly);
       // 編集は採用済み音声にだけ適用し、元の応答や仮の時刻は維持する。
       const trim = silent ? 0 : Math.round((shot.scene.trimEnd ?? 0) * sampleRate);
       timing = synchronize(shot, audio.alignment, audio.seconds ?? audio.alignment.seconds, trim / sampleRate);
       if (!silent) {
+        if (audio.kana) timing.kana = audio.kana;
         audio.samples = audio.samples.subarray(0, audio.samples.length - 2 * trim);
         Object.assign(timing, inspectTail(audio.samples));
         if (tails) {
@@ -155,7 +166,7 @@ export async function narrate(shots, { silent, voice, key, cachedOnly, track, co
       throw new Error(shot.scene.id + " / " + (existsSync(path) ? path + " / " : "") + error.message, { cause: error });
     }
     const padded = Buffer.alloc(timing.frames * (sampleRate / fps) * 2);
-    audio.samples?.copy(padded);
+    audio.samples?.copy(padded, Math.round(shot.leadIn * sampleRate) * 2);
     appendFileSync(track, padded);
     timings.push({ ...timing, start: offset / fps });
     offset += timing.frames;
@@ -167,7 +178,23 @@ export function wav(track, file) {
   ffmpeg([...pcm, "-i", track, file]);
 }
 
-export function finish(script, timings, silent, folder) {
+// 途中の章から始まる抜粋では、飛ばした場面まで同じ章に見えないよう章情報を付けない。
+function writeChapters(scenes, timings, folder) {
+  if (!scenes[0].chapter) return [];
+  const chapters = scenes.flatMap(({ chapter }, i) =>
+    chapter ? [{ title: chapter, ms: Math.round(timings[i].start * 1000) }] : []);
+  const end = Math.round(timings.reduce((sum, t) => sum + t.frames, 0) * 1000 / fps);
+  const file = folder + "/chapters.ffmeta";
+  const metadata = chapters.map(({ ms }, i) => [
+    "[CHAPTER]", "TIMEBASE=1/1000", "START=" + ms, "END=" + (chapters[i + 1]?.ms ?? end),
+  ].join("\n"));
+  writeFileSync(file, [";FFMETADATA1", ...metadata, ""].join("\n"));
+  // 行末のバックスラッシュが次の章を巻き込まないよう、章名は引数で渡す。
+  return ["-f", "ffmetadata", "-i", file, "-map_chapters", "2",
+    ...chapters.flatMap(({ title }, i) => ["-metadata:c:" + i, "title=" + title])];
+}
+
+export function finish(script, timings, silent, folder, { compact = false, excerpt = false } = {}) {
   const args = [...pcm, "-i", folder + "/voice.pcm"];
   const inputs = ["[voice]"];
   const filters = ["[0:a]pan=stereo|c0=c0|c1=c0[voice]"];
@@ -202,10 +229,11 @@ export function finish(script, timings, silent, folder) {
   // 全編の測定値から一度だけゲインを決め、間に入るたびにBGMが大きくなるのを避ける。
   const gain = silent ? 0 : -14 - measure(premix, false).lufs;
   if (!Number.isFinite(gain)) throw new Error("ミックス音声を測定できません");
-  ffmpeg(["-f", "concat", "-safe", "0", "-i", folder + "/cuts.txt", "-i", premix,
+  const chapters = excerpt ? [] : writeChapters(script.scenes, timings, folder);
+  ffmpeg(["-f", "concat", "-safe", "0", "-i", folder + "/cuts.txt", "-i", premix, ...chapters,
     "-af", silent ? "anull" : "volume=" + gain + "dB,aresample=192000,alimiter=limit=0.74:level=0:latency=1,aresample=48000",
     "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
-    "-c:a", "aac", "-b:a", "192k", "-ar", String(sampleRate), "-movflags", "+faststart", folder + "/video.mp4"]);
+    "-c:a", "aac", "-b:a", compact ? "96k" : "192k", "-ar", String(sampleRate), "-movflags", "+faststart", folder + "/video.mp4"]);
 }
 
 // 測定のための再変換を避け、真のピークは AAC 化後に測る。
