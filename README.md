@@ -8,7 +8,7 @@ Codex などの AI エージェントで、図解資料や解説動画を作っ�
 | --- | --- | --- |
 | メモや調査結果、予定を見やすくまとめたい | [`html`](skills/html/SKILL.md) | 図解や比較表、カレンダーを入れて PC やスマホで読める 1 つの HTML ファイル |
 | 技術や仕組みの解説動画を作りたい | [`explainer-video`](skills/explainer-video/SKILL.md) | ナレーション付き図解動画（4K・60fps）、字幕、YouTube 用のタイトル・概要欄・サムネイル。台本の尺や動き、試聴箇所も確認できます |
-| 意見や記事から問題提起・組織論の動画を作りたい | [`statement-video`](skills/statement-video/SKILL.md) | 語りと動く切り絵や比較図で問いを掘り下げます。話題の変わり目の試写、音付きの全編試作、4K・30fps の書き出し、YouTube への非公開登録と登録後の自動検証に対応します |
+| 意見や記事から問題提起・組織論の動画を作りたい | [`statement-video`](skills/statement-video/SKILL.md) | 短い物語と皮肉を入口に、組織の中で同じ判断を繰り返す理由を語りと図で掘り下げます。構成と音付きの全編試作を確認してから、4K・30fps に仕上げます。YouTube への非公開登録と登録後の自動検証にも対応します |
 | 実装前に複数の案を比べて方針を絞りたい | [`shape`](skills/development/shape/SKILL.md) | 各案の得失、推奨案とその理由、推奨が変わる条件 |
 
 ## インストール
@@ -42,7 +42,7 @@ npx skills@latest add keimvm/skills --skill html -g
 npx skills@latest add keimvm/skills --skill explainer-video -g
 ```
 
-考察動画のスキルには、[パン屋の行列を扱う切り絵の見本](skills/statement-video/references/paper.md)と、会議を描いた3Dの見本が入っています。どちらも声の試聴、前後の場面を含めた試写、字幕付き動画の作成、参考作との比較に対応します。手直しの際は同じ制作フォルダで声や映像を再利用できます。声には手元の [VOICEVOX](https://voicevox.hiroshiba.jp/) または ElevenLabs を使えます。[必要な道具](skills/statement-video/references/production.md)は見本ごとに異なります。
+考察動画のスキルは、映像や音声の道具をそろえる前に、メモや記事から[題名と話の大筋](skills/statement-video/references/workflow.md#利用者に見てもらう所)を相談できます。[パン屋の行列を扱う切り絵](skills/statement-video/references/paper.md)と、会議を描いた3Dの見本が入っています。どちらの見本も声の試聴、前後の場面を含めた試写、字幕付き動画の作成、参考作との比較に対応します。手直しの際は同じ制作フォルダで声や映像を再利用できます。声には手元の [VOICEVOX](https://voicevox.hiroshiba.jp/) または ElevenLabs を使えます。[必要な道具](skills/statement-video/references/production.md)は見本ごとに異なります。
 
 ```bash
 npx skills@latest add keimvm/skills --skill statement-video -g
@@ -109,22 +109,25 @@ $explainer-video ロードバランサーがなぜ必要なのかを、
 $statement-video 添付の記事と私のメモから、会議で黙っていた人を
 賛成に数えていいのかを考える動画を作って。私の意見は、
 反対が出なかったことと全員の賛成を議事録で書き分けたい、です。
-反論も取り上げて、5分ほどの完成動画とサムネイルまで仕上げて。
+反論も取り上げて、動画とサムネイルを仕上げて。
 ```
 
-新作は原則、[構成・チャプターと音付きの全編軽量試作の2回](skills/statement-video/references/workflow.md)で確認します。構成を見て主張や反論の扱いを決め、全編を見て話を見失った時刻や印象に残った点を伝えられます。「途中の確認なしで試作まで」のように進め方を指定できます。
+新作や構成からの作り直しでは、初めて見る人にテーマが伝わる仮題を付け、まず **冒頭・チャプターの概要・着地** の3点を相談します。各章の概要は見出しの下に2行ほど。長さの指定がなければ、尺や時間配分は先に決めず、内容に合わせて作ります。
+
+組織の問題を扱うときは、身近な出来事を導入に使います。本編では、ほかの職場でも起こり得る判断の連鎖を[システム思考で掘り下げます](skills/statement-video/references/craft.md#システム思考で構造を読み解く)。
+
+次に[音付きの全編軽量試作](skills/statement-video/references/workflow.md)で、話の流れや見やすさを確認します。「完成まで任せる」と依頼した場合も、台本を書く前と本番を書き出す前に返答を待ちます。「途中の確認なしで試作まで」のように進め方を指定することもできます。
 
 ```text
-$statement-video 添付のメモから考察動画を作って。
-エピソードを見せたあと、なぜそうなるのかを図で整理して。
-構成とチャプターが決まったら、台本を書く前に私のレビューを挟んで。
-構成の確認後はまず音声付きの軽い試作を作って。4K にする前に一度見たい。
+$statement-video なぜ、問題を未然に防いだ人の貢献は、評価会議で説明しにくいのか。
+開発現場で障害を未然に防いだ話をきっかけに、
+評価の仕方が、誰にどんな仕事を任せるかにどう影響するのかを考えたい。
 ```
 
 参考にしたい動画がある場合は、作品と一緒に、特に近づけたい点を伝えられます。
 
 ```text
-$statement-video このメモから、論点を直接語る考察動画を作って。
+$statement-video このメモから、考察動画を作って。今回は皮肉を控えめにしてほしい。
 参考動画の章のつなぎ方と、比較の答えを見せる間を参考にして。会話劇は少しだけ。
 声は VOICEVOX の青山龍星で。今回は全編の軽量試作まで。
 ```
