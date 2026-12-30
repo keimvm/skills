@@ -8,7 +8,7 @@ Codex などの AI エージェントで、図解資料や解説動画を作っ�
 | --- | --- | --- |
 | メモや調査結果、予定を見やすくまとめたい | [`html`](skills/html/SKILL.md) | 図解や比較表、カレンダーを入れて PC やスマホで読める 1 つの HTML ファイル |
 | 技術や仕組みの解説動画を作りたい | [`explainer-video`](skills/explainer-video/SKILL.md) | ナレーション付き図解動画（4K・60fps）、字幕、YouTube 用のタイトル・概要欄・サムネイル。台本の尺や動き、試聴箇所も確認できます |
-| 意見や記事から問題提起・組織論の動画を作りたい | [`statement-video`](skills/statement-video/SKILL.md) | 短い物語と皮肉を入口に、組織の中で同じ判断を繰り返す理由を語りと図で掘り下げます。構成と音付きの全編試作を確認してから、4K・30fps に仕上げます。YouTube への非公開登録と登録後の自動検証にも対応します |
+| 伝えたいニュアンスを参考動画のテイストで表現したい | [`create-video`](skills/create-video/SKILL.md) | YouTube リンクを参考にした軽量試作、修正後の 4K 動画、字幕、台本、サムネイル。YouTube への非公開登録と検証にも対応します |
 | 実装前に複数の案を比べて方針を絞りたい | [`shape`](skills/development/shape/SKILL.md) | 各案の得失、推奨案とその理由、推奨が変わる条件 |
 
 ## インストール
@@ -42,13 +42,15 @@ npx skills@latest add keimvm/skills --skill html -g
 npx skills@latest add keimvm/skills --skill explainer-video -g
 ```
 
-考察動画のスキルは、映像や音声の道具をそろえる前に、メモや記事から[題名と話の大筋](skills/statement-video/references/workflow.md#利用者に見てもらう所)を相談できます。[パン屋の行列を扱う切り絵](skills/statement-video/references/paper.md)と、会議を描いた3Dの見本が入っています。どちらの見本も声の試聴、前後の場面を含めた試写、字幕付き動画の作成、参考作との比較に対応します。手直しの際は同じ制作フォルダで声や映像を再利用できます。声には手元の [VOICEVOX](https://voicevox.hiroshiba.jp/) または ElevenLabs を使えます。[必要な道具](skills/statement-video/references/production.md)は見本ごとに異なります。
+`create-video` には Node.js 22.18 以降、npm、FFmpeg と ffprobe、日本語フォントを使います。音声は手元の [VOICEVOX](https://voicevox.hiroshiba.jp/) が標準です。ElevenLabs や 3D 描画も選べます。[制作に使える道具](skills/create-video/references/production.md)
 
 ```bash
-npx skills@latest add keimvm/skills --skill statement-video -g
+npx skills@latest add keimvm/skills --skill create-video -g
 ```
 
-YouTube への非公開登録と検証には、Mac で [Google Cloud と投稿先チャンネルを設定](skills/statement-video/references/youtube.md)し、FFmpeg と ffprobe を用意します。制作や書き出しは Google アカウントがなくてもできます。
+旧名 `statement-video` からの切り替えも上のコマンドを使います。既存の制作フォルダはそのまま使えます。
+
+YouTube への非公開登録と検証には、Mac で [Google Cloud と投稿先チャンネルを設定](skills/create-video/references/youtube.md)し、FFmpeg と ffprobe を用意します。制作や書き出しは Google アカウントがなくてもできます。
 
 ```bash
 npx skills@latest add keimvm/skills --skill shape -g
@@ -103,60 +105,26 @@ $explainer-video ロードバランサーがなぜ必要なのかを、
 
 音声を付けるときは [VOICEVOX](https://voicevox.hiroshiba.jp/) を起動しておいてください。音声なしでも絵コンテや動きを試せます。[必要な道具と利用条件](skills/explainer-video/references/tools.md)
 
-**自分の意見や記事から考察動画を作る**
+**伝えたいニュアンスと参考動画の YouTube リンクを渡す**
 
 ```text
-$statement-video 添付の記事と私のメモから、会議で黙っていた人を
-賛成に数えていいのかを考える動画を作って。私の意見は、
-反対が出なかったことと全員の賛成を議事録で書き分けたい、です。
-反論も取り上げて、動画とサムネイルを仕上げて。
+$create-video 何度止めても鳴る目覚ましに、最後はこっちが謝りたくなる。
+その感じを、真顔で語る動画にして。語り口も間も絵も音も、この動画にできるだけ寄せて。
+参考動画　〈YouTube リンク〉
 ```
 
-新作や構成からの作り直しでは、初めて見る人にテーマが伝わる仮題を付け、まず **冒頭・チャプターの概要・着地** の3点を相談します。各章の概要は見出しの下に2行ほど。長さの指定がなければ、尺や時間配分は先に決めず、内容に合わせて作ります。
-
-組織の問題を扱うときは、身近な出来事を導入に使います。本編では、ほかの職場でも起こり得る判断の連鎖を[システム思考で掘り下げます](skills/statement-video/references/craft.md#システム思考で構造を読み解く)。
-
-次に[音付きの全編軽量試作](skills/statement-video/references/workflow.md)で、話の流れや見やすさを確認します。「完成まで任せる」と依頼した場合も、台本を書く前と本番を書き出す前に返答を待ちます。「途中の確認なしで試作まで」のように進め方を指定することもできます。
+最初は軽い 960×540 の動画で試します。付属の `review.html` では台詞から再生位置に飛び、修正したい時刻をメモできます。修正時は同じ制作フォルダにある声や映像を再利用できます。
 
 ```text
-$statement-video なぜ、問題を未然に防いだ人の貢献は、評価会議で説明しにくいのか。
-開発現場で障害を未然に防いだ話をきっかけに、
-評価の仕方が、誰にどんな仕事を任せるかにどう影響するのかを考えたい。
+$create-video 目覚ましが止まった直後に少し間を置いて。その前後だけ試作して。
+$create-video この版で全編を 4K に仕上げて、納品用フォルダにまとめて。
 ```
 
-参考にしたい動画がある場合は、作品と一緒に、特に近づけたい点を伝えられます。
+YouTube への送信は別の依頼です。[非公開登録](skills/create-video/references/youtube.md)では投稿先を照合し、登録後の処理結果を自動で確認します。
 
 ```text
-$statement-video このメモから、考察動画を作って。今回は皮肉を控えめにしてほしい。
-参考動画の章のつなぎ方と、比較の答えを見せる間を参考にして。会話劇は少しだけ。
-声は VOICEVOX の青山龍星で。今回は全編の軽量試作まで。
-```
-
-初めての画風や声なら、次のように短い試写を挟めます。
-
-```text
-$statement-video このメモを、パン屋の見本のような切り絵で考察動画にして。
-構成を確認したあと、冒頭と、中盤のいちばん説明が難しい比較を、
-本番と同じ声と動きで先に見せて。そこで私が確認してから全編を作って。
-```
-
-確認済みの構成を保つ修正は、改訂した試作まで進めます。
-
-```text
-$statement-video 前回の試作の、実験結果から私の意見に移るところで話を見失った。
-耳だけでも切り替わりが分かるように直して。前後が分かる抜粋と全編を見たい。
-```
-
-「字幕に分ける前の通し原稿を読みたい」「語りだけ先に聴きたい」「採用した音声のまま、図を直して」「試作は残して参考作との違いを分析して」とも頼めます。
-
-[初回の準備と音声の選び方](skills/statement-video/references/production.md)を確認してください。VOICEVOX は手元のエンジンで合成します。ElevenLabs を使うときは新たに音声を作る場面と直前の場面の読み上げ文を同サービスへ送ります。「無音の下書きまで」も指定できます。
-
-書き出しや投稿準備だけでは YouTube へ動画を送りません。[非公開登録](skills/statement-video/references/youtube.md)を依頼すると、固定したチャンネル ID と Google の認証先が一致したときだけ送信します。登録後は自動で処理完了を待ち、非公開・予約なし、本編の仕様、タイトル、概要欄、サムネイルなどを照合します。同じ本番フォルダを残しておけば、後日、再送せずに検証できます。公開範囲は YouTube Studio で手動で変更します。
-
-```text
-$statement-video この本番フォルダの動画と概要欄を確認して。まだ送らないで。
-$statement-video 確認済みの本番フォルダを YouTube に非公開で登録して。
-$statement-video この本番フォルダの動画が YouTube に非公開で登録されているか、再送せず検証して。
+$create-video この本番フォルダを YouTube に非公開で登録して。
+$create-video この版の登録結果を再送せずに検証して。
 ```
 
 **本棚で読みかけの記事に戻る方法を比べる**
@@ -170,7 +138,7 @@ $shape PC で読みかけた記事の続きを、スマホですぐに読みた�
 
 資料がある場合は、依頼と一緒に貼り付けるか、ファイルを指定してください。
 
-`html`、`explainer-video`、`statement-video` はスキル名を明示して使います。
+`html`、`explainer-video`、`create-video` はスキル名を明示して使います。
 
 `shape` は自動選択に対応したエージェントなら依頼内容だけでも使えます。通常の実装・修正・テスト・コードレビューは、スキル名を付けずにそのまま依頼できます。
 

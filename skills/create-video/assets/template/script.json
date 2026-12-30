@@ -1,0 +1,18 @@
+{
+  "title": "試作",
+  "description": "3Dと図の確認",
+  "voicevox": { "name": "青山龍星", "speaker": 13 },
+  "thumbnail": { "scene": "intro", "lines": ["試作"] },
+  "scenes": [
+    {
+      "id": "intro", "set": "stage", "view": "wide",
+      "narration": "声に合わせて、[down]動きが始まります。",
+      "move": { "at": "down", "seconds": 0.7 }
+    },
+    {
+      "id": "change",
+      "narration": "ここで、[show]図が変わります。",
+      "graphic": { "type": "compare", "label": "比較", "before": "変更前", "after": "変更後", "at": "show" }
+    }
+  ]
+}
