@@ -66,6 +66,7 @@ description: このスキルで何を行い、どのような依頼で使うか�
 - 意見や記事から考察を組み立てる手順と、技術を説明する `explainer-video` の手順を分ける。合図は場面内の発話に合わせ、字幕・動作・図の変化は `src/motion.mjs` の `stateAt` と描画側で共有する。
 - 見本の検証には、別フォルダに作成したプロジェクトで `npm install`、`npm run check`、`npm run draft -- --silent` を使える。合図の前後は `out/preview/storyboard/` の連続画像で確認する。実際の音声合成と、外部送信しない模擬応答での検証は分けて報告する。
 - ルートの `node --test tests/*.test.mjs` で台本、時刻、キャッシュを確認する。音声のテストは FFmpeg があれば模擬応答で実行できる。
+- YouTube の登録・照合は `node --test tests/statement-youtube*.test.mjs` で確認できる。Google と YouTube には模擬応答を使い、実際のキーチェーンやチャンネルに触れない。登録済みの作品を検証するときは [再送しない `verify`](skills/statement-video/references/youtube.md#登録後の自動検証) を使い、模擬テストと実際の照合を分けて報告する。
 
 ## 変更後の確認
 

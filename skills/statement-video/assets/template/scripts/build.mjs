@@ -8,19 +8,20 @@ const draft = mode === "draft";
 const silent = flags.includes("--silent");
 const cached = flags.includes("--cached-only");
 const compact = flags.includes("--compact");
-const selection = flags.find(s => s.startsWith("--scenes="));
+const selection = flags.find(s => /^--(scenes|around)=/.test(s));
 if (!["check", "voice", "draft", "render"].includes(mode) ||
     flags.length !== Number(!!selection) + Number(silent) + Number(cached) + Number(compact) || (compact && !draft) ||
     (selection && !draft && !voiceOnly) || (silent && (!draft || cached)) || (cached && mode === "check")) {
   throw new Error("npm run check | npm run voice | npm run draft [-- --silent --compact] | npm run render。" +
-    "voice と draft は --scenes=id1,id2、音声付きは --cached-only に対応");
+    "voice と draft は --scenes=id1,id2 または前後を含む --around=id1,id2、音声付きは --cached-only に対応");
 }
 const width = draft ? 960 : 3840;
 const out = voiceOnly ? (selection ? "out/voice-excerpt" : "out/voice") :
   draft ? (selection ? "out/excerpt" : "out/preview") : "out";
 const script = JSON.parse(readFileSync("script.json", "utf8"));
 const context = prepare(script);
-const shots = selectShots(context, selection?.slice("--scenes=".length).split(","));
+const ids = selection ? selection.slice(selection.indexOf("=") + 1).split(",") : undefined;
+const shots = selectShots(context, ids, selection?.startsWith("--around="));
 script.scenes = shots.map(shot => shot.scene);
 if (!voiceOnly) for (const { scene } of shots) if (scene.set) accessSync("sets/" + scene.set + ".py");
 console.log(shots.length + " 場面 / 読み上げ " + shots.reduce((n, s) => n + [...s.text].length, 0) + " 字");

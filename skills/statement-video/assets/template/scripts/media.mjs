@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, copyFileSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, writeFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { localSpeech } from "./voicevox.mjs";
 import { estimate, fps, synchronize } from "./timeline.mjs";
@@ -82,9 +82,26 @@ async function synthesize(voice, key, body) {
   }
 }
 
+let encoder;
+function encoderVersion() {
+  return encoder ??= execFileSync("ffmpeg", ["-version"], { encoding: "utf8" });
+}
+
+// 発話の原音だけをキーにする。間、字幕、合図、語尾の編集は毎回この後で適用する。
 function decodeVoice(buffer) {
+  const id = createHash("sha256").update(encoderVersion()).update(JSON.stringify(pcm)).update(buffer).digest("hex");
+  const file = ".cache/pcm/" + id;
+  if (existsSync(file)) {
+    const bytes = readFileSync(file);
+    const samples = bytes.subarray(32);
+    if (samples.length && createHash("sha256").update(samples).digest().equals(bytes.subarray(0, 32))) return samples;
+  }
   const samples = ffmpeg(["-i", "pipe:0", ...pcm, "pipe:1"], buffer);
   if (!samples.some(b => b)) throw new Error("音声が空です");
+  mkdirSync(".cache/pcm", { recursive: true });
+  const temp = file + "." + process.pid + ".tmp";
+  writeFileSync(temp, Buffer.concat([createHash("sha256").update(samples).digest(), samples]));
+  renameSync(temp, file);
   return samples;
 }
 
@@ -194,7 +211,21 @@ function writeChapters(scenes, timings, folder) {
     ...chapters.flatMap(({ title }, i) => ["-metadata:c:" + i, "title=" + title])];
 }
 
-export function finish(script, timings, silent, folder, { compact = false, excerpt = false } = {}) {
+// 長編の PCM をメモリに丸ごと載せず、同じ名前で差し替えた効果音も見分ける。
+function fileHash(file) {
+  const fd = openSync(file, "r");
+  const digest = createHash("sha256"), buffer = Buffer.allocUnsafe(1024 * 1024);
+  try {
+    for (let n; (n = readSync(fd, buffer)) > 0;) digest.update(buffer.subarray(0, n));
+    return digest.digest("hex");
+  } finally {
+    closeSync(fd);
+  }
+}
+
+// 全編・抜粋、音声の有無、ビットレートごとに直近のミックスだけを保持。
+// 章・映像の合成と完成音声の検査は毎回行う。
+function soundtrack(script, timings, silent, folder, compact, excerpt) {
   const args = [...pcm, "-i", folder + "/voice.pcm"];
   const inputs = ["[voice]"];
   const filters = ["[0:a]pan=stereo|c0=c0|c1=c0[voice]"];
@@ -224,16 +255,50 @@ export function finish(script, timings, silent, folder, { compact = false, excer
   }
   const sum = inputs.length === 1 ? "" : "amix=inputs=" + inputs.length + ":duration=first:normalize=0,";
   filters.push(inputs.join("") + sum + "anull[mix]");
+  const files = new Map();
+  const sources = args.map((arg, i) => {
+    if (args[i - 1] !== "-i") return arg;
+    if (!files.has(arg)) files.set(arg, fileHash(arg));
+    return files.get(arg);
+  });
+  const bitrate = compact ? "96k" : "192k";
+  const id = hash(encoderVersion(), fileHash(new URL(import.meta.url)), sources, filters, silent, bitrate);
+  const slot = ".cache/audio/" + (excerpt ? "excerpt-" : "full-") + (silent ? "silent-" : "") + bitrate;
+  const audio = slot + ".m4a", record = slot + ".txt";
+  if (existsSync(record) && existsSync(audio)) {
+    const [key, digest] = readFileSync(record, "utf8").split(" ");
+    if (key === id) {
+      // 結合前に別の試写がキャッシュを更新しても、検証した音声を使う。
+      const current = folder + "/cached.m4a";
+      copyFileSync(audio, current);
+      if (digest === fileHash(current)) {
+        console.log("合成済みの音声を再利用");
+        return current;
+      }
+    }
+  }
   const premix = folder + "/mix.wav";
   ffmpeg([...args, "-filter_complex", filters.join(";"), "-map", "[mix]", "-c:a", "pcm_f32le", premix]);
   // 全編の測定値から一度だけゲインを決め、間に入るたびにBGMが大きくなるのを避ける。
   const gain = silent ? 0 : -14 - measure(premix, false).lufs;
   if (!Number.isFinite(gain)) throw new Error("ミックス音声を測定できません");
-  const chapters = excerpt ? [] : writeChapters(script.scenes, timings, folder);
-  ffmpeg(["-f", "concat", "-safe", "0", "-i", folder + "/cuts.txt", "-i", premix, ...chapters,
+  const temp = folder + "/mix.m4a";
+  ffmpeg(["-i", premix,
     "-af", silent ? "anull" : "volume=" + gain + "dB,aresample=192000,alimiter=limit=0.74:level=0:latency=1,aresample=48000",
-    "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
-    "-c:a", "aac", "-b:a", compact ? "96k" : "192k", "-ar", String(sampleRate), "-movflags", "+faststart", folder + "/video.mp4"]);
+    "-c:a", "aac", "-b:a", bitrate, "-ar", String(sampleRate), temp]);
+  mkdirSync(".cache/audio", { recursive: true });
+  writeFileSync(folder + "/mix.txt", id + " " + fileHash(temp));
+  copyFileSync(temp, folder + "/store.m4a");
+  renameSync(folder + "/store.m4a", audio);
+  renameSync(folder + "/mix.txt", record);
+  return temp;
+}
+
+export function finish(script, timings, silent, folder, { compact = false, excerpt = false } = {}) {
+  const audio = soundtrack(script, timings, silent, folder, compact, excerpt);
+  const chapters = excerpt ? [] : writeChapters(script.scenes, timings, folder);
+  ffmpeg(["-f", "concat", "-safe", "0", "-i", folder + "/cuts.txt", "-i", audio, ...chapters,
+    "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", "-movflags", "+faststart", folder + "/video.mp4"]);
 }
 
 // 測定のための再変換を避け、真のピークは AAC 化後に測る。
