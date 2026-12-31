@@ -76,7 +76,7 @@ function media(clip, loop = false) {
 }
 
 // 文字位置はコードポイント単位。字幕の表記と発音が違うときは read 側だけを数える。
-export function prepare(script) {
+export function prepare(script, { voiceOnly = false } = {}) {
   assert(string(script.title) && (script.description === undefined || typeof script.description === "string"), "title と description を確認");
   assert(script.sources === undefined || (Array.isArray(script.sources) && script.sources.every(string)), "sources は文字列の配列です");
   assert(script.captionHold === undefined || typeof script.captionHold === "boolean", "captionHold は真偽値です");
@@ -109,10 +109,10 @@ export function prepare(script) {
       });
       check(string(spoken) && !/[[\]\r\n]/.test(spoken) && !read.endsWith("]"), "合図は読み上げる語の直前に置く");
       text += spoken;
-      return { text: display, index };
+      return { text: display, index, ...(voiceOnly && display !== spoken && { read: spoken }) };
     });
     const at = name => check(cues.has(name), "合図がありません " + name);
-    validateVisual(scene, { check, at, cues, slug, fits, positive });
+    if (!voiceOnly) validateVisual(scene, { check, at, cues, slug, fits, positive });
     check(Array.isArray(sounds), "sounds は配列です");
     for (const sound of sounds) {
       media(sound);
@@ -120,7 +120,7 @@ export function prepare(script) {
     }
     const voicevox = voicevoxSettings(script.voicevox, scene.voicevox);
     const captionHold = script.captionHold ?? (scene.narration !== undefined);
-    return { scene, text, captions, cues, leadIn, pause, voicevox, captionHold };
+    return { scene, text, captions, cues, leadIn, pause, voicevox, captionHold, voiceOnly };
   });
   const byId = new Map(shots.map((s, i) => [s.scene.id, i]));
   for (const [i, shot] of shots.entries()) {
@@ -133,7 +133,7 @@ export function prepare(script) {
     }
   }
   const cover = script.thumbnail;
-  if (cover !== undefined) assert(ids.has(cover?.scene) && Array.isArray(cover.lines) && [1, 2].includes(cover.lines.length) &&
+  if (!voiceOnly && cover !== undefined) assert(ids.has(cover?.scene) && Array.isArray(cover.lines) && [1, 2].includes(cover.lines.length) &&
     cover.lines.every(string), "thumbnail は既存の scene と1〜2行の lines を指定");
   return shots;
 }
@@ -171,7 +171,7 @@ export function synchronize(shot, alignment, seconds, trimEnd = 0) {
   check(starts[captions.at(-1).index] + 1 / fps <= seconds && [...cues.values()].every(index => starts[index] < seconds),
     "trimEnd で字幕または合図が失われます");
   const marks = Object.fromEntries([...cues].map(([key, index]) => [key, leadIn + starts[index]]));
-  const lines = captions.map(({ text, index }, i) => {
+  const lines = captions.map(({ text, read, index }, i) => {
     const start = starts[index];
     let end = i + 1 < captions.length ? starts[captions[i + 1].index] : seconds;
     check(end - start >= 1 / fps, "字幕が短すぎます " + text);
@@ -180,11 +180,11 @@ export function synchronize(shot, alignment, seconds, trimEnd = 0) {
       const readable = Math.max(1.08, [...text].length / 9);
       end += Math.min(pause * .89, Math.max(.095, readable - (seconds - start)));
     }
-    return { text, start: leadIn + start, end: leadIn + end };
+    return { text, ...(read && { read }), start: leadIn + start, end: leadIn + end };
   });
   const voiceEnd = leadIn + seconds;
   const frames = Math.ceil((leadIn + seconds + pause) * fps);
-  validateDuration(scene, marks, (frames - 1) / fps, check);
+  if (!shot.voiceOnly) validateDuration(scene, marks, (frames - 1) / fps, check);
   // 語尾の時刻が無音の後にずれることもある。推定時刻だけで編集を禁止せず試聴対象にする。
   const last = characters.findLastIndex(c => /[\p{L}\p{N}]/u.test(c));
   const checkTrim = trimEnd > 0 && last >= 0 && seconds < ends[last];

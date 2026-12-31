@@ -1,6 +1,7 @@
 import { accessSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { chapterWarnings, cutTimes, fps, prepare, selectShots } from "./timeline.mjs";
 import { finish, inspect, narrate, preflight, resolveSounds, wav } from "./media.mjs";
+import { listenFiles } from "./listen.mjs";
 import { publishChat, readFeedback, reviewFiles } from "./review.mjs";
 
 const [mode, ...flags] = process.argv.slice(2);
@@ -19,8 +20,8 @@ const width = draft ? 960 : 3840;
 const out = voiceOnly ? (selection ? "out/voice-excerpt" : "out/voice") :
   draft ? (selection ? "out/excerpt" : "out/preview") : "out";
 const script = JSON.parse(readFileSync("script.json", "utf8"));
-const context = prepare(script);
-const feedback = readFeedback();
+const context = prepare(script, { voiceOnly });
+const feedback = voiceOnly ? [] : readFeedback();
 script.thumbnail ??= { scene: context[0].scene.id, lines: [script.title] };
 const ids = selection ? selection.slice(selection.indexOf("=") + 1).split(",") : undefined;
 const shots = selectShots(context, ids, selection?.startsWith("--around="));
@@ -33,7 +34,9 @@ const voice = process.env.ELEVENLABS_VOICE_ID;
 const key = cached ? undefined : process.env.ELEVENLABS_API_KEY;
 delete process.env.ELEVENLABS_API_KEY;
 delete process.env.ELEVENLABS_VOICE_ID;
-if (!silent && !script.voicevox && !voice) throw new Error("ELEVENLABS_VOICE_ID が必要です。無音下書きは npm run draft -- --silent");
+if (!silent && !script.voicevox && !voice) {
+  throw new Error("台本の voicevox または ELEVENLABS_VOICE_ID が必要です。" + (voiceOnly ? "" : "無音下書きは npm run draft -- --silent"));
+}
 const lengths = preflight(script, silent, voiceOnly);
 const picture = voiceOnly ? null : (await import("./picture.mjs")).picture;
 for (const name of ["voice", "plates", "video"]) mkdirSync(".cache/" + name, { recursive: true });
@@ -56,17 +59,18 @@ function documents(timings, duration, levels) {
       chapters.push({ start: t.start, title: chapter });
       body.push("", "## " + stamp(t.start) + " " + chapter);
     }
-    if (cuts) t.views = cutTimes(script.scenes[i], t.marks);
+    if (!voiceOnly && cuts) t.views = cutTimes(script.scenes[i], t.marks);
     const time = t.start + t.lines[0].start;
     body.push("", voiceOnly ? "**" + stamp(time) + "**" : "[" + stamp(time) + "](review.html#t=" + time.toFixed(3) + ")", "",
       t.lines.map(l => l.text).join(""));
+    if (voiceOnly && t.lines.some(l => l.read)) body.push("", "> 読み上げ文　" + shots[i].text);
     for (const line of t.lines) {
       const { text, start, end } = line;
       captions.push([captions.length + 1, stamp(t.start + start, true) + " --> " + stamp(t.start + end, true), text].join("\n"));
       if (end - start < 1 || [...text].length > 10 * (end - start)) warnings.push("- " + stamp(t.start + start) + " " + t.id + "　" + text);
     }
   }
-  const credits = [script.bgm, ...script.scenes.flatMap(s => s.sounds ?? [])].map(c => c?.credit).filter(Boolean);
+  const credits = voiceOnly ? [] : [script.bgm, ...script.scenes.flatMap(s => s.sounds ?? [])].map(c => c?.credit).filter(Boolean);
   if (script.voicevox && !silent) credits.unshift("VOICEVOX:" + script.voicevox.name);
   const format = voiceOnly ? "ナレーションのみ" : width + "×" + width * 9 / 16 + " / " + fps + " fps";
   const review = ["# 書き出し検査" + (selection ? "（抜粋・抜粋内の時刻）" : ""), "",
@@ -100,7 +104,8 @@ function documents(timings, duration, levels) {
   if (!selection) Object.assign(docs, { "title.txt": script.title, "description.txt": desc.join("\n\n") });
   for (const [file, text] of Object.entries(docs)) writeFileSync(folder + "/" + file, text.trimEnd() + "\n");
   const names = Object.keys(docs);
-  if (!voiceOnly) for (const [file, content] of reviewFiles(folder, snapshot, feedback, draft)) {
+  const pages = voiceOnly ? listenFiles(folder, snapshot) : reviewFiles(folder, snapshot, feedback, draft);
+  for (const [file, content] of pages) {
     writeFileSync(folder + "/" + file, content + "\n");
     names.push(file);
   }
@@ -139,7 +144,7 @@ try {
     if (existsSync(dest)) renameSync(dest, folder + "/old-" + name);
     renameSync(folder + "/" + name, dest);
   }
-  if (draft) publishChat(out, files);
+  if (draft || voiceOnly) publishChat(out, files);
   console.log(out + "/" + main, duration.toFixed(2) + " 秒", levels);
 } finally {
   rmSync(folder, { recursive: true, force: true });
