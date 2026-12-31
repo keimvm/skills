@@ -8,6 +8,7 @@
     "voice": "node scripts/build.mjs voice",
     "inspect": "node scripts/inspect.mjs",
     "draft": "node scripts/build.mjs draft",
+    "review": "node scripts/review.mjs",
     "render": "node scripts/build.mjs render",
     "deliver": "node scripts/deliver.mjs"
   },

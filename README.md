@@ -8,7 +8,7 @@ Codex などの AI エージェントで、図解資料や解説動画を作っ�
 | --- | --- | --- |
 | メモや調査結果、予定を見やすくまとめたい | [`html`](skills/html/SKILL.md) | 図解や比較表、カレンダーを入れて PC やスマホで読める 1 つの HTML ファイル |
 | 技術や仕組みの解説動画を作りたい | [`explainer-video`](skills/explainer-video/SKILL.md) | ナレーション付き図解動画（4K・60fps）、字幕、YouTube 用のタイトル・概要欄・サムネイル。台本の尺や動き、試聴箇所も確認できます |
-| 伝えたいニュアンスを参考動画のテイストで表現したい | [`create-video`](skills/create-video/SKILL.md) | YouTube リンクを参考にした軽量試作、修正後の 4K 動画、字幕、台本、サムネイル。YouTube への非公開登録と検証にも対応します |
+| 伝えたいニュアンスを参考動画のテイストで表現したい | [`create-video`](skills/create-video/SKILL.md) | YouTube リンクを参考にした軽量試作、チャット内での区間コメントと修正箇所の再試写、4K 動画と字幕・台本・サムネイルの作成。YouTube への非公開登録と検証にも対応します |
 | 実装前に複数の案を比べて方針を絞りたい | [`shape`](skills/development/shape/SKILL.md) | 各案の得失、推奨案とその理由、推奨が変わる条件 |
 
 ## インストール
@@ -42,7 +42,7 @@ npx skills@latest add keimvm/skills --skill html -g
 npx skills@latest add keimvm/skills --skill explainer-video -g
 ```
 
-`create-video` には Node.js 22.18 以降、npm、FFmpeg と ffprobe、日本語フォントを使います。音声は手元の [VOICEVOX](https://voicevox.hiroshiba.jp/) が標準です。ElevenLabs や 3D 描画も選べます。[制作に使える道具](skills/create-video/references/production.md)
+`create-video` には Node.js 22.18 以降、npm、FFmpeg と ffprobe、日本語フォントを使います。音声は手元の [VOICEVOX](https://voicevox.hiroshiba.jp/) が標準です。ElevenLabs や 3D 描画も選べます。T3 Code では長編もチャット内で試写できます。追加のサーバーは不要です。[制作に使える道具](skills/create-video/references/production.md)
 
 ```bash
 npx skills@latest add keimvm/skills --skill create-video -g
@@ -113,7 +113,20 @@ $create-video 何度止めても鳴る目覚ましに、最後はこっちが謝
 参考動画　〈YouTube リンク〉
 ```
 
-最初は軽い 960×540 の動画で試します。付属の `review.html` では台詞から再生位置に飛び、修正したい時刻をメモできます。修正時は同じ制作フォルダにある声や映像を再利用できます。
+最初は 960×540 の試作で確認します。T3 Code ではチャット内でそのまま再生できます。長編は必要に応じて自動で軽量化し、入りきらなければ章や場面の境目で分けて表示します。
+
+1. 動画の下のコマをドラッグして区間を選びます。長編では「ここから」「ここまで」を使うと、再生中やコマ送りでも両端を指定できます。
+2. 必要なら映像をドラッグして気になる部分を囲み、コメントを書いて「追加」を押します。
+3. 何か所か書いたら、まとめてコピーしてチャットに貼り付けます。分割されている場合はページごとにコピーします。再読み込みでコメントが消えるので、閉じる前にコピーしてください。
+
+```text
+$create-video このコメントをもとに試作を直して。
+〈コピーしたコメント〉
+```
+
+次の試作では修正箇所とその前後だけを続けて再生し、各コメントに「OK」か「まだ」を付けて返せます。「まだ」には追加の要望も書けます。分割版でも修正箇所だけの再試写でも、コメントには本編の時刻が付きます。全編を見直したいときは「全編を見せて」と伝えてください。
+
+ローカルの `review.html` では、ブラウザの保存機能が使えるときに書きかけのコメントも自動保存します。
 
 ```text
 $create-video 目覚ましが止まった直後に少し間を置いて。その前後だけ試作して。

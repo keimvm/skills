@@ -52,6 +52,7 @@ npm install
 | `npm run stills` | Canvas の全カットの絵を仮時刻で `out/stills/` に一覧化。合成・動画化なし。`-- --cached-only --scenes=intro` で合成済みの声に合わせて選択 |
 | `npm run draft` | 音声付き軽量試作。960×540、30 fps、`out/preview/` |
 | `npm run draft -- --silent` | 文字数から時刻を仮置きした無音試作 |
+| `npm run review` | 直近の試作から試写ページを更新。全編を見直すときは `-- --full`、部分試作は `-- --excerpt` |
 | `npm run voice` | `out/voice/` に語り、語尾を集めた WAV、読みと時刻 |
 | `npm run draft -- --around=intro` | 前後を含めた試作を `out/excerpt/` へ。`--scenes=intro,move` なら指定場面だけ |
 | `npm run inspect -- --overview` | 書き出した動画の一覧画像、表示時刻、章、字幕、暗転、静止、無音の検査 |
@@ -62,4 +63,40 @@ npm install
 
 `voice`、`draft`、`render` は既存の声を再利用する。`--cached-only` は音声・発話時刻が足りないときに合成先へ接続せず停止する。`inspect` と `deliver` の対象は標準で軽量試作。`--excerpt` で部分試作、`--final` で本番を選ぶ。
 
-各動画の `review.html` で台詞検索、頭出し、時刻付きメモの保存ができる。`review.md` は短い字幕や語尾の候補、`timeline.json` は場面・字幕・合図の時刻。`storyboard/` に合図前後の連続画像がある。[YouTube 登録・検証](youtube.md)は別コマンド。
+各動画の `review.html` で台詞検索、頭出し、場面ごとのコメントができる。`review.md` は短い字幕や語尾の候補、`timeline.json` は場面・字幕・合図の時刻。`storyboard/` に合図前後の連続画像がある。[YouTube 登録・検証](youtube.md)は別コマンド。
+
+## 修正と再試写
+
+T3 Code では `draft` または `review` が出力した `review-chat.html` の絶対パスを `html_preview` に渡し、同じパスと確認した高さで `html_render` を呼ぶ。HTML や動画の全文を会話に展開しない。分割時は `review-chat-001.html` から順に同じ方法で表示する。HTML を表示できない環境では動画と同じフォルダの `review.html` を使える。
+
+- 全編が HTML ごと 25 MiB に収まれば元の MP4 を埋め込む。超える場合だけチャット用に音声や映像を軽くする。さらに大きい場合は章、場面の順に境目を選んで分ける。1 場面でも収まらなければ途中で分ける。
+- `feedback.json` に未完了の `reply` があれば、該当区間に前後 0.5 秒を付け、重なる部分をまとめて再試写する。分割や連結をしても、本編の時刻・合図でコメントできる。全編を見直す場合は `npm run review -- --full`。明示的に `--scenes` や `--around` で作った部分試作は抜粋内の時刻を使う。
+- 旧版の制作フォルダは、そのフォルダで `node "$SKILL_DIR/assets/template/scripts/review.mjs"` を実行すれば、既存の MP4 と時刻表から更新できる。縮小画像がない版では目盛りが出る。
+
+コマをドラッグして区間を選び、必要なら映像上を囲んでコメントを追加する。停止中の 1 コマにも書ける。長編では「ここから」「ここまで」で再生中やコマ送りでも両端を指定できる。C キーで停止して入力、⌘ / Ctrl + Enter で追加して再生。チャット版は自動保存しないので、各ページでまとめてコピーしてチャットに貼り付ける。
+
+```text
+#1 stop.push から 53 コマ 〜 again.back から 11 コマ（00:06.70 〜 00:07.97） 画面 wide 範囲（960×540）左上 120,140 右下 320,380
+→ ここを赤い丸に変える
+```
+
+両端とも指定のコマを含める。位置は各端の場面・合図からのコマ数で特定する。例の始点は `npm run inspect -- stop.push --offset=53`、終点は `npm run inspect -- again.back --offset=11` で確認できる。表示時刻はその版だけの目安。場面をまたぐ場合も両端の間を通して直し、指定外の部分に影響がないか確かめる。
+
+制作フォルダの `feedback.json` に指摘と対応を記録してから次の試作を作る。
+
+```json
+[
+  {
+    "id": 1, "scene": "stop", "cue": "push", "offset": 53,
+    "end": { "scene": "again", "cue": "back", "offset": 11 },
+    "area": [120, 140, 320, 380],
+    "text": "ここを赤い丸に変える",
+    "reply": "場面の切り替わりをまたいで丸を赤にしました。"
+  }
+]
+```
+
+- 番号と位置を引き継ぐ。合図がなければ `cue`、1 コマなら `end` を省く。囲みは `area` に左上と右下、点は `pos` に `[x, y]` を書く。座標は 960×540。未対応なら `reply` を省く。
+- 修正箇所は個別に、または前後に少し余白を付けて続けて再生できる。「OK」は `"done": true`、「まだ」は追記を `text` に反映し、直したら `reply` を更新する。済んだ番号は再利用しない。場面や合図を改名したら両端も揃える。
+- 絵だけの修正では音声付き試作の `--cached-only`、無音なら `--silent` を使える。長い作品の部分確認は `--scenes` または `--around` で対象区間の途中の場面も含める。全編で場面を削除した場合は、再生できなくても対応内容に判定を付けられる。
+- 返答・判定だけを変えたら `npm run review` で更新する。本編は作り直さず、同じ区間の変換結果も再利用する。納品は `npm run deliver` を使い、`feedback.js` と `review-chat*.html` を渡さない。

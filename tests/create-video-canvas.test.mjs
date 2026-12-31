@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { captionLeads, cutTimes, sampleFrames } from "../skills/create-video/assets/template/scripts/timeline.mjs";
-import { reviewPage } from "../skills/create-video/assets/template/scripts/review.mjs";
+import { feedbackText, positions, readFeedback, reviewPage } from "../skills/create-video/assets/template/scripts/review.mjs";
 
 const skill = fileURLToPath(new URL("../skills/create-video/", import.meta.url));
 function temp(t) {
@@ -252,13 +252,66 @@ test("作画中の一覧と書き出し後の一覧は章扉、1コマの絵、�
 
 test("試写ページは台本の記号を本文として扱い、抜粋では存在しないポスターを参照しない", () => {
   const unsafe = "</script><script>alert(1)</script>&";
-  const options = { title: unsafe, stamp: () => "00:02", chapters: [{ start: 2, title: unsafe }], credits: [unsafe],
-    timeline: [{ start: 2, duration: 1, lines: [{ start: .25, text: unsafe }] }] };
+  const options = { title: unsafe, project: "test", stamp: () => "00:02", chapters: [{ start: 2, title: unsafe }], credits: [unsafe],
+    timeline: [{ id: "a", start: 2, duration: 1, marks: {}, lines: [{ start: .25, text: unsafe }] }] };
   const html = reviewPage(options);
   assert.doesNotMatch(html, /<script>alert|https?:\/\//);
   assert.ok(html.includes('data-time="2.25"') && html.includes('data-time="2"'));
   assert.equal((html.match(/&lt;script&gt;/g) ?? []).length, 5);
   assert.match(html, /poster="thumbnail.png"/);
   assert.doesNotThrow(() => new Function(html.split("<script>")[1].split("</script>")[0]));
+  const data = JSON.parse(html.split('id="data">')[1].split("</script>")[0]);
+  assert.deepEqual([data.title, data.scenes[0].lines[0].text], [unsafe, unsafe]);
   assert.doesNotMatch(reviewPage({ ...options, excerpt: true }), /thumbnail.png/);
+});
+
+test("コメントの位置は inspect と同じ数え方で、尺や場面が変わっても同じ所へ戻る", () => {
+  const scene = (id, start, duration, marks = {}, more = {}) =>
+    ({ id, start, duration, marks, lines: [{ text: id + "の台詞", start: .2, end: 1 }], ...more });
+  const views = [{ view: "wide", start: 0 }, { view: "close", start: .51 }];
+  const before = positions([scene("a", 0, 2), scene("b", 2, 2, { hit: .51, end: 1.2 }, { views })], 30);
+  assert.deepEqual(before.at(10), { scene: "a", offset: 10 });
+  assert.deepEqual(before.at(75), { scene: "b", offset: 15 });
+  // 合図は切り上げたコマから始まる。画面名も、そのコマに映っているものを返す。
+  assert.deepEqual(before.at(76), { scene: "b", cue: "hit", offset: 0 });
+  assert.equal(before.find(before.at(75)).view, "wide");
+  assert.equal(before.find(before.at(76)).view, "close");
+  assert.equal(before.at(100).cue, "end");
+  for (let i = 0; i < 120; i++) assert.equal(before.find(before.at(i)).frame, i);
+  const after = positions([scene("a", 0, 3), scene("b", 3, 2, { hit: 1 })], 30);
+  assert.equal(after.find({ scene: "b", cue: "hit", offset: 5 }).frame, 125);
+  assert.equal(after.find({ scene: "b", cue: "hit", offset: 500 }).frame, 149);
+  assert.equal(after.find({ scene: "b", cue: "end", offset: 5 }).lost, true);
+  assert.equal(after.find({ scene: "b", cue: "end", offset: 5 }).frame, 90);
+  assert.equal(after.find({ scene: "c", offset: 0 }), undefined);
+  assert.equal(after.clock(125), "00:04.1");
+  assert.equal(after.clock(30 * 3600), "01:00:00.0");
+});
+
+test("コピーする内容に、直す場所、台詞、画面上の位置、前回の判定を含める", () => {
+  const place = positions([{ id: "a", start: 0, duration: 3, marks: { hit: 1 }, views: [{ view: "wide", start: 0 }],
+    lines: [{ text: "止めました。", start: 0, end: 1.5 }] }], 30);
+  const items = [{ id: 3, scene: "a", cue: "hit", offset: 6, pos: [620, 180], text: " 早い\n一拍置く " },
+    { id: 4, scene: "a", cue: "hit", offset: 30, text: "間が長い" }, { id: 5, scene: "gone", offset: 2, text: "残す" }];
+  assert.equal(feedbackText("題名", items, [{ id: 1, ok: true }, { id: 2, ok: false, text: "もう少し" }, { id: 6, ok: false }], place),
+    ["試写コメント「題名」", "", "#3 a.hit から 6 コマ（00:01.2） 画面 wide 位置 620,180", "台詞「止めました。」", "→ 早い", "一拍置く", "",
+      "#4 a.hit から 30 コマ（00:02.0） 画面 wide", "台詞「止めました。」の後", "→ 間が長い", "",
+      "#5 gone から 2 コマ（この動画にない場面）", "→ 残す", "", "前回の対応", "#1 OK", "#2 まだ → もう少し", "#6 まだ", ""].join("\n"));
+});
+
+test("対応の記録は任意で、番号の重複、秒での指定、空の返答を拒否する", t => {
+  const file = path.join(temp(t), "feedback.json");
+  assert.deepEqual(readFeedback(file), []);
+  const item = { id: 1, scene: "a", cue: "hit", offset: 6, pos: [620, 180], text: "早い", reply: "直しました。", done: true };
+  const read = value => {
+    writeFileSync(file, JSON.stringify(value));
+    return readFeedback(file);
+  };
+  assert.deepEqual(read([item]), [item]);
+  assert.throws(() => read({}), /配列/);
+  assert.throws(() => read([item, item]), /#1 .*重複/);
+  assert.throws(() => read([{ ...item, offset: .4 }]), /コマ数/);
+  assert.throws(() => read([{ ...item, pos: [1] }]), /pos/);
+  assert.throws(() => read([{ ...item, reply: "" }]), /reply/);
+  assert.throws(() => read([{ ...item, done: "yes" }]), /done/);
 });
