@@ -7,6 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chapterWarnings, prepare, synchronize, estimate, fps, selectShots } from "../skills/create-video/assets/template/scripts/timeline.mjs";
 import { finish, inspect, inspectTail, narrate, preflight, selectFrames, voiceRequest } from "../skills/create-video/assets/template/scripts/media.mjs";
+import { listenFiles, subtitleComments } from "../skills/create-video/assets/template/scripts/listen.mjs";
 import { storyboard } from "../skills/create-video/assets/template/scripts/storyboard.mjs";
 import { changes, graphicPhases, stateAt } from "../skills/create-video/assets/template/src/motion.mjs";
 
@@ -313,6 +314,127 @@ function mediaFixture(t) {
     return result.stdout;
   };
 }
+
+const listenData = html => JSON.parse(html.split('id="data">')[1].split("</script>")[0]);
+
+test("字幕コメントは空欄を除き、同じ台詞でも番号、場面、時刻と読みを保って字幕順にまとめる", () => {
+  const data = { title: "朝", captions: [
+    { number: 1, scene: "first", start: 0.25, end: 2.3456, text: "十分です。", read: "じゅっぷんです。" },
+    { number: 2, scene: "first", start: 2.3456, end: 4, text: "続き。" },
+    { number: 3, scene: "last", start: 3601.1, end: 3603, text: "十分です。" },
+  ] };
+  const notes = { 3: "  一拍置く。\n声も小さく。 ", 2: "　\n", 1: "「じっぷん」に変更" };
+  assert.equal(subtitleComments(data, notes), [
+    "字幕コメント「朝」", "", "字幕 #1（00:00:00.250 〜 00:00:02.346） 場面 first",
+    "字幕「十分です。」", "読み上げ文「じゅっぷんです。」", "→ 「じっぷん」に変更",
+    "", "字幕 #3（01:00:01.100 〜 01:00:03.000） 場面 last", "字幕「十分です。」", "→ 一拍置く。", "声も小さく。", "",
+  ].join("\n"));
+  assert.equal(subtitleComments(data, { 1: " ", 4: "別ページ" }), "");
+  assert.match(subtitleComments({ ...data, excerpt: true }, { 3: "ここ" }), /抜粋内の字幕番号・時刻/);
+});
+
+test("映像を指定する前に、同じ全編の台本から読み上げ文、字幕、音声、試聴ページを作る", async t => {
+  const convert = mediaFixture(t);
+  if (!convert) return;
+  const script = { title: "通しの試聴", readings: { 十分: "じゅっぷん" }, scenes: [
+    { id: "intro", chapter: "朝", narration: "あと、\n[wait]十分です。", leadIn: .5, pause: .7 },
+    { id: "end", lines: [{ text: "6時です。", read: "ろくじです。" }] },
+  ] };
+  const shots = prepare(script, { voiceOnly: true });
+  assert.throws(() => prepare(script), /graphic/);
+  assert.throws(() => prepare({ ...script, scenes: [{ id: "a", narration: "末尾[wait]" }] }, { voiceOnly: true }), /合図/);
+  const voice = "fixture";
+  const mock = t.mock.method(globalThis, "fetch", async (_, { body }) => {
+    const alignment = estimate(JSON.parse(body).text);
+    const tone = convert("-f", "lavfi", "-i", "sine=duration=" + alignment.seconds, "-f", "mp3", "-");
+    return Response.json({ alignment, audio_base64: tone.toString("base64") });
+  });
+  const run = (...args) => spawnSync(process.execPath, args, {
+    env: { PATH: process.env.PATH, ELEVENLABS_VOICE_ID: voice }, encoding: "utf8",
+  });
+  for (const flags of [[], ["--3d"]]) {
+    const folder = flags.length ? "stage" : "canvas";
+    const created = run(path.join(skill, "scripts/new-video.mjs"), folder, ...flags);
+    assert.equal(created.status, 0, created.stderr);
+    process.chdir(folder);
+    mkdirSync(".cache/voice", { recursive: true });
+    await narrate(shots, { voice, key: "dummy" });
+    const save = () => writeFileSync("script.json", JSON.stringify(script));
+    save();
+    const build = (...args) => run("scripts/build.mjs", ...args);
+    for (const mode of ["check", "draft", "render"]) assert.match(build(mode).stderr, /cuts|graphic/);
+    const voiceOnly = () => build("voice", "--cached-only");
+    const result = voiceOnly();
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(existsSync("out/preview"), false);
+    const read = name => readFileSync("out/voice/" + name, "utf8");
+    const audio = () => readFileSync("out/voice/narration.wav");
+    const original = audio(), { scenes, duration } = JSON.parse(read("timeline.json"));
+    assert.equal(convert("-i", "out/voice/narration.wav", "-f", "s16le", "-").length, Math.round(duration * 48000) * 2);
+    assert.equal(scenes[0].marks.wait, scenes[0].lines[1].start);
+    assert.ok(scenes[1].start > scenes[0].lines[1].end);
+    assert.match(read("script.md"), /あと、じゅっぷんです。/);
+    assert.match(read("script.md"), /ろくじです。/);
+    assert.doesNotMatch(read("script.md"), /\[wait\]/);
+    const srt = read("captions.srt").trim().split("\n\n");
+    assert.deepEqual(srt.map(c => c.split("\n")[2]), ["あと、", "十分です。", "6時です。"]);
+    const local = read("review.html"), chat = read("review-chat.html");
+    const { key, ...data } = listenData(local);
+    assert.ok(key);
+    assert.deepEqual(listenData(chat), data);
+    assert.deepEqual(data.captions.map(c => [c.number, c.scene, c.text, c.read]), [
+      [1, "intro", "あと、", undefined], [2, "intro", "十分です。", "じゅっぷんです。"], [3, "end", "6時です。", "ろくじです。"],
+    ]);
+    assert.match(local, /src="narration.wav"/);
+    assert.doesNotMatch(chat, /<video|feedback\.js|\[wait\]/);
+    assert.deepEqual(Buffer.from(chat.split("data:audio/wav;base64,")[1].split('"')[0], "base64"), original);
+    for (const page of [local, chat]) {
+      assert.match(page, /じゅっぷんです。/);
+      assert.deepEqual([...page.matchAll(/data-start="([^"]+)" data-end="([^"]+)"/g)].map(([, a, b]) => [+a, +b]),
+        scenes.flatMap(s => s.lines.map(l => [s.start + l.start, s.start + l.end])));
+    }
+    // 読みを変えずに表記を直し、古い分割ページと混ざらないことを確認する。
+    writeFileSync("out/voice/review-chat-001.html", "前の版");
+    script.scenes[1].lines[0].text = "六時です。";
+    save();
+    assert.equal(voiceOnly().status, 0);
+    assert.deepEqual(audio(), original);
+    assert.notEqual(listenData(read("review.html")).key, key);
+    for (const name of ["script.md", "captions.srt", "review.html", "review-chat.html"]) assert.match(read(name), /六時です。/);
+    assert.equal(existsSync("out/voice/review-chat-001.html"), false);
+    script.scenes[1].lines[0].text = "6時です。";
+    process.chdir("..");
+  }
+  assert.equal(mock.mock.callCount(), 4);
+});
+
+test("長い試聴は音声だけを分割し、字幕番号と表示時刻を全編に、頭出しをページ内に合わせる", t => {
+  const convert = mediaFixture(t);
+  if (!convert) return;
+  convert("-f", "lavfi", "-i", "sine=duration=6:sample_rate=48000", "narration.wav");
+  const unsafe = "</script><script>alert(1)</script>";
+  const scenes = [0, 3].map((start, i) => ({ id: "part-" + i, start, duration: 3, lines: [{ start: .25, end: 2, text: unsafe, read: unsafe }] }));
+  const snapshot = { title: unsafe, scenes, duration: 6, chapters: [{ start: 3, title: unsafe }] };
+  const pages = Object.fromEntries(listenFiles(".", snapshot, 70000));
+  assert.deepEqual(Object.keys(pages), ["review.html", "review-chat-001.html", "review-chat-002.html"]);
+  for (const i of [1, 2]) {
+    const page = pages["review-chat-00" + i + ".html"];
+    assert.ok(Buffer.byteLength(page) + 1 <= 70000);
+    assert.doesNotMatch(page, /<script>alert/);
+    assert.doesNotThrow(() => new Function(page.split("<script>")[1].split("</script>")[0]));
+    assert.deepEqual([...page.matchAll(/<time>(.*?)<\/time>/g)].map(m => m[1]), [i === 1 ? "#1　00:00" : "#2　00:03"]);
+    assert.match(page, /data-start="0.25" data-end="2"/);
+    const comments = subtitleComments(listenData(page), { 1: "前半", 2: "後半" });
+    assert.ok(comments.includes(unsafe));
+    assert.ok(comments.includes(i === 1 ? "字幕 #1（00:00:00.250 〜 00:00:02.000） 場面 part-0" :
+      "字幕 #2（00:00:03.250 〜 00:00:05.000） 場面 part-1"));
+    assert.ok(comments.endsWith(i === 1 ? "→ 前半\n" : "→ 後半\n"));
+    const file = "part-" + i + ".m4a";
+    writeFileSync(file, Buffer.from(page.split("data:audio/mp4;base64,")[1].split('"')[0], "base64"));
+    const samples = convert("-i", file, "-f", "s16le", "-").length / 2;
+    assert.ok(Math.abs(3 - samples / 48000) < .03);
+  }
+});
 
 test("抜粋の音声合成に直前の文だけを渡し、キャッシュ限定で通信せず再構成できる", async t => {
   const convert = mediaFixture(t);

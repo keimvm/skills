@@ -8,7 +8,7 @@ Codex などの AI エージェントで、図解資料や解説動画を作っ�
 | --- | --- | --- |
 | メモや調査結果、予定を見やすくまとめたい | [`html`](skills/html/SKILL.md) | 図解や比較表、カレンダーを入れて PC やスマホで読める 1 つの HTML ファイル |
 | 技術や仕組みの解説動画を作りたい | [`explainer-video`](skills/explainer-video/SKILL.md) | ナレーション付き図解動画（4K・60fps）、字幕、YouTube 用のタイトル・概要欄・サムネイル。台本の尺や動き、試聴箇所も確認できます |
-| 伝えたいニュアンスを参考動画のテイストで表現したい | [`create-video`](skills/create-video/SKILL.md) | YouTube リンクを参考にした軽量試作、チャット内での区間コメントと修正箇所の再試写、4K 動画と字幕・台本・サムネイルの作成。YouTube への非公開登録と検証にも対応します |
+| 伝えたいニュアンスを参考動画のテイストで表現したい | [`create-video`](skills/create-video/SKILL.md) | 映像化の前に全編の台本とナレーションを確認し、字幕ごとにコメントを付けられます。チャット内での試写と区間コメント、4K 動画・サムネイルの作成、YouTube への非公開登録と検証にも対応します |
 | 実装前に複数の案を比べて方針を絞りたい | [`shape`](skills/development/shape/SKILL.md) | 各案の得失、推奨案とその理由、推奨が変わる条件 |
 
 ## インストール
@@ -42,7 +42,7 @@ npx skills@latest add keimvm/skills --skill html -g
 npx skills@latest add keimvm/skills --skill explainer-video -g
 ```
 
-`create-video` には Node.js 22.18 以降、npm、FFmpeg と ffprobe、日本語フォントを使います。音声は手元の [VOICEVOX](https://voicevox.hiroshiba.jp/) が標準です。ElevenLabs や 3D 描画も選べます。T3 Code では長編もチャット内で試写できます。追加のサーバーは不要です。[制作に使える道具](skills/create-video/references/production.md)
+`create-video` には Node.js 22.18 以降、npm、FFmpeg と ffprobe、日本語フォントを使います。標準の声で試聴するには、手元の [VOICEVOX](https://voicevox.hiroshiba.jp/) を起動しておいてください。ElevenLabs や 3D 描画も選べます。T3 Code ではチャット内で試聴・試写してコメントできます。追加のサーバーは不要です。[制作に使える道具](skills/create-video/references/production.md)
 
 ```bash
 npx skills@latest add keimvm/skills --skill create-video -g
@@ -113,7 +113,19 @@ $create-video 何度止めても鳴る目覚ましに、最後はこっちが謝
 参考動画　〈YouTube リンク〉
 ```
 
-最初は 960×540 の試作で確認します。T3 Code ではチャット内でそのまま再生できます。長編は必要に応じて自動で軽量化し、入りきらなければ章や場面の境目で分けて表示します。
+構成が決まると、**映像を作る前に、全編の台本・時刻付き字幕・ナレーション音声**が届きます。試聴ページで字幕を押すと、その行から聴き直せます。
+
+字幕の横の「コメント」を押して、気になる行に要望を書きます。**「まとめてコピー」**で記入した行だけが字幕順にまとまるので、チャットに貼り付けてください。入力欄を閉じてもコメントは残り、空欄にするとコピー対象から外れます。チャット版は再読み込みの前に、分割時はページごとにコピーしてください。手元の `review.html` では全編を一度にコピーできます。
+
+```text
+$create-video この字幕コメントを反映して、もう一度聴かせて。
+〈コピーした字幕コメント〉
+
+$create-video 「ごめんなさい」の前に一拍置いて。字幕も声と同時に出して。
+$create-video この台本と音声でOK。映像の試作に進んで。
+```
+
+了承すると、確認した声と字幕に合わせて 960×540 の試作を作ります。T3 Code ではチャット内でそのまま再生できます。長編は必要に応じて自動で軽量化し、入りきらなければ章や場面の境目で分けて表示します。
 
 1. 動画の下のコマをドラッグして区間を選びます。長編では「ここから」「ここまで」を使うと、再生中やコマ送りでも両端を指定できます。
 2. 必要なら映像をドラッグして気になる部分を囲み、コメントを書いて「追加」を押します。
