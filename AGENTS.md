@@ -65,6 +65,7 @@ description: このスキルで何を行い、どのような依頼で使うか�
 
 - 参考動画に合わせて表現を選べるようにする。合図は場面内の発話に合わせ、字幕・動作・図の変化は `src/motion.mjs` の `stateAt` と描画側で共有する。
 - 見本の検証には、別フォルダに作成したプロジェクトで `npm install`、`npm run check`、`npm run draft -- --silent` を使える。合図の前後は `out/preview/storyboard/` の連続画像で確認する。実際の音声合成と、外部送信しない模擬応答での検証は分けて報告する。
+- 試写コメントの区間は両端を `inspect` と同じ「場面.合図 + コマ数」で持つ。`scripts/review*` を変えたら、ブラウザ用とチャット用で、区間選択、囲み、コピー、`feedback.json` を加えた再試作、修正箇所の連続再生、判定を確認する。分割・連結後も本編の時刻と合図が保たれることを確認し、納品先に指摘を残さない。
 - ルートの `node --test tests/*.test.mjs` で台本、時刻、キャッシュを確認する。音声のテストは FFmpeg があれば模擬応答で実行できる。
 - YouTube の登録・照合は `node --test tests/create-video-youtube*.test.mjs` で確認できる。Google と YouTube には模擬応答を使い、実際のキーチェーンやチャンネルに触れない。登録済みの作品を検証するときは [再送しない `verify`](skills/create-video/references/youtube.md#登録後の自動検証) を使い、模擬テストと実際の照合を分けて報告する。
 

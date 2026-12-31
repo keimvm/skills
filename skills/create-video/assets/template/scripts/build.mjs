@@ -1,7 +1,7 @@
 import { accessSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { chapterWarnings, cutTimes, fps, prepare, selectShots } from "./timeline.mjs";
 import { finish, inspect, narrate, preflight, resolveSounds, wav } from "./media.mjs";
-import { reviewPage } from "./review.mjs";
+import { publishChat, readFeedback, reviewFiles } from "./review.mjs";
 
 const [mode, ...flags] = process.argv.slice(2);
 const voiceOnly = mode === "voice";
@@ -20,6 +20,7 @@ const out = voiceOnly ? (selection ? "out/voice-excerpt" : "out/voice") :
   draft ? (selection ? "out/excerpt" : "out/preview") : "out";
 const script = JSON.parse(readFileSync("script.json", "utf8"));
 const context = prepare(script);
+const feedback = readFeedback();
 script.thumbnail ??= { scene: context[0].scene.id, lines: [script.title] };
 const ids = selection ? selection.slice(selection.indexOf("=") + 1).split(",") : undefined;
 const shots = selectShots(context, ids, selection?.startsWith("--around="));
@@ -92,12 +93,18 @@ function documents(timings, duration, levels) {
   const headings = chapters.map(ch => stamp(ch.start) + " " + ch.title);
   const desc = [script.description, headings.join("\n"), script.sources?.length && ["参考資料", ...script.sources].join("\n"),
     credits.length && ["音源", ...new Set(credits)].join("\n")].filter(Boolean);
-  const docs = { "timeline.json": JSON.stringify({ silent, duration, chapters, ...(selection && { excerpt: true }), scenes: timeline }, null, 2),
+  const snapshot = { title: script.title, credits: [...new Set(credits)], silent, duration, chapters,
+    ...(selection && { excerpt: true }), scenes: timeline };
+  const docs = { "timeline.json": JSON.stringify(snapshot, null, 2),
     "captions.srt": captions.join("\n\n"), "script.md": body.join("\n"), "review.md": review.join("\n") };
   if (!selection) Object.assign(docs, { "title.txt": script.title, "description.txt": desc.join("\n\n") });
-  if (!voiceOnly) docs["review.html"] = reviewPage({ title: script.title, timeline, chapters, credits, stamp, silent, excerpt: !!selection });
   for (const [file, text] of Object.entries(docs)) writeFileSync(folder + "/" + file, text.trimEnd() + "\n");
-  return Object.keys(docs);
+  const names = Object.keys(docs);
+  if (!voiceOnly) for (const [file, content] of reviewFiles(folder, snapshot, feedback, draft)) {
+    writeFileSync(folder + "/" + file, content + "\n");
+    names.push(file);
+  }
+  return names;
 }
 
 try {
@@ -132,6 +139,7 @@ try {
     if (existsSync(dest)) renameSync(dest, folder + "/old-" + name);
     renameSync(folder + "/" + name, dest);
   }
+  if (draft) publishChat(out, files);
   console.log(out + "/" + main, duration.toFixed(2) + " 秒", levels);
 } finally {
   rmSync(folder, { recursive: true, force: true });

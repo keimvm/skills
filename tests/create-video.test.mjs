@@ -583,6 +583,10 @@ test("確認画像を場面単位で抽出し、合図が重なるときも個�
   assert.deepEqual(file("group.a"), file("group.b"));
   for (const id of ["still", "group", "group.a", "group.close"]) assert.ok(file(id).length > 1000);
   // 出力先を編集しても保存済みの画像は壊れず、同じ指定なら FFmpeg なしで復元する。
+  const strip = () => readFileSync("storyboard/group.strip.jpeg");
+  const originalStrip = strip();
+  assert.ok(originalStrip.length > 100);
+  writeFileSync("storyboard/group.strip.jpeg", "edited");
   const first = file("group.a"), originalPath = process.env.PATH;
   writeFileSync("storyboard/group.a.jpg", "edited");
   try {
@@ -592,6 +596,7 @@ test("確認画像を場面単位で抽出し、合図が重なるときも個�
     process.env.PATH = originalPath;
   }
   assert.deepEqual(file("group.a"), first);
+  assert.deepEqual(strip(), originalStrip);
   render("group", { a: 0.7, b: 0.5, close: 1.94 });
   assert.notDeepEqual(file("group.a"), first);
   assert.deepEqual(file("group.b"), first);
@@ -720,7 +725,7 @@ test("納品先は新規作成し、映像・試写ページ・付属物だけ�
   const from = path.join(cwd, "out", "preview");
   mkdirSync(from, { recursive: true });
   const files = ["video.mp4", "script.md", "review.md", "review.html", "captions.srt", "title.txt", "description.txt", "thumbnail.png"];
-  for (const name of [...files, ".env", "upload.json", "private.txt"]) writeFileSync(path.join(from, name), name);
+  for (const name of [...files, ".env", "feedback.js", "review-chat.html", "review-chat-001.html", "upload.json", "private.txt"]) writeFileSync(path.join(from, name), name);
   const run = () => spawnSync(process.execPath, [path.join(skill, "assets/template/scripts/deliver.mjs"), "v1"], { cwd, encoding: "utf8" });
   assert.notEqual(run().status, 0);
   const dest = path.join(cwd, "v1");
